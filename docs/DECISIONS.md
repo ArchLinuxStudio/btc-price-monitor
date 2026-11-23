@@ -16,6 +16,14 @@ This document records accepted decisions that a future developer might otherwise
 
 **Implications:** Keep the root license, npm and Cargo package metadata, README, and About view consistent. Distribution of binaries or modified versions must follow the GPLv3 terms, including the applicable corresponding-source and notice obligations; third-party components retain their own licenses.
 
+## Decision: Show local circular product icons
+
+**Status:** Accepted; explicit user request on 2026-11-15
+
+**Decision:** Replace the quote-row color marker with a 14px circular product icon and use the same icon before each product in management/search. Bundle identity-verified SVG/PNG/JPEG/WebP/ICO artwork locally and map by exact canonical product ID. Following the user's MU.P coverage feedback, audit the whole supported exchange catalog and cover crypto, underlying companies and fund issuers broadly. Coinbase crypto artwork is matched by official currency UUID; regional company aliases and funds require explicit identity/source records. Keep deterministic two-character badges only for unverified/new products or failed images. Crypto and stock-perpetual identities remain separate; a shared display ticker is not enough to select a logo.
+
+**Implications:** Keep the 208px window, 33px quote rows, 28px management rows and existing native height/footer rules. Preserve visible `.P` labeling, accessible product names and row dragging; icons are decorative, have no tooltip and cannot be dragged independently. Transparent white artwork uses a documented dark circle for contrast. Add no runtime logo service, API key, CSP origin or dependency. Vendored artwork and its source/license notices are copied by the static frontend build; icon coverage does not limit selectable products. `icons:generate` regenerates the static module from local maps; `icons:audit` reports real-catalog coverage separately from source availability. Do not count generated name tiles as brand artwork, and do not substitute a similarly named asset to inflate coverage.
+
 ## Decision: Keep Tauri 2 with a static frontend
 
 **Status:** Accepted
@@ -62,7 +70,7 @@ This document records accepted decisions that a future developer might otherwise
 
 **Status:** Accepted; explicit user requests on 2026-11-10 and 2026-11-14
 
-**Decision:** Add a fixed `44px`, two-row footer below the quotes, containing transmit/receive rates plus CPU, memory and GPU usage/temperature. The 2026-11-14 request places upload before download with consistent layout: the left column shows upload above download, and three equal hardware columns show utilization above temperature. Keep rate formatting, typography and right alignment identical, without shrinking the existing numerical font. Preserve `208px` width and quote row dimensions; automatic window heights remain `136/169/202px`. Hide the footer during watchlist management to retain its `170px` cap. Rust samples once per second on a dedicated worker and exposes only a main-window read of cached data; hardware operations never run in the UI thread or start a process every second. Frontend polling is single-flight, and failed/stale/missing measurements display `—` rather than zero or an old value.
+**Decision:** Add a fixed `44px` footer below the quotes, containing transmit/receive rates plus CPU, memory and GPU usage/temperature. The user's 2026-11-16 request replaces the previous four vertical groups with a two-row, two-column grid: network and CPU on the first row, memory and GPU on the second. Each cell displays its values inline: upload before download, or hardware label followed by utilization and temperature. Keep numerical text at 9px and retain right alignment; only the visible number/unit space in network rates is removed to fit both directions. Accessible descriptions keep normal spacing. Preserve `208px` width and quote row dimensions; automatic window heights remain `136/169/202px`. Hide the footer during watchlist management to retain its `170px` cap. Rust samples once per second on a dedicated worker and exposes only a main-window read of cached data; hardware operations never run in the UI thread or start a process every second. Frontend polling is single-flight, and failed/stale/missing measurements display `—` rather than zero or an old value.
 
 **Semantics:** Upload/download mean measured transmit/receive throughput of included network interfaces (including local-network traffic), not a bandwidth speed test. Both directions share the same refresh and actual elapsed interval; new/removed interfaces and reset counters cannot create spikes, and a counter reset in one direction does not hide the other. CPU is total CPU utilization, memory is used physical memory divided by total, and GPU readings come from the same selected supported device. Sensor values require explicit CPU/DIMM/GPU identity; do not substitute ACPI thermal zones, motherboard temperatures or GPU VRAM temperature for system RAM temperature. Unavailable sensors remain unavailable.
 
@@ -76,13 +84,13 @@ Only actual sensor readings count: CPU distance-to-TjMax and DIMM alarm threshol
 
 **Implications:** Keep Rust height calculations, static Tauri height, CSS footer budget and geometry tests synchronized. Add no CSP origins, broad window permissions, frontend dependencies or market-feed reconnections. User-performed native/runtime acceptance remains separate from headless layout and read-only sampler verification.
 
-## Decision: Separate real-USD crypto spot from labeled stock-related USDT perpetuals
+## Decision: Separate real-USD crypto spot from explicitly labeled USDT products
 
-**Status:** Accepted; amended by explicit user request on 2026-08-29
+**Status:** Accepted; amended by explicit user requests on 2026-08-29 and 2026-11-17
 
 **Context:** The user originally required true USD and a UTC+0 daily basis. The user later explicitly allowed USDT-settled perpetual contracts for stock-related products, while clarifying that the integration must cover dynamic exchange catalogs rather than hard-code MU.
 
-**Decision:** Crypto spot remains true USD only. Stock-related USDT perpetuals are a separate product class, identified visibly as `.P` and `USDT永续`; they must not be described as direct shares. Compute change from the displayed exchange product's own current UTC-day open in both classes.
+**Decision:** Existing crypto USD spot remains true USD. The user separately approved both OKX crypto USDT spot and crypto USDT perpetuals, alongside the requested TradFi integration. Keep USDT spot visibly labeled `/USDT`; perpetuals use `.P` and `USDT永续`. Retain the official crypto/equity/commodity/forex/bond class and never describe a TradFi perpetual as direct ownership. Compute change from the displayed exchange product's own current UTC-day open in every class.
 
 **Reason:** Explicit product labeling accepts the requested derivative without pretending USDT is fiat USD. Rolling 24-hour values and cross-exchange price/open combinations still answer a different question or introduce artificial change.
 
@@ -90,19 +98,33 @@ Only actual sensor readings count: CPU distance-to-TjMax and DIMM alarm threshol
 
 **Implications:** If the selected source has no current-day open, show `—`. Search/persistence/UI must preserve product class and quote currency. Any change to this semantic must update market-data tests first.
 
+## Decision: Add exact public OKX products without changing real-USD rows
+
+**Status:** Accepted; explicit OKX integration request and approval of both crypto product types
+
+**Decision:** Discover live, normal OKX crypto USDT spot and linear USDT crypto/TradFi swaps through independent public instrument catalogs. Preserve official `instCategory` and `instId`. Use distinct semantic IDs for crypto spot, crypto perpetual, commodity, forex and bond; merge equity coverage with Bybit/Gate only for the same canonical ticker, class, market type and quote currency. A failed directory preserves saved mappings; successful OKX disappearance clears its mapping but keeps the selected row/order. Existing BTC/ETH real-USD defaults remain fixed and separate.
+
+Use standard-port `wss://ws.okx.com/ws/v5/public` tickers, raw text heartbeat and per-instrument subscription acknowledgements, plus same-source ticker fallback and UTC `1Dutc` opens. The chart uses the exact selected instrument for history, recent OHLC and live quotes, with exclusive older cursors and existing cooldown/cancellation rules. Only the exact `https://www.okx.com` and `wss://ws.okx.com` origins are added; no key, proxy, native permission, framework or bundler is needed. Headless Tauri-origin/CSP evidence is separate from native platform acceptance.
+
+**Reason:** The [OKX V5 documentation](https://www.okx.com/docs-v5/en/) and [change log](https://www.okx.com/docs-v5/log_en/) distinguish these products from its combined USD/USDC book. The user's explicit USDT approval allows separate labeled products, not a silent replacement for existing fiat-USD quotes. Runtime catalogs determine availability, including whether forex/bond instruments actually exist.
+
+**Rejected alternatives:** Mapping OKX USDT or combined USD/USDC prices into real-USD rows; inventing symbols from another provider's ticker; flattening TradFi into crypto; using rolling 24-hour change or UTC+8 daily candles; connecting through retiring port 8443; removing persisted rows after a transient directory failure; claiming complete logo coverage for new products without verified artwork.
+
+**Implications:** Preserve exact catalog mappings across the chart boundary, including valid Bybit aliases such as the `AMDSTOCKUSDT` regression fixture instead of reconstructing `${ticker}USDT`. Keep strict envelope/class validation and Gate's canonical mapping rule. Tests cover category separation, persistence/delisting, source-specific UTC rollover, subscription ACK/error/heartbeat, history cursors and exact current-price fallback.
+
 ## Decision: Product-specific hot sources with exact mappings
 
 **Status:** Accepted
 
 **Context:** Reliability requires independent live providers, but custom symbols differ between exchanges and can contain aliases or colon formats.
 
-**Decision:** Keep Coinbase, Kraken, Bitstamp, and Bitfinex sockets hot for supported USD spot products. For stock-related perpetuals, use the independently discovered Bybit and Gate catalogs, keep exact supported sockets hot, and use source-specific REST fallback. Prefer recent Coinbase for USD spot or recent Bybit where mapped, then the newest healthy WebSocket, then a supported source-specific REST quote. Subscribe/query only when an exact official mapping exists.
+**Decision:** Keep Coinbase, Kraken, Bitstamp, and Bitfinex sockets hot for supported USD spot products. Keep exact supported Bybit, Gate and OKX sockets hot for their approved products and use source-specific REST fallback. Prefer recent Coinbase for USD spot, then Bybit where mapped, otherwise OKX where mapped, followed by the newest healthy WebSocket and then a supported source-specific REST quote. Subscribe/query only when an exact official mapping exists.
 
 **Reason:** Hot sockets fail over without a post-failure handshake. Exact catalogs/mappings prevent bad subscriptions such as assumed `${symbol}/USD` pairs.
 
 **Rejected alternatives:** Cross-exchange averaging, guessed symbols, REST-only polling, and letting a recent REST response outrank healthy WebSockets.
 
-**Implications:** Coinbase covers every selectable USD spot product. Bybit and Gate each contribute stock-related perpetuals; an exact canonical-ticker match combines their coverage without equating aliases. Bitstamp can enrich exact USD-spot catalog intersections; Kraken/Bitfinex custom coverage remains disabled until an official browser-safe exact directory exists.
+**Implications:** Coinbase covers every selectable USD spot product. Bybit, Gate and OKX contribute equity-class perpetuals; matching canonical identity combines coverage without equating aliases. Other OKX classes retain separate product IDs. Bitstamp can enrich exact USD-spot catalog intersections; Kraken/Bitfinex custom coverage remains disabled until an official browser-safe exact directory exists.
 
 ## Decision: Do not add weak sources merely to increase the count
 
@@ -130,7 +152,7 @@ Only actual sensor readings count: CPU distance-to-TjMax and DIMM alarm threshol
 
 **Context:** A public endpoint reachable by curl is not necessarily callable from a WebView.
 
-**Decision:** Browser-fetch only the Coinbase, Kraken, Bitstamp, Bybit, and Gate REST endpoints currently allowed by exact CSP origins. Keep Bitfinex entirely on public WSS for current runtime needs. Allow only the exact six market-data WSS origins used by configured providers.
+**Decision:** Browser-fetch only the Coinbase, Kraken, Bitstamp, Bybit, Gate and OKX REST endpoints currently allowed by exact CSP origins. Keep Bitfinex entirely on public WSS for current runtime needs. Allow only the exact seven market-data WSS origins used by configured providers.
 
 **Reason:** Bitfinex public REST lacked the required Tauri-origin CORS response. Adding a wildcard CSP would not fix CORS and would weaken security.
 
@@ -142,13 +164,13 @@ Only actual sensor readings count: CPU distance-to-TjMax and DIMM alarm threshol
 
 **Status:** Accepted; explicit user requirement
 
-**Context:** The monitor must not occupy taskbar/Dock space and should remain available from the notification area.
+**Context:** The compact monitor must not occupy taskbar/Dock space and should remain available from the notification area. The chart has its own normal-window exception, explicitly requested on 2026-11-16.
 
 **Decision:** Start with the floating window visible, keep a tray icon, hide on close/Alt+F4, and exit only from the tray Quit command.
 
 **Reason:** This matches the expected resident-monitor model while preserving an explicit process-exit path.
 
-**Rejected alternatives:** Normal taskbar/Dock presence, default silent startup with no visible monitor, or treating the close button as process termination.
+**Rejected alternatives:** Permanent taskbar/Dock presence for the compact monitor, default silent startup with no visible monitor, or treating the close button as process termination.
 
 **Implications:** Do not promise that hidden WebViews process every tick on every OS; promise that the process stays resident and reconnects/continues when restored.
 
@@ -210,17 +232,19 @@ Only actual sensor readings count: CPU distance-to-TjMax and DIMM alarm threshol
 
 ## Decision: Use one exact-source, work-area-maximized candlestick window
 
-**Status:** Accepted; explicit user requirements on 2026-09-01 and 2026-09-02
+**Status:** Accepted; explicit user requirements on 2026-09-01 and 2026-09-02, with normal window controls/switching requested on 2026-11-16
 
 **Context:** The user requested a first basic candlestick viewer opened from a main quote row, with selectable candle length, while the compact main interface stays visible. A native/exclusive fullscreen window would conflict with that coexistence requirement on some platforms, and borrowing history from a different exchange would violate the existing same-source market-data contract.
 
-**Decision:** Pre-create one hidden, undecorated `chart` WebView and reuse it. A row click or `Enter`/`Space` activation snapshots the validated product plus that row's current `DisplayQuote.marketSource`; Rust stores a byte-bounded opaque JSON selection, shows the chart on the main window's monitor, and maximizes it to the normal work area while leaving `fullscreen: false` and `alwaysOnTop: false`. The main `208px` monitor is never hidden and retains its existing always-on-top behavior. The static local chart uses a DPI-aware `<canvas>`, no framework/CDN/runtime dependency, and five intervals: `1m`, `5m`, `15m`, `1h`, and `1d`. It requests history only from Coinbase for real-USD spot or from the exact Bybit/Gate stock-related USDT-perpetual mapping. Wheel/trackpad and visible `＋/−` controls zoom around an anchor down to 12 candles; primary-pointer drag and focused-canvas keys pan. Default/reset range and bounded older-history loading follow the subsequent zoom decision. If the active quote source is Kraken, Bitstamp, Bitfinex, or unavailable, show an explicit unsupported/unavailable state rather than substituting another source or fabricating gaps. Closing, `Escape`, and Alt+F4 hide/reuse the chart and restore/focus the main monitor.
+**Decision:** Pre-create one hidden, decorated `chart` WebView and reuse it with the window-management behavior below. A row click or `Enter`/`Space` activation snapshots the validated product plus that row's current `DisplayQuote.marketSource`; Rust stores a byte-bounded opaque JSON selection, shows the chart on the main window's monitor, and maximizes it to the normal work area while leaving `fullscreen: false` and `alwaysOnTop: false`. The main `208px` monitor is never hidden and retains its existing always-on-top behavior. The static local chart uses a DPI-aware `<canvas>`, no framework/CDN/runtime dependency, and five intervals: `1m`, `5m`, `15m`, `1h`, and `1d`. It requests history only from Coinbase for real-USD spot, the exact Bybit/Gate stock-related mapping, or the separately approved OKX USDT spot/perpetual mapping. Wheel/trackpad and visible `＋/−` controls zoom around an anchor down to 12 candles; primary-pointer drag and focused-canvas keys pan. Default/reset range and bounded older-history loading follow the subsequent zoom decision. If the active quote source is Kraken, Bitstamp, Bitfinex, or unavailable, show an explicit unsupported/unavailable state rather than substituting another source or fabricating gaps. Closing, `Escape`, and Alt+F4 hide/reuse the chart and restore/focus the main monitor.
+
+**Window-management update (2026-11-16):** The user could not recover the chart after switching applications. This supersedes the original undecorated/taskbar-hidden chart envelope: use a decorated, taskbar-visible chart with native minimize/maximize/close controls. Keep accessible in-page minimize and close controls outside the default monitor clearance because the floating monitor can cover native caption buttons. Minimize preserves the taskbar entry; close/Escape/Alt+F4 hides the reusable chart and returns to the monitor. Track whether the chart is logically open so minimizing/app switching does not count as closing, and activating another quote in an already-open chart preserves its restored size. Only a new opening maximizes on the main monitor. On macOS, use Regular activation while the chart is open/minimized, restore it on Dock reopen, and return to Accessory after closing it. This is the explicit chart exception to the compact monitor's taskbar/Dock rule. The additional minimize command is restricted to the chart caller; no general window-control permission is exposed.
 
 **Reason:** A normal maximized window provides the requested chart-sized surface without moving macOS into a separate fullscreen Space or covering the always-on-top monitor. Freezing the displayed quote's exchange preserves semantic honesty: the chart, source badge, product class, and price row all describe the same market. A local canvas keeps the existing small static architecture and exact CSP.
 
 **Rejected alternatives:** Hiding/replacing the main monitor; native/exclusive fullscreen; opening one chart per row; dynamically creating frontend windows; embedding a remote chart or adding a charting framework/CDN/bundler; giving the frontend arbitrary create/resize/maximize/fullscreen permissions; unbounded/infinite-scroll history fetches during pan; defaulting unsupported sources to Coinbase; mixing spot and perpetual history; synthesizing missing candles; or reconnecting `PriceFeed` merely to open a display-only view.
 
-**Implications:** `main` receives only the fixed `show_chart_window` command in addition to its existing capability. `chart` receives only selection retrieval, chart close, and fixed-event listen/unlisten; Rust alone owns placement/maximization. The versioned selection is validated on both frontend boundaries, remote text remains text-only, external drops are prevented, interval changes abort obsolete requests, and sparse valid provider history remains sparse. Viewport math stays pure/tested and in candle units, while the renderer clips partially visible candles and derives price/time axes plus non-live accessible summaries from the current visible range. Product/interval reload and window hiding cancel drag and reset the viewport. Keep `chart.*`, `chart-viewport.ts`, `chart-navigation.ts`, `candle-history.ts`, `chart-selection.ts`, the three window configurations/capabilities, provider documentation, and their focused TypeScript/Rust/static tests synchronized. No CSP origin was added because the three HTTPS origins were already allowlisted for existing market work.
+**Implications:** `main` receives only the fixed `show_chart_window` command in addition to its existing capability. `chart` receives only selection retrieval, chart close/minimize, and fixed-event listen/unlisten; Rust alone owns placement/maximization. The versioned selection is validated on both frontend boundaries, remote text remains text-only, external drops are prevented, interval changes abort obsolete requests, and sparse valid provider history remains sparse. Viewport math stays pure/tested and in candle units, while the renderer clips partially visible candles and derives price/time axes plus non-live accessible summaries from the current visible range. Product/interval reload and window hiding cancel drag and reset the viewport. Keep `chart.*`, `chart-viewport.ts`, `chart-navigation.ts`, `candle-history.ts`, `chart-selection.ts`, the three window configurations/capabilities, provider documentation, and their focused TypeScript/Rust/static tests synchronized. The original chart reused the three existing HTTPS origins; the separately approved OKX integration adds only its exact market origins for both monitor and chart.
 
 ## Decision: Zoom into detail and out into bounded older history
 
@@ -292,7 +316,7 @@ For Coinbase, lazily verify exact-product trade ID 1 with `after=2&limit=1` and 
 
 **Decision:** Display a 1px dashed horizontal current-price line and a matching colored right-axis label. Its value follows the synchronized last-candle close under the subsequent synchronization decision, with green/red relative to that candle's open. An unavailable quote creates no line; a retained stale quote uses gray and “报价滞后”. Keep crosshair inspection labels above the current-price layer. The [TradingView series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon) provide the thin dashed line and axis-value style reference; no chart library is added.
 
-One visible chart subscribes only to its frozen exact Coinbase/Bybit/Gate product through the existing resilient WebSocket code. Reuse same-source REST parsers for cold-start/failure fallback, with healthy WebSocket priority, the existing 12-second freshness rule, serial requests at least five seconds apart, an eight-second timeout and 429/403 cooldowns. Interval changes retain the quote connection; product/source changes and hiding stop and invalidate old work. Do not instantiate a second full `PriceFeed`, fan out across sources, reconnect the monitor feed, or fetch daily opens just to draw this guide.
+One visible chart subscribes only to its frozen exact Coinbase/Bybit/Gate/OKX product through the existing resilient WebSocket code. Reuse same-source REST parsers for cold-start/failure fallback, with healthy WebSocket priority, the existing 12-second freshness rule, serial requests at least five seconds apart, an eight-second timeout and 429/403 cooldowns. Interval changes retain the quote connection; product/source changes and hiding stop and invalidate old work. Do not instantiate a second full `PriceFeed`, fan out across sources, reconnect the monitor feed, or fetch daily opens just to draw this guide.
 
 **Original boundary, superseded by the synchronization correction below:** The first guide updated only its price overlay and left OHLC at the initial history snapshot. User testing found that this separates the line from the newest candle close. The prior tests verified line-to-axis alignment but missed line-to-candle equality. Exact-source selection, CSP, permissions and package versions remain unchanged.
 
@@ -320,7 +344,7 @@ Refresh actual recent OHLC from the existing source/interval on interval rollove
 
 **Rejected alternatives:** Decorative drawing/indicator/trading buttons without implemented behavior; embedding TradingView branding or a remote chart; adding a chart library, CDN, framework or bundler; changing the exact-source contract; widening CSP/native permissions; or fabricating candles to fill the chart.
 
-**Implications:** Keep `chart.html`, `chart.css`, `chart.ts` and `chart-price-axis.ts` synchronized with the OHLC, controls, label-bounds and numeric regressions. Preserve bounded history, pending zoom anchors, current-price synchronization and native window behavior. Validate through non-disruptive automated checks and provide a local Windows installer for user-performed visual acceptance; do not drive desktop windows or launch the installer. This local design task does not authorize a commit, push or public Release.
+**Implications:** Keep `chart.html`, `chart.css`, `chart.ts` and `chart-price-axis.ts` synchronized with the OHLC, controls, label-bounds and numeric regressions. Preserve bounded history, pending zoom anchors, current-price synchronization and native window behavior. Validate through non-disruptive automated checks and provide a local Windows installer for user-performed visual acceptance; do not drive desktop windows or launch the installer. Source delivery and release authorization are recorded separately in `CURRENT_STATE.md`.
 
 ## Decision: No hover text tooltips
 

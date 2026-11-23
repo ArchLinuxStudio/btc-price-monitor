@@ -2,6 +2,8 @@ const STORAGE_KEY = "crypto-top.watchlist.v1";
 const STORAGE_VERSION = 1;
 const PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9._-]{0,63})-USD$/;
 const PERPETUAL_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-PERP$/;
+const USDT_SPOT_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT$/;
+const CLASS_PERPETUAL_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-(CRYPTO|COMMODITY|FOREX|BOND)-PERP$/;
 const SYMBOL_PATTERN = /^[A-Z0-9][A-Z0-9._-]{0,63}$/;
 const PRODUCTS_ENDPOINT = "https://api.exchange.coinbase.com/products";
 const CURRENCIES_ENDPOINT = "https://api.exchange.coinbase.com/currencies";
@@ -9,6 +11,9 @@ const BITSTAMP_MARKETS_ENDPOINT = "https://www.bitstamp.net/api/v2/markets/";
 const BYBIT_STOCKS_ENDPOINT = "https://api.bybit.com/v5/market/instruments-info"
   + "?category=linear&symbolType=stock&status=Trading&limit=1000";
 const GATE_CONTRACTS_ENDPOINT = "https://api.gateio.ws/api/v4/futures/usdt/contracts";
+const OKX_INSTRUMENTS_ENDPOINT = "https://www.okx.com/api/v5/public/instruments";
+
+export type ProductAssetClass = "crypto" | "equity" | "commodity" | "forex" | "bond";
 
 export interface Product {
   id: string;
@@ -19,9 +24,10 @@ export interface Product {
   bitfinexSymbol: string | null;
   bybitSymbol?: string | null;
   gateSymbol?: string | null;
+  okxSymbol?: string | null;
   quoteCurrency?: "USD" | "USDT";
   marketType?: "spot" | "perpetual";
-  assetClass?: "crypto" | "equity";
+  assetClass?: ProductAssetClass;
   fixed: boolean;
 }
 
@@ -34,6 +40,8 @@ export interface ProductCatalogAvailability {
   coinbase: boolean;
   bybit: boolean;
   gate: boolean;
+  okxSpot?: boolean;
+  okxSwap?: boolean;
 }
 
 export interface ProductCatalogSnapshot {
@@ -116,6 +124,24 @@ function fixedProduct(id: string): Product | null {
 export function inferProduct(productId: unknown): Product | null {
   if (typeof productId !== "string") return null;
   const id = productId.trim().toUpperCase();
+  const usdtSpotMatch = USDT_SPOT_PRODUCT_ID_PATTERN.exec(id);
+  const classPerpetualMatch = CLASS_PERPETUAL_PRODUCT_ID_PATTERN.exec(id);
+  if (usdtSpotMatch || classPerpetualMatch) {
+    const ticker = (usdtSpotMatch || classPerpetualMatch)![1];
+    return {
+      id,
+      symbol: usdtSpotMatch ? `${ticker}/USDT` : `${ticker}.P`,
+      name: ticker,
+      krakenSymbol: null,
+      bitstampSymbol: null,
+      bitfinexSymbol: null,
+      okxSymbol: null,
+      quoteCurrency: "USDT",
+      marketType: usdtSpotMatch ? "spot" : "perpetual",
+      assetClass: usdtSpotMatch ? "crypto" : classPerpetualMatch![2].toLowerCase() as ProductAssetClass,
+      fixed: false,
+    };
+  }
   const perpetualMatch = PERPETUAL_PRODUCT_ID_PATTERN.exec(id);
   if (perpetualMatch) {
     const ticker = perpetualMatch[1];
@@ -205,16 +231,57 @@ function storedGateSymbol(value: unknown, productTicker?: unknown): string | nul
   return symbol;
 }
 
+// Validate a persisted official mapping; never synthesize a subscription for an
+// instrument that was not returned by the OKX directory.
+function storedOkxSymbol(value: unknown, product: Product): string | null {
+  if (typeof value !== "string" || product.quoteCurrency !== "USDT") return null;
+  const match = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT(-SWAP)?$/.exec(value);
+  if (!match) return null;
+  const perpetual = product.marketType === "perpetual";
+  if (Boolean(match[2]) !== perpetual) return null;
+  const classSuffix = product.assetClass === "equity" ? "" : `-${product.assetClass?.toUpperCase()}`;
+  const expectedId = perpetual
+    ? `${match[1]}-USDT${classSuffix}-PERP`
+    : `${match[1]}-USDT`;
+  return product.id === expectedId ? value : null;
+}
+
+export function getOkxSymbol(product: Readonly<Product>): string | null {
+  const inferred = inferProduct(product.id);
+  if (!inferred || inferred.id !== product.id || inferred.symbol !== product.symbol
+    || inferred.quoteCurrency !== "USDT" || product.quoteCurrency !== inferred.quoteCurrency
+    || product.marketType !== inferred.marketType || product.assetClass !== inferred.assetClass) return null;
+  return storedOkxSymbol(product.okxSymbol, inferred);
+}
+
 function normalizeProduct(value: unknown): Product | null {
   if (!isRecord(value)) return null;
   const inferred = inferProduct(value.id);
   if (!inferred) return null;
   if (inferred.fixed) return inferred;
+  if (inferred.quoteCurrency === "USDT" && (
+    (value.quoteCurrency !== undefined && value.quoteCurrency !== inferred.quoteCurrency)
+    || (value.marketType !== undefined && value.marketType !== inferred.marketType)
+    || (value.assetClass !== undefined && value.assetClass !== inferred.assetClass)
+  )) return null;
+  const hasOkxField = Object.prototype.hasOwnProperty.call(value, "okxSymbol");
+  const okxSymbol = storedOkxSymbol(value.okxSymbol, inferred);
+  if (hasOkxField) inferred.okxSymbol = okxSymbol;
+  const inactiveOkxProduct = value.okxSymbol === null
+    && value.quoteCurrency === inferred.quoteCurrency
+    && value.marketType === inferred.marketType
+    && value.assetClass === inferred.assetClass;
   if (inferred.marketType === "perpetual") {
     inferred.name = cleanText(value.name, inferred.name);
-    inferred.bybitSymbol = storedBybitSymbol(value.bybitSymbol);
-    inferred.gateSymbol = storedGateSymbol(value.gateSymbol, inferred.id.slice(0, -"-USDT-PERP".length));
-    return inferred.bybitSymbol || inferred.gateSymbol ? inferred : null;
+    if (inferred.assetClass === "equity") {
+      inferred.bybitSymbol = storedBybitSymbol(value.bybitSymbol);
+      inferred.gateSymbol = storedGateSymbol(value.gateSymbol, inferred.id.slice(0, -"-USDT-PERP".length));
+    }
+    return inferred.bybitSymbol || inferred.gateSymbol || okxSymbol || inactiveOkxProduct ? inferred : null;
+  }
+  if (inferred.quoteCurrency === "USDT") {
+    inferred.name = cleanText(value.name, inferred.name);
+    return okxSymbol || inactiveOkxProduct ? inferred : null;
   }
   inferred.name = cleanText(value.name, inferred.symbol);
   inferred.bitstampSymbol = storedBitstampSymbol(value.bitstampSymbol, inferred.symbol);
@@ -342,7 +409,7 @@ export function parseProductCatalog(productsPayload: unknown, currenciesPayload:
     ) continue;
 
     const inferred = inferProduct(product.id);
-    if (!inferred || product.id !== inferred.id) continue;
+    if (!inferred || inferred.quoteCurrency === "USDT" || product.id !== inferred.id) continue;
     if (product.base_currency !== inferred.symbol || seen.has(inferred.id)) continue;
 
     inferred.name = names.get(inferred.symbol) || inferred.symbol;
@@ -462,12 +529,86 @@ export function mergeStockCatalogs(
   return [...merged.values()].sort(compareProducts);
 }
 
+const OKX_ASSET_CLASSES: Readonly<Record<string, ProductAssetClass>> = Object.freeze({
+  "1": "crypto", "3": "equity", "4": "commodity", "5": "forex", "6": "bond",
+});
+const ASSET_CLASS_NAMES: Readonly<Record<ProductAssetClass, string>> = Object.freeze({
+  crypto: "加密货币", equity: "股票/ETF/指数", commodity: "商品", forex: "外汇", bond: "债券",
+});
+
+function isOkxCatalogPayload(payload: unknown): payload is UnknownRecord & { data: unknown[] } {
+  return isRecord(payload) && payload.code === "0" && Array.isArray(payload.data);
+}
+
+function parseOkxCatalog(payload: unknown, type: "SPOT" | "SWAP"): Product[] {
+  if (!isOkxCatalogPayload(payload)) return [];
+  const products = new Map<string, Product>();
+  for (const entry of payload.data) {
+    if (!isRecord(entry) || entry.instType !== type || entry.state !== "live"
+      || entry.ruleType !== "normal" || typeof entry.instId !== "string"
+      || typeof entry.instCategory !== "string") continue;
+    const assetClass = OKX_ASSET_CLASSES[entry.instCategory];
+    if (!assetClass) continue;
+    const match = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT(-SWAP)?$/.exec(entry.instId);
+    if (!match || Boolean(match[2]) !== (type === "SWAP")) continue;
+    const ticker = match[1];
+    if (type === "SPOT") {
+      // Stock/commodity tokens and consolidated USD/USDC books are separate
+      // products, not the approved standalone USDT crypto spot category.
+      if (assetClass !== "crypto" || entry.baseCcy !== ticker || entry.quoteCcy !== "USDT") continue;
+    } else if (entry.ctType !== "linear" || entry.settleCcy !== "USDT"
+      || entry.instFamily !== `${ticker}-USDT` || entry.uly !== entry.instFamily) continue;
+    const suffix = assetClass === "equity" ? "" : `-${assetClass.toUpperCase()}`;
+    const id = type === "SPOT" ? `${ticker}-USDT` : `${ticker}-USDT${suffix}-PERP`;
+    if (products.has(id)) continue;
+    products.set(id, {
+      id,
+      symbol: type === "SPOT" ? `${ticker}/USDT` : `${ticker}.P`,
+      name: `${ticker} · OKX ${ASSET_CLASS_NAMES[assetClass]} USDT${type === "SPOT" ? "现货" : "永续"}`,
+      krakenSymbol: null,
+      bitstampSymbol: null,
+      bitfinexSymbol: null,
+      ...(assetClass === "equity" ? { bybitSymbol: null, gateSymbol: null } : {}),
+      okxSymbol: entry.instId,
+      quoteCurrency: "USDT",
+      marketType: type === "SPOT" ? "spot" : "perpetual",
+      assetClass,
+      fixed: false,
+    });
+  }
+  return [...products.values()].sort(compareProducts);
+}
+
+export function parseOkxSpotCatalog(payload: unknown): Product[] {
+  return parseOkxCatalog(payload, "SPOT");
+}
+
+export function parseOkxSwapCatalog(payload: unknown): Product[] {
+  return parseOkxCatalog(payload, "SWAP");
+}
+
+export function mergeOkxCatalog(
+  products: readonly Product[],
+  okxProducts: readonly Product[],
+): Product[] {
+  const merged = new Map(products.map((product) => [product.id, cloneProduct(product)]));
+  for (const product of okxProducts) {
+    const current = merged.get(product.id);
+    // IDs also encode the class, but keep the class guard explicit so a future
+    // category cannot accidentally become an existing product's backup feed.
+    if (current && (current.assetClass !== product.assetClass
+      || current.marketType !== product.marketType || current.quoteCurrency !== product.quoteCurrency)) continue;
+    merged.set(product.id, current ? { ...current, okxSymbol: product.okxSymbol } : cloneProduct(product));
+  }
+  return [...merged.values()].sort(compareProducts);
+}
+
 export function applyGateStockMappings(
   products: readonly Product[],
   mappings: ReadonlyMap<string, string> | null,
 ): Product[] {
   return products.map((product) => {
-    if (product.marketType !== "perpetual" || !mappings) return cloneProduct(product);
+    if (product.marketType !== "perpetual" || product.assetClass !== "equity" || !mappings) return cloneProduct(product);
     const ticker = product.id.slice(0, -"-USDT-PERP".length);
     return { ...product, gateSymbol: mappings.get(ticker) || null };
   });
@@ -530,11 +671,13 @@ export async function fetchProductCatalogSnapshot(
     cache: "no-store",
     headers: { Accept: "application/json" },
   };
-  const [productsPayload, currenciesPayload, bybitPayload, gatePayload] = await Promise.all([
+  const [productsPayload, currenciesPayload, bybitPayload, gatePayload, okxSpotPayload, okxSwapPayload] = await Promise.all([
     fetchOptionalCatalogPayload(fetchImpl, PRODUCTS_ENDPOINT, "Coinbase products", options),
     fetchOptionalCatalogPayload(fetchImpl, CURRENCIES_ENDPOINT, "Coinbase currencies", options),
     fetchOptionalCatalogPayload(fetchImpl, BYBIT_STOCKS_ENDPOINT, "Bybit stock instruments", options),
     fetchOptionalCatalogPayload(fetchImpl, GATE_CONTRACTS_ENDPOINT, "Gate stock contracts", options),
+    fetchOptionalCatalogPayload(fetchImpl, `${OKX_INSTRUMENTS_ENDPOINT}?instType=SPOT`, "OKX spot instruments", options),
+    fetchOptionalCatalogPayload(fetchImpl, `${OKX_INSTRUMENTS_ENDPOINT}?instType=SWAP`, "OKX perpetual instruments", options),
   ]);
 
   const catalog = parseProductCatalog(productsPayload, currenciesPayload);
@@ -546,13 +689,18 @@ export async function fetchProductCatalogSnapshot(
   for (const product of stockCatalog) {
     if (!seen.has(product.id)) catalog.push(cloneProduct(product));
   }
-  if (catalog.length === 0) throw new Error("product catalogs are unavailable or empty");
+  const completeCatalog = mergeOkxCatalog(catalog, [
+    ...parseOkxSpotCatalog(okxSpotPayload), ...parseOkxSwapCatalog(okxSwapPayload),
+  ]);
+  if (completeCatalog.length === 0) throw new Error("product catalogs are unavailable or empty");
   return {
-    products: catalog.sort(compareProducts),
+    products: completeCatalog,
     availability: {
       coinbase: Array.isArray(productsPayload),
       bybit: isBybitCatalogPayload(bybitPayload),
       gate: Array.isArray(gatePayload),
+      okxSpot: isOkxCatalogPayload(okxSpotPayload),
+      okxSwap: isOkxCatalogPayload(okxSwapPayload),
     },
   };
 }
@@ -570,7 +718,14 @@ export function refreshProductsFromCatalog(
   const catalogById = new Map(snapshot.products.map((product) => [product.id, product]));
   return selectedProducts.map((product) => {
     const current = catalogById.get(product.id);
-    if (!current) return cloneProduct(product);
+    const okxAvailable = product.marketType === "perpetual"
+      ? snapshot.availability.okxSwap : snapshot.availability.okxSpot;
+    if (!current) {
+      // Keep the user's row/order while removing a mapping authoritatively
+      // delisted by its own successful directory response.
+      return product.okxSymbol && okxAvailable === true
+        ? { ...product, okxSymbol: null } : cloneProduct(product);
+    }
     const next = { ...current, fixed: product.fixed || current.fixed };
     if (product.marketType === "perpetual") {
       if (!snapshot.availability.bybit && !next.bybitSymbol) {
@@ -580,6 +735,8 @@ export function refreshProductsFromCatalog(
         next.gateSymbol = product.gateSymbol || null;
       }
     }
+    if (!okxAvailable && !next.okxSymbol && product.okxSymbol) next.okxSymbol = product.okxSymbol;
+    if (okxAvailable === true && product.okxSymbol && !next.okxSymbol) next.okxSymbol = null;
     return next;
   });
 }
@@ -639,6 +796,7 @@ export function applyBackupSourceMappings(products: unknown, sourceMappings: unk
   return (Array.isArray(products) ? products : []).map((raw) => {
     const product = normalizeProduct(raw);
     if (!product) return raw;
+    if (product.quoteCurrency === "USDT" || product.marketType === "perpetual") return product;
     if (bitstamp instanceof Map) {
       product.bitstampSymbol = bitstamp.get(product.symbol) || null;
     }

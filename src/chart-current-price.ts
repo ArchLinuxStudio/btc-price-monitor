@@ -2,6 +2,7 @@ import {
   createExactPriceSocket,
   parseBybitRestTicker,
   parseGateRestTicker,
+  parseOkxRestTicker,
   parseRestTicker,
   selectQuote,
 } from "./price-feed.js";
@@ -162,7 +163,9 @@ export class ChartCurrentPrice {
       ? `https://api.exchange.coinbase.com/products/${encodeURIComponent(this.product.id)}/ticker`
       : this.marketSource === "bybit"
         ? `https://api.bybit.com/v5/market/tickers?category=linear&symbol=${encodeURIComponent(this.product.bybitSymbol!)}`
-        : `https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=${encodeURIComponent(this.product.gateSymbol!)}`;
+        : this.marketSource === "okx"
+          ? `https://www.okx.com/api/v5/market/ticker?instId=${encodeURIComponent(this.product.okxSymbol!)}`
+          : `https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=${encodeURIComponent(this.product.gateSymbol!)}`;
     try {
       const fetchedAt = this.now();
       const response = await this.fetchImpl(url, {
@@ -178,11 +181,18 @@ export class ChartCurrentPrice {
       }
       const payload = await response.json();
       if (!this.started || revision !== this.revision || controller.signal.aborted) return;
+      if (this.marketSource === "okx" && payload && typeof payload === "object"
+        && ["50011", "50040"].includes((payload as { code?: string }).code ?? "")) {
+        this.nextFallbackAt = this.now() + 60_000;
+        return;
+      }
       const quote = this.marketSource === "coinbase"
         ? parseRestTicker(this.product.id, payload, fetchedAt)
         : this.marketSource === "bybit"
           ? parseBybitRestTicker(this.product.id, payload, fetchedAt, this.product.bybitSymbol!)
-          : parseGateRestTicker(this.product.id, payload, fetchedAt, this.product.gateSymbol!);
+          : this.marketSource === "okx"
+            ? parseOkxRestTicker(this.product.id, payload, fetchedAt, this.product.okxSymbol!)
+            : parseGateRestTicker(this.product.id, payload, fetchedAt, this.product.gateSymbol!);
       if (quote && (!this.restQuote || quote.exchangeAt >= this.restQuote.exchangeAt)) {
         this.restQuote = quote;
         this.emit();

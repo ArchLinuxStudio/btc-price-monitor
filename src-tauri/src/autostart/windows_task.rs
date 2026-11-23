@@ -71,7 +71,12 @@ function Test-Identity {
 function Assert-OwnedTask {
     param($task, $sid)
     $definition = $task.Definition
-    if ($definition.RegistrationInfo.URI -ne 'com.cryptotop.monitor/autostart/v1' -or
+    $expectedPath = '\com.cryptotop.monitor.' + $sid
+    # Task Scheduler may replace the definition's URI with its registered path.
+    # Accept that readback and the old marker, only at our exact per-user path.
+    if ($task.Path -ne $expectedPath -or
+        ($definition.RegistrationInfo.URI -ne 'com.cryptotop.monitor/autostart/v1' -and
+         $definition.RegistrationInfo.URI -ne $expectedPath) -or
         !(Test-Identity $definition.Principal.UserId $sid) -or
         $definition.Actions.Count -ne 1 -or $definition.Actions.Item(1).Type -ne 0 -or
         [IO.Path]::GetFileName($definition.Actions.Item(1).Path) -ne 'crypto-top-monitor.exe' -or
@@ -116,7 +121,7 @@ function Register-ProductTask {
     param($service, $folder, $name, $sid, $exe)
     Assert-ProtectedExecutable $exe
     $definition = $service.NewTask(0)
-    $definition.RegistrationInfo.URI = 'com.cryptotop.monitor/autostart/v1'
+    $definition.RegistrationInfo.URI = '\' + $name
     $definition.RegistrationInfo.Description = 'Crypto Top: administrator monitor at this user logon'
     $definition.Principal.UserId = $sid
     $definition.Principal.LogonType = 3 # TASK_LOGON_INTERACTIVE_TOKEN

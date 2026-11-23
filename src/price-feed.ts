@@ -1,7 +1,7 @@
-import { DEFAULT_PRODUCTS, type Product } from "./watchlist.js";
+import { DEFAULT_PRODUCTS, getOkxSymbol, type Product } from "./watchlist.js";
 
-export type MarketSource = "coinbase" | "kraken" | "bitstamp" | "bitfinex" | "bybit" | "gate";
-export type RestQuoteSource = "coinbaseRest" | "bybitRest" | "gateRest";
+export type MarketSource = "coinbase" | "kraken" | "bitstamp" | "bitfinex" | "bybit" | "gate" | "okx";
+export type RestQuoteSource = "coinbaseRest" | "bybitRest" | "gateRest" | "okxRest";
 export type QuoteSource = MarketSource | RestQuoteSource;
 export type QuoteTransport = "ws" | "rest";
 export type SourceConnectionStatus = "idle" | "connecting" | "reconnecting" | "open";
@@ -57,7 +57,7 @@ export interface PriceFeedOptions {
   products?: readonly Product[];
 }
 
-export type ExactPriceSource = "coinbase" | "bybit" | "gate";
+export type ExactPriceSource = "coinbase" | "bybit" | "gate" | "okx";
 
 export interface ExactPriceSocket {
   start(): void;
@@ -183,6 +183,7 @@ const KRAKEN_TICKER_ROOT = "https://api.kraken.com/0/public/Ticker";
 const BITSTAMP_API_ROOT = "https://www.bitstamp.net/api/v2";
 const BYBIT_API_ROOT = "https://api.bybit.com/v5/market";
 const GATE_API_ROOT = "https://api.gateio.ws/api/v4/futures/usdt";
+const OKX_API_ROOT = "https://www.okx.com/api/v5/market";
 const SOURCE_IDS: MarketSource[] = [
   "coinbase",
   "kraken",
@@ -190,8 +191,9 @@ const SOURCE_IDS: MarketSource[] = [
   "bitfinex",
   "bybit",
   "gate",
+  "okx",
 ];
-const REST_QUOTE_SOURCE_IDS: RestQuoteSource[] = ["coinbaseRest", "bybitRest", "gateRest"];
+const REST_QUOTE_SOURCE_IDS: RestQuoteSource[] = ["coinbaseRest", "bybitRest", "gateRest", "okxRest"];
 const QUOTE_SOURCE_IDS: QuoteSource[] = (SOURCE_IDS as QuoteSource[]).concat(REST_QUOTE_SOURCE_IDS);
 const REST_CONCURRENCY = 3;
 const SOURCE_PRIORITY = new Map(QUOTE_SOURCE_IDS.map((source, index) => [source, index]));
@@ -285,9 +287,10 @@ function normalizeProduct(raw: Record<string, unknown> | null | undefined): Prod
   const id = typeof rawId === "string" ? rawId.trim().toUpperCase() : "";
   if (!id) return null;
 
-  const perpetualMatch = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-PERP$/.exec(id);
+  const perpetualMatch = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-(?:(CRYPTO|COMMODITY|FOREX|BOND)-)?PERP$/.exec(id);
+  const usdtSpotMatch = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT$/.exec(id);
   const isSpotId = /^[A-Z0-9][A-Z0-9._-]{0,63}-USD$/.test(id);
-  if (!isSpotId && !perpetualMatch) return null;
+  if (!isSpotId && !usdtSpotMatch && !perpetualMatch) return null;
 
   const parsedBybitSymbol = typeof raw.bybitSymbol === "string" && /^[A-Z0-9]+USDT$/.test(raw.bybitSymbol.trim().toUpperCase())
     ? raw.bybitSymbol.trim().toUpperCase()
@@ -296,30 +299,41 @@ function normalizeProduct(raw: Record<string, unknown> | null | undefined): Prod
     ? raw.gateSymbol.trim().toUpperCase()
     : null;
   const isPerpetual = Boolean(perpetualMatch);
-  const bybitSymbol = isPerpetual ? parsedBybitSymbol : null;
-  const gateSymbol = isPerpetual
+  const assetClass = (perpetualMatch?.[2]?.toLowerCase() || (isPerpetual ? "equity" : "crypto")) as Product["assetClass"];
+  const quoteCurrency = isSpotId ? "USD" : "USDT";
+  const marketType = isPerpetual ? "perpetual" : "spot";
+  const bybitSymbol = assetClass === "equity" ? parsedBybitSymbol : null;
+  const gateSymbol = assetClass === "equity"
     && parsedGateSymbol === `${perpetualMatch![1]}_USDT`
     ? parsedGateSymbol
     : null;
-  if (isPerpetual && !bybitSymbol && !gateSymbol) {
+  const ticker = perpetualMatch?.[1] || usdtSpotMatch?.[1];
+  const expectedOkx = ticker ? `${ticker}-USDT${isPerpetual ? "-SWAP" : ""}` : null;
+  const okxSymbol = expectedOkx && raw.okxSymbol === expectedOkx
+    && raw.quoteCurrency === quoteCurrency && raw.marketType === marketType
+    && raw.assetClass === assetClass ? expectedOkx : null;
+  const inactiveOkx = raw.okxSymbol === null && raw.quoteCurrency === quoteCurrency
+    && raw.marketType === marketType && raw.assetClass === assetClass;
+  if (((isPerpetual && !bybitSymbol && !gateSymbol && !okxSymbol) || (usdtSpotMatch && !okxSymbol)) && !inactiveOkx) {
     return null;
   }
 
   const rawSymbol = isPerpetual
     ? `${perpetualMatch![1]}.P`
+    : usdtSpotMatch ? `${usdtSpotMatch[1]}/USDT`
     : typeof raw.symbol === "string"
     ? raw.symbol.trim().toUpperCase()
     : id.split("-")[0];
   if (!rawSymbol) return null;
 
   const rawKrakenSymbol = raw.krakenSymbol || raw.krakenWsSymbol || raw.krakenPair;
-  const krakenSymbol = !isPerpetual && typeof rawKrakenSymbol === "string" && rawKrakenSymbol.trim()
+  const krakenSymbol = isSpotId && typeof rawKrakenSymbol === "string" && rawKrakenSymbol.trim()
     ? rawKrakenSymbol.trim().toUpperCase()
     : null;
-  const bitstampSymbol = !isPerpetual && typeof raw.bitstampSymbol === "string" && raw.bitstampSymbol.trim()
+  const bitstampSymbol = isSpotId && typeof raw.bitstampSymbol === "string" && raw.bitstampSymbol.trim()
     ? raw.bitstampSymbol.trim().toLowerCase()
     : null;
-  const bitfinexSymbol = !isPerpetual && typeof raw.bitfinexSymbol === "string" && raw.bitfinexSymbol.trim()
+  const bitfinexSymbol = isSpotId && typeof raw.bitfinexSymbol === "string" && raw.bitfinexSymbol.trim()
     ? raw.bitfinexSymbol.trim()
     : null;
 
@@ -333,9 +347,10 @@ function normalizeProduct(raw: Record<string, unknown> | null | undefined): Prod
     bitfinexSymbol,
     bybitSymbol,
     gateSymbol,
-    quoteCurrency: isPerpetual ? "USDT" : "USD",
-    marketType: isPerpetual ? "perpetual" : "spot",
-    assetClass: isPerpetual ? "equity" : "crypto",
+    okxSymbol,
+    quoteCurrency,
+    marketType,
+    assetClass,
     fixed: raw.fixed === true,
   };
 }
@@ -361,6 +376,7 @@ function sourceSupportsProduct(source: MarketSource, product: Product): boolean 
   if (source === "bitfinex") return Boolean(product.bitfinexSymbol);
   if (source === "bybit") return Boolean(product.bybitSymbol);
   if (source === "gate") return Boolean(product.gateSymbol);
+  if (source === "okx") return getOkxSymbol(product) !== null;
   return false;
 }
 
@@ -371,6 +387,7 @@ function sourceSymbol(source: MarketSource, product: Product): string | null {
   if (source === "bitfinex") return product.bitfinexSymbol;
   if (source === "bybit") return product.bybitSymbol || null;
   if (source === "gate") return product.gateSymbol || null;
+  if (source === "okx") return getOkxSymbol(product);
   return null;
 }
 
@@ -528,6 +545,36 @@ export function parseBybitMessage(
       exchangeAt: exchangeAt !== null && exchangeAt > 0 ? exchangeAt : receivedAt,
       receivedAt,
     });
+  }
+  return quotes;
+}
+
+export function parseOkxMessage(
+  raw: unknown,
+  receivedAt = Date.now(),
+  symbolMapping: SymbolMapping = null,
+): ParsedSocketEvent[] {
+  if (raw === "pong") return [];
+  const message = parseJson<Record<string, unknown>>(raw);
+  if (!message || typeof message !== "object") return [];
+  if (message.event === "error") {
+    return [{ kind: "subscriptionError", code: finiteNumber(message.code), message: "OKX subscription error" }];
+  }
+  const arg = message.arg as Record<string, unknown> | null;
+  if (!arg || arg.channel !== "tickers" || !mappedAsset(symbolMapping, arg.instId, new Map())) return [];
+  if (message.event === "subscribe") {
+    return [{ kind: "subscriptionAck", key: `okx:tickers:${String(arg.instId)}` }];
+  }
+  if (message.event || !Array.isArray(message.data)) return [];
+  const quotes: Quote[] = [];
+  for (const entry of message.data) {
+    if (!entry || typeof entry !== "object" || entry.instId !== arg.instId) continue;
+    const asset = mappedAsset(symbolMapping, entry.instId, new Map());
+    const price = positivePrice(entry.last);
+    const exchangeAt = finiteNumber(entry.ts);
+    if (!asset || price === null || exchangeAt === null || exchangeAt <= 0) continue;
+    quotes.push({ asset, price, source: "okx", marketSource: "okx", transport: "ws",
+      sourceLabel: "OKX", exchangeAt, receivedAt });
   }
   return quotes;
 }
@@ -761,6 +808,24 @@ export function parseGateRestTicker(
   };
 }
 
+export function parseOkxRestTicker(
+  asset: unknown,
+  payload: unknown,
+  receivedAt = Date.now(),
+  expectedSymbol: string | null = null,
+): Quote | null {
+  if (typeof asset !== "string" || !asset || !expectedSymbol || !payload || typeof payload !== "object") return null;
+  const value = payload as Record<string, unknown>;
+  if (value.code !== "0" || !Array.isArray(value.data) || value.data.length !== 1) return null;
+  const ticker = value.data[0];
+  if (!ticker || typeof ticker !== "object" || ticker.instId !== expectedSymbol) return null;
+  const price = positivePrice(ticker.last);
+  const exchangeAt = finiteNumber(ticker.ts);
+  if (price === null || exchangeAt === null || exchangeAt <= 0) return null;
+  return { asset, price, source: "okxRest", marketSource: "okx", transport: "rest",
+    sourceLabel: "OKX REST", exchangeAt, receivedAt: Math.min(receivedAt, exchangeAt) };
+}
+
 export function utcDayStart(timestampMs: number): number;
 export function utcDayStart(timestampMs: unknown): number | null;
 export function utcDayStart(timestampMs: unknown): number | null {
@@ -778,6 +843,7 @@ function marketSourceForQuoteSource(source: QuoteSource): MarketSource {
   if (source === "coinbaseRest") return "coinbase";
   if (source === "bybitRest") return "bybit";
   if (source === "gateRest") return "gate";
+  if (source === "okxRest") return "okx";
   return source;
 }
 
@@ -840,6 +906,19 @@ export function parseBybitUtcOpen(payload: unknown, dayStartMs: number): number 
       && finiteNumber(candle[0]) === dayStartMs
       && positivePrice(candle[1]) !== null
     ) return positivePrice(candle[1]);
+  }
+  return null;
+}
+
+export function parseOkxUtcOpen(payload: unknown, dayStartMs: number): number | null {
+  if (!payload || typeof payload !== "object") return null;
+  const value = payload as Record<string, unknown>;
+  if (value.code !== "0" || !Array.isArray(value.data)) return null;
+  for (const candle of value.data) {
+    if (Array.isArray(candle) && candle.length === 9 && finiteNumber(candle[0]) === dayStartMs
+      && (candle[8] === "0" || candle[8] === "1") && positivePrice(candle[1]) !== null) {
+      return positivePrice(candle[1]);
+    }
   }
   return null;
 }
@@ -968,7 +1047,7 @@ export function selectQuote<T extends SelectableQuote>(
   const quotes = Object.values(sourceQuotes || {}).filter((quote): quote is T => Boolean(quote));
   if (quotes.length === 0) return null;
 
-  const preferred = sourceQuotes?.coinbase || sourceQuotes?.bybit;
+  const preferred = sourceQuotes?.coinbase || sourceQuotes?.bybit || sourceQuotes?.okx;
   if (preferred && now - preferred.receivedAt <= PRIMARY_PREFERENCE_MS) {
     return { ...preferred, stale: false };
   }
@@ -1137,7 +1216,8 @@ class ResilientSocket {
           return;
         }
         if (this.config.pingMessage) {
-          socket.send(JSON.stringify(this.config.pingMessage()));
+          const ping = this.config.pingMessage();
+          socket.send(typeof ping === "string" ? ping : JSON.stringify(ping));
         }
       }, 5_000);
     });
@@ -1286,6 +1366,29 @@ function buildSourceConfigs(products: readonly Product[]): SourceConfig[] {
 
   const configs: SourceConfig[] = [];
 
+  const okxProducts = products.filter((product) => sourceSupportsProduct("okx", product));
+  // Batch arguments within one connection: do not burst past OKX's per-IP
+  // connection limit when restoring a long watchlist.
+  if (okxProducts.length > 0) {
+    const group = okxProducts;
+    const mapping = new Map(group.map((product) => [getOkxSymbol(product)!, product.id]));
+    const subscriptions = [];
+    const symbols = [...mapping.keys()];
+    for (let offset = 0; offset < symbols.length; offset += 100) {
+      subscriptions.push({ op: "subscribe", args: symbols.slice(offset, offset + 100).map((instId) => ({ channel: "tickers", instId })) });
+    }
+    configs.push({
+      id: "okx", label: "OKX", url: "wss://ws.okx.com/ws/v5/public",
+      subscriptions,
+      parser: (raw, receivedAt) => parseOkxMessage(raw, receivedAt, mapping),
+      subscriptionAckKeys: [...mapping.keys()].map((symbol) => `okx:tickers:${symbol}`),
+      subscriptionAckTimeoutMs: 10_000,
+      idleTimeoutMs: 25_000, quoteTimeoutMs: 30_000,
+      assets: group.map((product) => product.id), sentinelAssets: [],
+      pingMessage: () => "ping",
+    });
+  }
+
   if (coinbaseProducts.length > 0) {
     configs.push({
       id: "coinbase",
@@ -1424,7 +1527,7 @@ export function createExactPriceSocket({
   WebSocketImpl = globalThis.WebSocket as unknown as WebSocketConstructor,
   now = () => Date.now(),
 }: ExactPriceSocketOptions): ExactPriceSocket {
-  if (marketSource !== "coinbase" && marketSource !== "bybit" && marketSource !== "gate") {
+  if (marketSource !== "coinbase" && marketSource !== "bybit" && marketSource !== "gate" && marketSource !== "okx") {
     throw new TypeError("Unsupported exact price source");
   }
   const frozen = { ...product };
@@ -1433,6 +1536,8 @@ export function createExactPriceSocket({
       || frozen.assetClass === "equity" || !/^[A-Z0-9][A-Z0-9._-]{0,63}-USD$/.test(frozen.id)) {
       throw new TypeError("Coinbase requires a real USD spot product");
     }
+  } else if (marketSource === "okx") {
+    if (!getOkxSymbol(frozen)) throw new TypeError("Missing exact OKX USDT symbol");
   } else {
     const match = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-PERP$/.exec(frozen.id);
     if (!match || frozen.marketType !== "perpetual" || frozen.quoteCurrency !== "USDT"
@@ -1736,6 +1841,9 @@ export class PriceFeed {
       if (sourceSupportsProduct("gate", product)) {
         requests.push({ source: "gateRest", product });
       }
+      if (sourceSupportsProduct("okx", product)) {
+        requests.push({ source: "okxRest", product });
+      }
     }
     if (requests.length === 0) return;
 
@@ -1759,6 +1867,8 @@ export class PriceFeed {
           } else if (source === "bybitRest") {
             url = `${BYBIT_API_ROOT}/tickers?category=linear`
               + `&symbol=${encodeURIComponent(product.bybitSymbol as string)}`;
+          } else if (source === "okxRest") {
+            url = `${OKX_API_ROOT}/ticker?instId=${encodeURIComponent(product.okxSymbol as string)}`;
           } else {
             url = `${GATE_API_ROOT}/tickers?contract=${encodeURIComponent(product.gateSymbol as string)}`;
           }
@@ -1773,6 +1883,8 @@ export class PriceFeed {
             ? parseRestTicker(product.id, payload, fetchedAt)
             : source === "bybitRest"
               ? parseBybitRestTicker(product.id, payload, fetchedAt, product.bybitSymbol || null)
+              : source === "okxRest"
+                ? parseOkxRestTicker(product.id, payload, fetchedAt, product.okxSymbol || null)
               : parseGateRestTicker(product.id, payload, fetchedAt, product.gateSymbol || null);
           return { source, quote };
         } catch {
@@ -1986,6 +2098,21 @@ export class PriceFeed {
       cache: "no-store",
       headers: { Accept: "application/json" },
     };
+
+    if (source === "okx") {
+      const results = await mapWithConcurrency<Product, [string, number | null]>(
+        products, REST_CONCURRENCY, async (product) => {
+          try {
+            const symbol = getOkxSymbol(product);
+            if (!symbol) return [product.id, null];
+            const response = await this.fetchImpl!(
+              `${OKX_API_ROOT}/candles?instId=${encodeURIComponent(symbol)}&bar=1Dutc&limit=2`, options);
+            if (!response.ok) return [product.id, null];
+            return [product.id, parseOkxUtcOpen(await response.json(), dayStart)];
+          } catch { return [product.id, null]; }
+        });
+      return Object.fromEntries(results);
+    }
 
     if (source === "kraken") {
       const pairs = products.map((product) => product.krakenSymbol).filter(Boolean) as string[];

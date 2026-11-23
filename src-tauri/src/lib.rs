@@ -1,4 +1,7 @@
-use std::sync::Mutex;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex,
+};
 
 mod autostart;
 mod system_metrics;
@@ -25,6 +28,13 @@ const MONITOR_MANAGEMENT_MAX_HEIGHT: u32 = 170;
 struct MonitorLayoutState {
     management_open: bool,
     quote_height: Option<u32>,
+}
+
+#[derive(Default)]
+struct ChartWindowState {
+    // An open chart remains open when minimized or hidden by the OS. Only the
+    // explicit close paths clear this, so Dock activation cannot reopen it.
+    open: AtomicBool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,6 +169,26 @@ fn about_window(app: &AppHandle) -> Result<WebviewWindow, String> {
 fn chart_window(app: &AppHandle) -> Result<WebviewWindow, String> {
     app.get_webview_window(CHART_WINDOW_LABEL)
         .ok_or_else(|| "chart window is unavailable".to_owned())
+}
+
+fn validate_chart_window(label: &str) -> Result<(), String> {
+    if label != CHART_WINDOW_LABEL {
+        return Err("chart window command called from an unexpected window".to_owned());
+    }
+    Ok(())
+}
+
+fn hide_chart_window(app: &AppHandle) -> Result<(), String> {
+    chart_window(app)?
+        .hide()
+        .map_err(|error| error.to_string())?;
+    app.state::<ChartWindowState>()
+        .open
+        .store(false, Ordering::Relaxed);
+    #[cfg(target_os = "macos")]
+    app.set_activation_policy(tauri::ActivationPolicy::Accessory)
+        .map_err(|error| error.to_string())?;
+    show_main_window(app)
 }
 
 fn show_main_window(app: &AppHandle) -> Result<(), String> {
@@ -372,6 +402,7 @@ fn show_chart_window(
 ) -> Result<(), String> {
     validate_chart_selection(&selection_json)?;
     let chart = chart_window(&app)?;
+    let was_open = app.state::<ChartWindowState>().open.load(Ordering::Relaxed);
 
     {
         let mut selection = chart_selection
@@ -381,11 +412,19 @@ fn show_chart_window(
     }
 
     chart.unminimize().map_err(|error| error.to_string())?;
-    if !chart.is_visible().unwrap_or(false) {
+    if !was_open {
         place_chart_on_main_monitor(&app, &chart);
     }
     chart.show().map_err(|error| error.to_string())?;
-    chart.maximize().map_err(|error| error.to_string())?;
+    app.state::<ChartWindowState>()
+        .open
+        .store(true, Ordering::Relaxed);
+    #[cfg(target_os = "macos")]
+    app.set_activation_policy(tauri::ActivationPolicy::Regular)
+        .map_err(|error| error.to_string())?;
+    if !was_open {
+        chart.maximize().map_err(|error| error.to_string())?;
+    }
     if let Ok(main) = main_window(&app) {
         let _ = apply_window_behavior(&main);
     }
@@ -410,11 +449,14 @@ fn get_chart_selection(
 
 #[tauri::command]
 fn close_chart_window(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
-    if window.label() != CHART_WINDOW_LABEL {
-        return Err("chart window command called from an unexpected window".to_owned());
-    }
-    window.hide().map_err(|error| error.to_string())?;
-    show_main_window(&app)
+    validate_chart_window(window.label())?;
+    hide_chart_window(&app)
+}
+
+#[tauri::command]
+fn minimize_chart_window(window: WebviewWindow) -> Result<(), String> {
+    validate_chart_window(window.label())?;
+    window.minimize().map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -451,6 +493,7 @@ pub fn run() {
         .manage(autostart::AutostartAccess::default())
         .manage(system_metrics::SystemMetricsState::default())
         .manage(Mutex::new(MonitorLayoutState::default()))
+        .manage(ChartWindowState::default())
         .manage(Mutex::new(None::<String>))
         .setup(|app| {
             autostart::migrate_existing(app.handle().clone());
@@ -486,9 +529,10 @@ pub fn run() {
             }
             WindowEvent::CloseRequested { api, .. } if hides_on_close(window.label()) => {
                 api.prevent_close();
-                let _ = window.hide();
                 if window.label() == CHART_WINDOW_LABEL {
-                    let _ = show_main_window(window.app_handle());
+                    let _ = hide_chart_window(window.app_handle());
+                } else {
+                    let _ = window.hide();
                 }
             }
             _ => {}
@@ -502,6 +546,7 @@ pub fn run() {
             show_chart_window,
             get_chart_selection,
             close_chart_window,
+            minimize_chart_window,
             autostart::get_autostart_enabled,
             autostart::set_autostart_enabled,
             get_system_metrics,
@@ -510,12 +555,26 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("failed to build the Crypto Top application");
 
-    app.run(|app_handle, event| {
-        if matches!(event, RunEvent::Resumed) {
+    app.run(|app_handle, event| match event {
+        RunEvent::Resumed => {
             if let Some(window) = app_handle.get_webview_window(MAIN_WINDOW_LABEL) {
                 let _ = apply_window_behavior(&window);
             }
         }
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen { .. }
+            if app_handle
+                .state::<ChartWindowState>()
+                .open
+                .load(Ordering::Relaxed) =>
+        {
+            if let Ok(chart) = chart_window(app_handle) {
+                let _ = chart.unminimize();
+                let _ = chart.show();
+                let _ = chart.set_focus();
+            }
+        }
+        _ => {}
     });
 }
 
@@ -523,8 +582,9 @@ pub fn run() {
 mod tests {
     use super::{
         hides_on_close, logical_available_height, monitor_height, quote_content_height,
-        quote_height, tray_action, validate_chart_selection, validate_temperature_settings,
-        TrayAction, MAX_CHART_SELECTION_BYTES, MONITOR_MANAGEMENT_MAX_HEIGHT, MONITOR_MIN_HEIGHT,
+        quote_height, tray_action, validate_chart_selection, validate_chart_window,
+        validate_temperature_settings, TrayAction, MAX_CHART_SELECTION_BYTES,
+        MONITOR_MANAGEMENT_MAX_HEIGHT, MONITOR_MIN_HEIGHT,
     };
 
     #[test]
@@ -594,6 +654,14 @@ mod tests {
         assert!(validate_chart_selection(&"a".repeat(MAX_CHART_SELECTION_BYTES + 1)).is_err());
         assert!(validate_chart_selection(&"币".repeat(MAX_CHART_SELECTION_BYTES / 3)).is_ok());
         assert!(validate_chart_selection(&"币".repeat(MAX_CHART_SELECTION_BYTES / 3 + 1)).is_err());
+    }
+
+    #[test]
+    fn chart_window_controls_reject_other_windows() {
+        assert!(validate_chart_window("chart").is_ok());
+        for label in ["main", "about", "settings", "unexpected", ""] {
+            assert!(validate_chart_window(label).is_err());
+        }
     }
 
     #[test]

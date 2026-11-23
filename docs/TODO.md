@@ -6,13 +6,7 @@ Standing validation preference: automated checks must not take over desktop wind
 
 ## P0 — Blocking
 
-None for the completed settings/system-status/temperature implementation. The closed-thread handoff, package delivery and verification state are recorded in `CURRENT_STATE.md`. A separate confirmed chart-selection defect is listed below.
-
-## P1 — Chart correctness
-
-- [ ] Preserve valid Bybit symbols that differ from the underlying ticker across chart selection.
-  - The existing AMD / `AMDSTOCKUSDT` catalog fixture is accepted by the watchlist but rejected by `src/chart-selection.ts`; see `KNOWN_ISSUES.md` for the offline reproduction.
-  - Done when catalog-to-selection creation/serialization/parsing preserves the exact permitted Bybit symbol, including a product whose active source is Gate, and regressions verify the unchanged exact history request. Keep strict envelope/product-class checks, Gate's canonical mapping rule, and unsupported-source rejection. This backlog item is not authorization to implement it.
+None. Current implementation, package delivery and verification state are recorded in `CURRENT_STATE.md`.
 
 ## P2 — Release quality and cross-platform confidence
 
@@ -23,10 +17,12 @@ None for the completed settings/system-status/temperature implementation. The cl
   - Verify tray “设置” opens one reusable window, closing hides it, and the switch enables/disables launch on the next user login. Windows preview and automated results are in `CURRENT_STATE.md`; macOS 12/Linux acceptance requires a suitable target package. Do not launch/install or change this machine's autostart settings on the user's behalf without an explicit request.
 
 - [ ] Collect the user's installed-artifact chart acceptance from the delivered local Windows preview.
-  - The latest preview in `CURRENT_STATE.md` also includes the previously delivered restyle and smooth-history fix. Their implementation checks are retained in Git history; chart code was unchanged by this thread. Rebuild only if a later change or missing local artifact requires it. User acceptance remains unreported for main/chart coexistence, layout/controls/OHLC, live exact-source candles/price guide, smoother history browsing, zoom/pan/reset and close-to-hide. Older native smoke evidence does not verify this preview. Do not install or drive it on the user's behalf without a new explicit request.
+  - The OKX preview adds distinct crypto USDT spot/perpetual and TradFi products. Verify search/add/persistence, visible currency/class labels, same-source UTC change and K lines using available local connectivity. Browser/module evidence does not establish installed-runtime acceptance.
+  - The 2026-11-16 window update needs user acceptance of taskbar/Alt+Tab recovery after switching apps, minimize/restore, native and in-page close, and reuse from a quote row. Normal title-bar controls and in-page minimize/close are implemented; native acceptance must not be replaced with desktop automation.
+  - The latest preview in `CURRENT_STATE.md` also includes the previously delivered restyle and smooth-history fix. Their earlier implementation checks are retained; the OKX integration adds exact-source chart coverage and preserves those interactions. Rebuild only if a later change or missing local artifact requires it. User acceptance remains unreported for main/chart coexistence, layout/controls/OHLC, live exact-source candles/price guide, smoother history browsing, zoom/pan/reset and close-to-hide. Older native smoke evidence does not verify this preview. Do not install or drive it on the user's behalf without a new explicit request.
 
 - [ ] Collect user-performed runtime acceptance on supported macOS and Linux environments after the next relevant release candidate.
-  - Done when macOS bundle/deployment metadata reports the 12.0 floor and startup plus the fixed ES2025 output are exercised on macOS 12.x; tray visibility/actions (including About and its scoped GitHub opener), monitor/About/chart close-to-hide, chart/main dual-window work-area maximize and always-on-top interaction, all five candle intervals plus chart wheel/button/keyboard zoom, pointer-captured pan and reset, crosshair/axis markers and paced prefetch/cancellation, main-row mouse/keyboard activation/ordering and restart persistence, screen-bounded quote-height drag (fixed `208px` width, expansion to the available work-area/content limit, overflow behavior, and `170px` management cap), Coinbase/Bybit/Gate catalog and WebSocket/REST connectivity, stock-perpetual search/display, UTC rollover, and packaging startup are recorded for macOS arm64/x64 as available plus a mainstream Linux desktop/Wayland setup.
+  - Done when macOS bundle/deployment metadata reports the 12.0 floor and startup plus the fixed ES2025 output are exercised on macOS 12.x; tray visibility/actions (including About and its scoped GitHub opener), monitor/About/chart close-to-hide, chart/main dual-window work-area maximize and always-on-top interaction, all five candle intervals plus chart wheel/button/keyboard zoom, pointer-captured pan and reset, crosshair/axis markers and paced prefetch/cancellation, main-row mouse/keyboard activation/ordering and restart persistence, screen-bounded quote-height drag (fixed `208px` width, expansion to the available work-area/content limit, overflow behavior, and `170px` management cap), Coinbase/Bybit/Gate/OKX catalog and WebSocket/REST connectivity, distinct USD/USDT spot and crypto/TradFi perpetual search/display, UTC rollover, and packaging startup are recorded for macOS arm64/x64 as available plus a mainstream Linux desktop/Wayland setup.
 
 - [ ] Add signing/notarization before broad end-user distribution.
   - Done when Windows artifacts are signed and macOS artifacts use Developer ID plus notarization, with secrets stored only in protected CI configuration.
@@ -51,7 +47,7 @@ None for the completed settings/system-status/temperature implementation. The cl
   - This item applies only to real-USD crypto spot coverage; it is not permission to mix stock-related perpetual semantics into those providers.
   - Done when no pair is guessed, true-USD semantics and licenses are verified, CSP stays narrow, and mapping/failover/UTC tests cover aliases and missing products.
 
-- [ ] Expand exact-source chart history beyond Coinbase/Bybit/Gate only if broader K-line coverage is requested.
+- [ ] Expand exact-source chart history beyond Coinbase/Bybit/Gate/OKX only if broader K-line coverage is requested.
   - Done when each added Kraken/Bitstamp/Bitfinex route uses the exact currently displayed product/source, current official history semantics, target WebView CORS evidence or a narrowly allowlisted native boundary, and parser/abort/CSP tests; no cross-source fallback or synthetic candle is permitted.
 
 Settings, opt-in autostart, system status and temperature collection are implemented; only the explicit acceptance items above remain. Do not add alerts, auto-update, or unrelated features merely because they are absent.

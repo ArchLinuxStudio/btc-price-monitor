@@ -8,6 +8,7 @@
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "allow-get-chart-selection",
-    "allow-close-chart-window"
+    "allow-close-chart-window",
+    "allow-minimize-chart-window"
   ]
 }

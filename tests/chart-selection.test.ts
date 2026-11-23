@@ -86,7 +86,7 @@ test("strictly rejects malformed envelopes, ids, product metadata, and sources",
   assert.equal(parseChartSelection({ ...valid, product: { ...valid.product, id: "AAPL-USDT" } }), null);
   assert.equal(parseChartSelection({ ...valid, product: { ...valid.product, symbol: "AAPL" } }), null);
   assert.equal(
-    parseChartSelection({ ...valid, product: { ...valid.product, bybitSymbol: "TSLAUSDT" } }),
+    parseChartSelection({ ...valid, product: { ...valid.product, bybitSymbol: "../TSLAUSDT" } }),
     null,
   );
   assert.equal(
@@ -108,7 +108,7 @@ test("strictly rejects malformed envelopes, ids, product metadata, and sources",
 
 test("create and serialization reject values that only satisfy the TypeScript shape", () => {
   assert.throws(
-    () => createChartSelection({ ...applePerpetual, bybitSymbol: "MSFTUSDT" }, "bybit"),
+    () => createChartSelection({ ...applePerpetual, bybitSymbol: "MSFT/USDT" }, "bybit"),
     /Invalid chart product/,
   );
   assert.throws(

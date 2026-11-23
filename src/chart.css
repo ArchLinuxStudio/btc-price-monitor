@@ -130,13 +130,19 @@ button { border: 0; font: inherit; }
   stroke-linejoin: round;
 }
 
-.close-chart {
+.chart-window-controls {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.chart-window-controls button {
   width: 30px;
   height: 30px;
   flex: none;
   display: grid;
   place-items: center;
-  margin-left: auto;
   padding: 0;
   border-radius: 3px;
   color: #b2b5be;
@@ -144,9 +150,10 @@ button { border: 0; font: inherit; }
   cursor: pointer;
 }
 
-.close-chart:hover { color: #fff; background: #b8444b; }
+.chart-window-controls button:hover { color: #fff; background: #363a45; }
+.chart-window-controls .close-chart:hover { background: #b8444b; }
 
-.close-chart svg {
+.chart-window-controls svg {
   width: 14px;
   height: 14px;
   fill: none;

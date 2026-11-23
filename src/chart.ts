@@ -8,6 +8,7 @@ import {
 } from "./candle-history.js";
 import type { Candle, CandleInterval } from "./candle-history.js";
 import { parseChartSelection, serializeChartSelection } from "./chart-selection.js";
+import { productQuoteCurrency, productMarketBadge, productMarketDescription } from "./product-labels.js";
 import type { ChartSelection } from "./chart-selection.js";
 import { ChartNavigation } from "./chart-navigation.js";
 import { projectChartCrosshair } from "./chart-crosshair.js";
@@ -71,6 +72,7 @@ const elements = {
   stateMessage: document.querySelector<HTMLParagraphElement>("#state-message")!,
   stateSpinner: document.querySelector<HTMLSpanElement>("#state-spinner")!,
   retry: document.querySelector<HTMLButtonElement>("#retry-button")!,
+  minimize: document.querySelector<HTMLButtonElement>("#minimize-chart")!,
   close: document.querySelector<HTMLButtonElement>("#close-chart")!,
   intervalToolbar: document.querySelector<HTMLElement>("#interval-toolbar")!,
   intervalButtons: Array.from(
@@ -116,6 +118,7 @@ const marketSourceNames: Readonly<Record<MarketSource, string>> = Object.freeze(
   bitfinex: "Bitfinex",
   bybit: "Bybit",
   gate: "Gate",
+  okx: "OKX",
 });
 const utcIntradayFormatter = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "UTC",
@@ -169,7 +172,7 @@ function tauriApi(): TauriApi | null {
   return tauri && tauri.core && typeof tauri.core.invoke === "function" ? tauri : null;
 }
 
-function invokeTauri<T>(command: "get_chart_selection" | "close_chart_window"): Promise<T> {
+function invokeTauri<T>(command: "get_chart_selection" | "minimize_chart_window" | "close_chart_window"): Promise<T> {
   const invoke = tauriApi()?.core?.invoke;
   if (!invoke) return Promise.reject(new Error("Tauri API is unavailable"));
   return invoke<T>(command);
@@ -209,10 +212,11 @@ function updateInstrumentUi(nextSelection: ChartSelection | null): void {
 
   const { product, marketSource } = nextSelection;
   const perpetual = product.marketType === "perpetual";
-  elements.symbol.textContent = perpetual ? product.symbol : `${product.symbol}USD`;
+  elements.symbol.textContent = perpetual || product.quoteCurrency === "USDT" ? product.symbol : `${product.symbol}USD`;
   elements.productName.textContent = product.name;
-  elements.marketBadge.textContent = perpetual ? "USDT永续" : "USD现货";
-  elements.axisCurrency.textContent = perpetual ? "USDT" : "USD";
+  elements.marketBadge.textContent = productMarketBadge(product);
+  elements.marketBadge.setAttribute("aria-label", `${productQuoteCurrency(product)} ${productMarketDescription(product)}`);
+  elements.axisCurrency.textContent = productQuoteCurrency(product);
   const supportedSource = candleSourceLabel(marketSource);
   elements.sourceName.textContent = supportedSource
     ?? (marketSource ? `${marketSourceNames[marketSource]} · 暂无K线` : "等待行情源");
@@ -528,6 +532,14 @@ async function refreshSelectionFromNative(reloadUnchanged: boolean): Promise<voi
     abortHistoryRequest();
     clearChart("无法连接图表窗口接口");
     setChartState("error", "无法读取主行情窗口选择的标的");
+  }
+}
+
+async function minimizeChart(): Promise<void> {
+  try {
+    await invokeTauri<void>("minimize_chart_window");
+  } catch {
+    setChartState("error", "无法最小化 K 线窗口，请稍后重试");
   }
 }
 
@@ -1041,6 +1053,7 @@ elements.canvas.addEventListener("dblclick", (event) => {
 elements.canvas.addEventListener("keydown", handleCanvasKeydown);
 elements.retry.addEventListener("click", () => void refreshSelectionFromNative(true));
 elements.loadOlder.addEventListener("click", () => navigation?.continueLoading());
+elements.minimize.addEventListener("click", () => void minimizeChart());
 elements.close.addEventListener("click", () => void closeChart());
 
 document.addEventListener("keydown", (event) => {

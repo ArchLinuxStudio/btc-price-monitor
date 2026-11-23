@@ -38,13 +38,41 @@ if ($xml.Task.Principals.Principal.RunLevel -ne 'HighestAvailable' -or
     $xml.Task.Principals.Principal.LogonType -ne 'InteractiveToken' -or
     $xml.Task.Triggers.LogonTrigger.UserId -ne $sid -or
     $xml.Task.Settings.ExecutionTimeLimit -ne 'PT0S') { throw 'Invalid login task definition.' }
-$task = [pscustomobject]@{ Enabled = $true; Definition = $script:definition }
+$taskPath = '\com.cryptotop.monitor.' + $sid
+$task = [pscustomobject]@{ Path = $taskPath; Enabled = $true; Definition = $script:definition }
+# Registration normalizes URI to the registered task path. An unregistered
+# NewTask definition alone does not exercise the real readback contract.
+$script:definition.RegistrationInfo.URI = $taskPath
 Assert-OwnedTask $task $sid
 if (!(Test-CurrentTask $task $sid $path)) { throw 'Valid task rejected.' }
+$script:definition.RegistrationInfo.URI = 'com.cryptotop.monitor/autostart/v1'
+Assert-OwnedTask $task $sid
+$script:definition.RegistrationInfo.URI = $taskPath
+function Assert-RejectedTask {
+    param($candidate, $expectedSid)
+    $rejected = $false
+    try { Assert-OwnedTask $candidate $expectedSid } catch { $rejected = $true }
+    if (!$rejected) { throw 'Unrelated or modified task was accepted.' }
+}
+$task.Path = '\unrelated-task'
+Assert-RejectedTask $task $sid
+$task.Path = $taskPath
+$script:definition.RegistrationInfo.URI = '\unrelated-task'
+Assert-RejectedTask $task $sid
+$script:definition.RegistrationInfo.URI = $taskPath
+$script:definition.Principal.UserId = 'S-1-5-18'
+Assert-RejectedTask $task $sid
+$script:definition.Principal.UserId = $sid
+$script:definition.Actions.Item(1).Path = 'C:\Program Files\Other\other.exe'
+Assert-RejectedTask $task $sid
+$script:definition.Actions.Item(1).Path = $path
+$script:definition.Actions.Item(1).Arguments = '--unexpected'
+Assert-RejectedTask $task $sid
+$script:definition.Actions.Item(1).Arguments = ''
 $task.Enabled = $false
 if (Test-CurrentTask $task $sid $path) { throw 'Disabled task reported enabled.' }
 $task.Enabled = $true
 $failed = $false
 try { $null = Test-CurrentTask $task $sid 'C:\wrong.exe' } catch { $failed = $true }
 if (!$failed) { throw 'Stale task path accepted.' }
-Write-Output 'Windows startup definition, escaping, readback and script parsing passed. No task was registered.'
+Write-Output 'Windows startup definition, normalized/legacy URI readback, ownership rejection, escaping and script parsing passed. No task was registered.'

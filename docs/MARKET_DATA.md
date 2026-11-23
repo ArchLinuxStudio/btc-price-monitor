@@ -4,8 +4,8 @@ This is the authoritative developer reference for product discovery, price-sourc
 
 ## Invariants
 
-- Crypto spot products are real fiat-USD pairs. USDT, USDC, stablecoin bundles, and converted reference prices must never be presented as USD spot.
-- Stock-related products are a separately approved class of USDT-settled perpetual derivatives. They must remain visibly identified as `.P` / `USDT永续`; they are not direct shares or evidence of stock ownership.
+- Existing USD crypto spot products are real fiat-USD pairs. USDT, USDC, OKX's combined USD/USDC book, stablecoin bundles, and converted reference prices must never be presented as USD spot.
+- The user separately approved OKX crypto USDT spot and crypto/TradFi USDT perpetuals. USDT spot displays `/USDT`; perpetuals display `.P` / `USDT永续`. Keep crypto, equity, commodity, forex and bond classes distinct. TradFi contracts are derivatives, not direct ownership of shares or other underlying assets.
 - Public data must remain free and usable without asking the user for an API key.
 - Price updates should use WebSocket pushes. REST is limited to product discovery, UTC-open lookup, and current-price fallback.
 - The displayed price and UTC-day open must have the same `marketSource` and exact product. Never borrow an underlying stock price, another exchange's open, or another contract's symbol.
@@ -14,15 +14,17 @@ This is the authoritative developer reference for product discovery, price-sourc
 
 ## Product discovery and mappings
 
-`src/watchlist.ts` loads three keyless catalogs independently and merges any valid results:
+`src/watchlist.ts` loads five keyless product directories independently and merges any valid results:
 
 - Coinbase `/products` plus `/currencies`: accept only online, tradeable `*-USD` crypto spot products and sanitize remote names.
 - Bybit V5 linear instruments: accept only `symbolType=stock`, `marketRegion=US`, `contractType=LinearPerpetual`, `status=Trading`, and USDT quote/settlement. Use the official `underlyingTicker`, `symbol`, and `fullName`.
 - Gate USDT futures contracts: accept only `contract_type=stocks`, `status=trading`, and non-delisting contracts. Use the official contract base and full contract name exactly.
+- OKX `/api/v5/public/instruments?instType=SPOT`: accept only `state=live`, `ruleType=normal`, crypto category `1`, USDT quote, and matching exact `instId` / `baseCcy`.
+- OKX `/api/v5/public/instruments?instType=SWAP`: accept only live normal linear USDT-settled swaps whose exact `instId`, `instFamily` and `uly` agree. Official `instCategory` values map `1` to crypto, `3` to equity (including ETF/index), `4` to commodity, `5` to forex and `6` to bond. Unknown categories, inverse products, pre-market listings and other quote currencies are excluded.
 
-The canonical derivative ID is `{TICKER}-USDT-PERP`, displayed as `{TICKER}.P`. Bybit and Gate entries merge only when their canonical ticker is exactly equal; `AAPL` is never guessed to be `AAPLX`. Gate-only and Bybit-only stock-related contracts remain independently searchable. A merged entry keeps Bybit's official full name when available and retains both exact provider symbols.
+The canonical equity derivative ID is `{TICKER}-USDT-PERP`, displayed as `{TICKER}.P`. Bybit, Gate and OKX entries merge only when their canonical ticker, class, market type and quote currency agree; `AAPL` is never guessed to be `AAPLX`. Single-provider contracts remain independently searchable. A merged entry keeps Bybit's official full name when available and retains each exact provider symbol. OKX crypto spot uses `{TICKER}-USDT` / `{TICKER}/USDT`; other perpetuals use `{TICKER}-USDT-{CRYPTO|COMMODITY|FOREX|BOND}-PERP` / `{TICKER}.P`. Thus `BTC-USD`, `BTC-USDT` and `BTC-USDT-CRYPTO-PERP` are distinct persisted products. `okxSymbol` is the exact official `instId`; ID inference never creates a tradable mapping.
 
-Catalog requests have a bounded optional-source timeout. Coinbase, Bybit, or Gate can independently supply a usable catalog; the manager fails only if every product directory is unavailable or empty. If one stock directory fails transiently, refreshing metadata preserves the selected product's last validated symbol for that source. A successful directory response is authoritative for mappings on products also present through another provider.
+Catalog requests have a bounded optional-source timeout. Any of the five product directories can independently supply a usable catalog; the manager fails only if every product directory is unavailable or empty. A transient source failure preserves the selected product's last validated symbol for that source. A successful directory response is authoritative for mappings on products also present through another provider. A successful OKX directory that no longer lists a selected product clears `okxSymbol` to `null`, even for an OKX-only product, while retaining its row, class and saved order. A failed directory must not be interpreted as delisting.
 
 Live research snapshot from 2026-08-29, recorded only as validation evidence rather than a constant: Bybit returned 168 stock-class instruments and 150 passed the strict U.S./USDT filters; Gate returned 370 active non-delisting stock-class contracts; 118 canonical tickers matched exactly across both. Provider listings change, so runtime code always consumes the current catalogs.
 
@@ -36,8 +38,9 @@ Provider coverage is intentionally asymmetric:
 | Bitfinex | BTC/ETH USD spot currently | Built-in, verified `tBTCUSD` and `tETHUSD`; no runtime REST directory because its REST origin lacks WebView CORS |
 | Bybit | Strictly filtered U.S. stock-related USDT perpetuals in its live directory | Official `underlyingTicker` and `symbol` |
 | Gate | Active stock-class USDT perpetuals in its live directory | Official contract base/name; exact ticker equality only when merged with Bybit |
+| OKX | Crypto USDT spot plus crypto/TradFi USDT linear perpetuals | Official category and exact `instId`; stock-class mappings merge only with the same canonical identity |
 
-Stored fields are syntax-validated and product-class validated before reuse. Gate mappings must also equal the canonical ticker. Bybit mappings may differ from the underlying ticker and therefore remain the exact official symbol captured from its directory rather than a reconstructed string.
+Stored fields are syntax-validated and product-class validated before reuse, including across chart selection. Gate mappings must also equal the canonical ticker. Bybit mappings may differ from the underlying ticker and therefore remain the exact official symbol captured from its directory rather than a reconstructed string. `getOkxSymbol` checks the stored `instId` against the product's ID, display symbol, quote currency, class and market type; real-USD products cannot acquire an OKX USDT mapping.
 
 ## Provider transports
 
@@ -88,21 +91,33 @@ Stored fields are syntax-validated and product-class validated before reuse. Gat
 - Current-price fallback: `/api/v4/futures/usdt/tickers?contract={contract}`. REST quotes retain `marketSource: "gate"` with `source: "gateRest"`.
 - UTC open: `/api/v4/futures/usdt/candlesticks?contract={contract}&interval=1d&from=...&to=...`; accept only a candle whose `t` equals current UTC midnight exactly.
 
+### OKX crypto and TradFi
+
+- Official references: [OKX V5 API](https://www.okx.com/docs-v5/en/) and [API change log](https://www.okx.com/docs-v5/log_en/). The combined USD/USDC spot-book migration does not authorize adding that book to the app's real-USD rows.
+- Price: `wss://ws.okx.com/ws/v5/public` on standard TLS port 443, using `tickers` with the exact `instId`. The older port 8443 emitted a retirement notice during research and is not used or allowlisted.
+- The monitor uses one OKX connection, with at most 100 subscription arguments per message. Every requested instrument must acknowledge subscription within 10 seconds; rejection/incomplete ACK closes the connection for normal backoff. Heartbeats send raw text `ping`, not a JSON string; raw `pong` is transport activity, not a quote. Idle timeout is 25 seconds. Quiet products do not act as shared-socket sentinels.
+- Tickers require matching channel/argument/data identities, a positive `last`, and a valid millisecond `ts`. Current-price fallback is `https://www.okx.com/api/v5/market/ticker?instId={instId}`; it retains `marketSource: "okx"` and uses `source: "okxRest"`. REST freshness is bounded by the exchange timestamp, not merely response arrival.
+- UTC open: `/api/v5/market/candles?instId={instId}&bar=1Dutc&limit=2`; accept only the positive open of the candle exactly at current UTC midnight. Do not use rolling `open24h`, UTC+8 `1D`, an underlying asset price, or another exchange's open.
+- Browser research from `http://tauri.localhost` under the production CSP verified public catalogs, ticker, daily history, and crypto-spot/crypto-perpetual/gold-perpetual WebSocket messages. This is headless browser evidence, not packaged macOS/Linux acceptance. Only `https://www.okx.com` and `wss://ws.okx.com` are added to CSP; no key, proxy or native permission is introduced.
+
+The 2026-11-17 catalog snapshot passed 300 crypto USDT spots, 290 crypto perpetuals, 226 equity/ETF/index perpetuals and 9 commodity perpetuals. No forex/bond instruments passed that snapshot's live filters. These counts are evidence, not constants or a promise of future availability; those classes appear only when the official catalog supplies qualifying products.
+
 ## Historical candlestick viewer
 
 The basic chart is display-only and does not participate in `PriceFeed` source selection. Activating a quote row freezes its current validated product and `DisplayQuote.marketSource`; later interval requests remain on that exact source until the main row is activated again. This avoids a chart silently describing a different exchange from the price that the user clicked.
 
-History returns at most 240 valid OHLC candles per page, sorted oldest to newest, for these exact public/keyless routes. Coinbase/Gate use windows of up to 240 interval buckets; Bybit queries up to 240 candles before an exclusive end and can span sparse gaps.
+History returns at most 240 valid OHLC candles per page, sorted oldest to newest, for these exact public/keyless routes. Coinbase/Gate use windows of up to 240 interval buckets; Bybit/OKX query up to 240 candles before an exclusive end and can span sparse gaps.
 
 | Active `marketSource` | Exact product | Endpoint | `1m` / `5m` / `15m` / `1h` / `1d` mapping |
 | --- | --- | --- | --- |
 | `coinbase` | Validated real-USD crypto spot ID | `/products/{productId}/candles` | `60` / `300` / `900` / `3600` / `86400` seconds |
 | `bybit` | Exact cataloged stock-related USDT perpetual symbol | `/v5/market/kline?category=linear` | `1` / `5` / `15` / `60` / `D` |
 | `gate` | Exact cataloged stock-related USDT perpetual contract | `/api/v4/futures/usdt/candlesticks` | `1m` / `5m` / `15m` / `1h` / `1d` |
+| `okx` | Exact cataloged crypto USDT spot or crypto/TradFi USDT perpetual `instId` | `/api/v5/market/history-candles` (older), `/api/v5/market/candles` (recent) | `1m` / `5m` / `15m` / `1H` / `1Dutc` |
 
-Coinbase arrays are interpreted as `[time, low, high, open, close, volume]`; Bybit and Gate fields follow their own official schemas. Every normalized row must have a safe positive timestamp and finite positive OHLC values with `high >= max(open, close)` and `low <= min(open, close)`. Duplicate timestamps keep the first valid provider row, out-of-window rows are discarded, and an otherwise non-empty response containing no valid candle is treated as malformed. Genuine empty/sparse history remains empty/sparse: do not synthesize candles, interpolate prices, or fill exchange gaps.
+Coinbase arrays are interpreted as `[time, low, high, open, close, volume]`; Bybit and Gate fields follow their own official schemas. OKX rows contain exactly nine fields `[ts, open, high, low, close, vol, volCcy, volCcyQuote, confirm]`, with `confirm` equal to `0` or `1`. No stock-price adjustment parameter is sent. Every normalized row must have a safe positive timestamp and finite positive OHLC values with `high >= max(open, close)` and `low <= min(open, close)`. Duplicate timestamps keep the first valid provider row, out-of-window rows are discarded, and an otherwise non-empty response containing no valid candle is treated as malformed. Genuine empty/sparse history remains empty/sparse: do not synthesize candles, interpolate prices, or fill exchange gaps.
 
-`fetchCandleHistoryPage` accepts an optional exclusive `before` timestamp in milliseconds. The initial page ends at request time; an older page ends at `before - 1 ms`. Coinbase receives ISO `start`/`end` and Gate second-based `from`/`to`, starting up to 239 buckets before that end bucket; their `nextBefore` is the scanned range start even for empty windows. Bybit receives only millisecond `end` and `limit=240`, with no lower `start`, and uses the oldest returned candle as `nextBefore`; a valid empty list therefore covers all earlier timestamps and sets `historyComplete: true`. A nonempty short Bybit page alone does not prove completion. Rows at or after the exclusive boundary are excluded and prepends deduplicate against loaded history.
+`fetchCandleHistoryPage` accepts an optional exclusive `before` timestamp in milliseconds. The initial page ends at request time; an older page ends at `before - 1 ms`. Coinbase receives ISO `start`/`end` and Gate second-based `from`/`to`, starting up to 239 buckets before that end bucket; their `nextBefore` is the scanned range start even for empty windows. Bybit receives only millisecond `end` and `limit=240`, with no lower `start`. OKX receives exclusive `after=endAt+1` and `limit=240`. Both use the oldest returned candle as `nextBefore`; a valid empty older-history list covers all earlier timestamps and sets `historyComplete: true`. A nonempty short page alone does not prove completion; an empty recent-candle page does not establish OKX history origin. Rows at or after the exclusive boundary are excluded and prepends deduplicate against loaded history.
 
 The chart uses one `createCandleHistoryLoader` per frozen selection/interval. Coinbase/Gate origin metadata is queried lazily on the first empty page. Nonempty pages, including short pages, are delivered without starting that probe, so usable candles do not wait for an origin lookup. Coinbase requires exact-product `/trades?after=2&limit=1` to return trade ID 1 with a valid timestamp and `/trades?after=1&limit=1` to be empty; Gate requires `/contracts/{exactSymbol}` with matching `name` and a valid `create_time`. Scanning through that timestamp's interval bucket establishes a conservative query lower bound. Future/invalid metadata or metadata contradicted by any older observed candle cannot establish origin. This is a boundary for the source's available candles, not a promise of a complete exchange archive. Provider references: [Coinbase trades](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-trades), [Coinbase pagination](https://docs.cdp.coinbase.com/exchange/rest-api/pagination), [Bybit Kline](https://bybit-exchange.github.io/docs/v5/market/kline), [Gate contract metadata](https://www.gate.com/docs/developers/apiv4/en/#get-a-single-contract).
 
@@ -120,9 +135,9 @@ Official limits checked on 2026-09-08: [Coinbase Exchange](https://docs.cdp.coin
 
 ### Current-price guide
 
-While the selected chart is visible, `ChartCurrentPrice` opens one exact-product WebSocket on that frozen Coinbase/Bybit/Gate source, reusing existing subscriptions, parsers and reconnect/watchdog behavior. It does not subscribe to other watchlist products or backup exchanges, and it does not affect main-window `PriceFeed` selection. No additional API origin, key, proxy or native permission is required.
+While the selected chart is visible, `ChartCurrentPrice` opens one exact-product WebSocket on that frozen Coinbase/Bybit/Gate/OKX source, reusing existing subscriptions, parsers and reconnect/watchdog behavior. It does not subscribe to other watchlist products or backup exchanges, and it does not affect main-window `PriceFeed` selection. It shares the monitor's exact allowlisted origins and needs no additional key, proxy or native permission.
 
-Cold start or an absent/older-than-12-second WebSocket quote permits the existing source's ticker REST endpoint. Requests are serial, at least five seconds apart, with an eight-second timeout; HTTP 429/403 pause fallback for 60 seconds/10 minutes in that quote instance while WebSocket updates remain usable. `selectQuote` keeps healthy WebSockets ahead of REST and preserves stale last values explicitly. Coinbase REST continues to use the payload's last-trade time for freshness. Invalid, wrong-product and older event data cannot replace an accepted newer quote from the same transport.
+Cold start or an absent/older-than-12-second WebSocket quote permits the existing source's ticker REST endpoint. Requests are serial, at least five seconds apart, with an eight-second timeout; HTTP 429/403 pause fallback for 60 seconds/10 minutes in that quote instance while WebSocket updates remain usable. OKX application codes `50011` and `50040`, even inside HTTP 200, also pause chart quote fallback for 60 seconds; candle parsing translates them to the existing 429 handling for history/recent-page cooldowns. `selectQuote` keeps healthy WebSockets ahead of REST and preserves stale last values explicitly. Coinbase REST continues to use the payload's last-trade time for freshness. Invalid, wrong-product and older event data cannot replace an accepted newer quote from the same transport.
 
 Interval changes retain the quote subscription but replace the candle synchronizer; product/source changes, failed history initialization, hiding and closing stop both, abort pending REST and invalidate old responses. A new visible session starts a fresh subscription/fallback cycle. `ChartLiveCandles` applies only fresh exact-product/source quotes whose event time belongs to the established last candle's bucket and is no older than the accepted snapshot/live watermark. It preserves open, updates close and observed high/low, and derives the guide from that same close. It never writes a new-minute quote into an old candle or creates a candle from a ticker snapshot.
 
@@ -134,9 +149,9 @@ The line is hidden until both valid history scale and a valid quote exist. Off-s
 
 For each product, `selectQuote` applies this order:
 
-1. Its preferred primary WebSocket within 5 seconds: Coinbase for USD spot, or Bybit when that stock-related product has an exact Bybit mapping.
+1. Its preferred primary WebSocket within 5 seconds: Coinbase for USD spot, Bybit when available, otherwise OKX when available.
 2. The newest supported WebSocket quote within 12 seconds.
-3. The newest supported Coinbase/Bybit/Gate REST quote within 12 seconds.
+3. The newest supported Coinbase/Bybit/Gate/OKX REST quote within 12 seconds.
 4. Otherwise preserve the newest last quote and mark it stale.
 
 A Gate-only product naturally begins at step 2. REST must never temporarily outrank a healthy real-time socket. The UI status is `live` only when every selected product is fresh; otherwise it becomes `partial`, `reconnecting`, `connecting`, or `offline` according to product/source state.
@@ -149,10 +164,11 @@ Source freshness is measured with `receivedAt`. UTC-day membership is measured w
 - Coinbase/Kraken transport idle timeout: 10 seconds; BTC/ETH ticker sentinel timeout: 20 seconds.
 - Bitstamp/Bitfinex idle and fixed-product ticker sentinel timeout: 30 seconds.
 - Bybit/Gate idle timeout: 35 seconds; stock-related products become stale and use REST rather than acting as shared-socket sentinels.
-- Subscription ACK timeout for Bybit, Gate, and Bitfinex: 10 seconds.
+- OKX idle timeout: 25 seconds, with no product sentinels.
+- Subscription ACK timeout for Bybit, Gate, Bitfinex and OKX: 10 seconds.
 - Reconnect: jittered exponential delay starting near 500ms and capped at 30 seconds.
 - Only fixed BTC/ETH act as shared-socket ticker sentinels. A quiet custom product becomes stale or uses REST; it must not force every product's shared socket into a reconnect loop.
-- Current-price fallback checks every 5 seconds and requests exact supported products only when no fresh WebSocket quote exists. A product with exact Bybit and Gate mappings can query both fallbacks independently.
+- Current-price fallback checks every 5 seconds and requests exact supported products only when no fresh WebSocket quote exists. A product with exact Bybit, Gate or OKX mappings can query its supported fallbacks independently.
 - REST batches are capped at three concurrent requests across the requested source/product work; one product failure must not discard successful siblings.
 - UTC-open requests have an 8-second abort deadline and per-product retry delay of roughly 2/4/8/16/32/60 seconds. Missing products re-enter a source-specific pending queue and retry even without another quote.
 - REST UTC-open data is requested only for the source currently selected for each product. Do not prefetch every available source at startup; that creates unnecessary free-API bursts and unused cross-source state.
@@ -164,7 +180,7 @@ Source freshness is measured with `receivedAt`. UTC-day membership is measured w
 
 Before production use:
 
-1. Confirm with current official documentation that data is public, keyless, and belongs to an explicitly approved product/quote semantic. Crypto spot remains true USD only.
+1. Confirm with current official documentation that data is public, keyless, and belongs to an explicitly approved product/quote semantic. USD spot must remain true USD; OKX USDT spot and perpetuals require their separate identities and labels.
 2. Verify the exact product/instrument catalog and product class; do not infer pair strings or aliases.
 3. Test from the target Tauri WebView origin, not only curl/Node, for CORS and TLS behavior.
 4. Add only the exact HTTPS/WSS origins to CSP.

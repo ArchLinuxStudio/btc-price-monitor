@@ -21,7 +21,9 @@ interface TauriConfig {
       maxHeight?: number;
       dragDropEnabled?: boolean;
       resizable: boolean;
+      minimizable?: boolean;
       maximizable: boolean;
+      closable?: boolean;
       maximized?: boolean;
       fullscreen: boolean;
       decorations: boolean;
@@ -100,6 +102,7 @@ test("does not expose mouse-hover text tooltips", () => {
   const aboutHtml = readProjectFile("src/about.html");
   const chartHtml = readProjectFile("src/chart.html");
   const typescript = readProjectFile("src/main.ts");
+  const productIcons = readProjectFile("src/product-icons.ts");
   const chartTypescript = readProjectFile("src/chart.ts");
   const rust = readProjectFile("src-tauri/src/lib.rs");
 
@@ -107,6 +110,7 @@ test("does not expose mouse-hover text tooltips", () => {
   assert.doesNotMatch(aboutHtml, /\btitle\s*=/i);
   assert.doesNotMatch(chartHtml, /\btitle\s*=/i);
   assert.doesNotMatch(typescript, /(?:\.title\s*=|(?:set|remove)Attribute\(\s*["']title["'])/);
+  assert.doesNotMatch(productIcons, /(?:\.title\s*=|(?:set|remove)Attribute\(\s*["']title["'])/);
   assert.doesNotMatch(chartTypescript, /(?:\.title\s*=|(?:set|remove)Attribute\(\s*["']title["'])/);
   assert.doesNotMatch(rust, /\.tooltip\s*\(/);
 });
@@ -127,7 +131,7 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.match(html, /id="watchlist-button"/);
   assert.match(html, /id="watchlist-manager"/);
   assert.match(html, /id="coin-search"[\s\S]*?type="search"/);
-  assert.match(html, /placeholder="搜索币种 \/ 美股"/);
+  assert.match(html, /placeholder="搜索币种 \/ TradFi"/);
   assert.match(html, /id="quote-row-template"/);
   assert.match(html, /id="quotes"[\s\S]*?role="list"/);
   assert.match(html, /id="reorder-instructions"/);
@@ -195,7 +199,7 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.match(typescript, /USD\/USDT/);
   assert.match(typescript, /scrollHeight > elements\.quotes\.clientHeight/);
   assert.match(typescript, /tauriInvoke\("resize_monitor_height"/);
-  assert.match(css, /grid-template-columns:\s*40px minmax\(0, 1fr\) 40px/);
+  assert.match(css, /grid-template-columns:\s*54px minmax\(0, 1fr\) 40px/);
   assert.match(css, /\.resize-handle\s*\{[\s\S]*?cursor:\s*ns-resize/);
   assert.match(css, /\.quote-row\[draggable="true"\][\s\S]*?cursor:\s*grab[\s\S]*?-webkit-app-region:\s*no-drag/);
   assert.match(css, /\.quotes\.is-reordering \.quote-row[\s\S]*?cursor:\s*grabbing/);
@@ -229,6 +233,10 @@ test("keeps system metrics in a compact main-only read boundary", () => {
   const rust = readProjectFile("src-tauri/src/lib.rs");
   assert.match(html, /id="system-metrics"/);
   assert.match(html, /id="system-upload"[\s\S]*id="upload-rate"[\s\S]*id="system-download"[\s\S]*id="download-rate"/);
+  assert.match(html, /class="system-metric-traffic"[\s\S]*id="system-cpu"[\s\S]*id="system-memory"[\s\S]*id="system-gpu"/);
+  assert.match(css, /\.system-metrics\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)[^}]*grid-template-rows:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.system-metric-traffic\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.system-metric\s*\{[^}]*grid-template-columns:\s*18px minmax\(0, 1fr\) 34px/);
   assert.match(css, /44px/);
   assert.match(rust, /const SYSTEM_METRICS_HEIGHT: u32 = 44/);
   assert.match(rust, /fn get_system_metrics[\s\S]*?window\.label\(\) != MAIN_WINDOW_LABEL[\s\S]*?metrics\.snapshot\(\)/);
@@ -239,7 +247,7 @@ test("keeps system metrics in a compact main-only read boundary", () => {
   }
 });
 
-test("provides one maximized candlestick window without hiding the compact monitor", () => {
+test("provides one switchable candlestick window with native controls and a compact monitor", () => {
   const chartHtml = readProjectFile("src/chart.html");
   const chartCss = readProjectFile("src/chart.css");
   const chartTypescript = readProjectFile("src/chart.ts");
@@ -264,15 +272,20 @@ test("provides one maximized candlestick window without hiding the compact monit
   assert.equal(chartWindow.minWidth, 640);
   assert.equal(chartWindow.minHeight, 400);
   assert.equal(chartWindow.resizable, true);
+  assert.equal(chartWindow.minimizable, true);
   assert.equal(chartWindow.maximizable, true);
+  assert.equal(chartWindow.closable, true);
   assert.equal(chartWindow.maximized, false);
   assert.equal(chartWindow.fullscreen, false);
-  assert.equal(chartWindow.decorations, false);
+  assert.equal(chartWindow.decorations, true);
   assert.equal(chartWindow.alwaysOnTop, false);
-  assert.equal(chartWindow.skipTaskbar, true);
+  assert.equal(chartWindow.skipTaskbar, false);
   assert.equal(chartWindow.visibleOnAllWorkspaces, false);
   assert.equal(chartWindow.visible, false);
   assert.equal(chartWindow.focus, false);
+  for (const label of ["main", "about", "settings"]) {
+    assert.equal(tauriConfig.app.windows.find((window) => window.label === label)?.skipTaskbar, true);
+  }
 
   assert.match(chartHtml, /<canvas[\s\S]*?id="candle-canvas"[\s\S]*?role="application"/);
   assert.match(chartHtml, /id="candle-canvas"[\s\S]*?aria-roledescription="交互式 K 线图"[\s\S]*?tabindex="0"[\s\S]*?aria-describedby="chart-summary chart-navigation-help"/);
@@ -281,6 +294,8 @@ test("provides one maximized candlestick window without hiding the compact monit
     assert.match(chartHtml, new RegExp(`data-interval="${interval}"`));
   }
   assert.match(chartHtml, /id="close-chart"[\s\S]*?aria-label="关闭 K 线图并返回行情窗口"/);
+  assert.match(chartHtml, /id="minimize-chart"[\s\S]*?aria-label="最小化 K 线图"/);
+  assert.match(chartTypescript, /invokeTauri<void>\("minimize_chart_window"\)/);
   assert.match(chartHtml, /id="state-message"[\s\S]*?aria-live="polite"/);
   assert.match(chartHtml, /id="retry-button"/);
   assert.match(chartHtml, /class="view-toolbar"[\s\S]*?id="zoom-out"[\s\S]*?id="reset-view"[\s\S]*?id="zoom-in"/);
@@ -351,6 +366,7 @@ test("provides one maximized candlestick window without hiding the compact monit
     "core:event:allow-unlisten",
     "allow-get-chart-selection",
     "allow-close-chart-window",
+    "allow-minimize-chart-window",
   ]);
   assert.doesNotMatch(
     JSON.stringify(chartCapability),
@@ -358,16 +374,25 @@ test("provides one maximized candlestick window without hiding the compact monit
   );
   assert.match(tauriBuild, /"show_chart_window"/);
   assert.match(tauriBuild, /"get_chart_selection"/);
+  assert.match(tauriBuild, /"minimize_chart_window"/);
   assert.match(tauriBuild, /"close_chart_window"/);
   assert.match(rust, /const CHART_SELECTION_EVENT: &str = "chart-selection-changed"/);
   assert.match(rust, /fn show_chart_window[\s\S]*?chart\.show\(\)[\s\S]*?chart\.maximize\(\)/);
-  assert.match(rust, /fn close_chart_window[\s\S]*?window\.hide\(\)[\s\S]*?show_main_window\(&app\)/);
+  assert.match(rust, /fn close_chart_window[\s\S]*?validate_chart_window\(window\.label\(\)\)\?;\s*hide_chart_window\(&app\)/);
+  assert.match(rust, /fn hide_chart_window[\s\S]*?\.hide\(\)[\s\S]*?store\(false[\s\S]*?ActivationPolicy::Accessory[\s\S]*?show_main_window\(app\)/);
+  const minimizeChartFunction = rust.match(/fn minimize_chart_window[\s\S]*?\r?\n}/)?.[0];
+  assert.ok(minimizeChartFunction);
+  assert.match(minimizeChartFunction, /validate_chart_window\(window\.label\(\)\)\?;\s*window\.minimize\(\)/);
+  assert.doesNotMatch(minimizeChartFunction, /\.hide\(|store\(false/);
+  assert.match(rust, /ActivationPolicy::Regular/);
+  assert.match(rust, /RunEvent::Reopen[\s\S]*?ChartWindowState[\s\S]*?chart\.unminimize\(\)[\s\S]*?chart\.show\(\)[\s\S]*?chart\.set_focus\(\)/);
   assert.match(rust, /hides_on_close[\s\S]*?label == CHART_WINDOW_LABEL/);
   assert.doesNotMatch(rust, /WebviewWindowBuilder|WebviewWindow::new/);
   const showChartFunction = rust.match(
     /fn show_chart_window[\s\S]*?\r?\n}\r?\n\r?\n#\[tauri::command\]\r?\nfn get_chart_selection/,
   )?.[0];
   assert.ok(showChartFunction);
+  assert.match(showChartFunction, /if !was_open \{\s*chart\.maximize\(\)/);
   assert.doesNotMatch(showChartFunction, /main\.(?:hide|close)\(|hide_main_window/);
 });
 
@@ -534,12 +559,14 @@ test("keeps market-data CSP origins explicit and aligned with browser-safe trans
     "https://www.bitstamp.net",
     "https://api.bybit.com",
     "https://api.gateio.ws",
+    "https://www.okx.com",
     "wss://advanced-trade-ws.coinbase.com",
     "wss://ws.kraken.com",
     "wss://ws.bitstamp.net",
     "wss://api-pub.bitfinex.com",
     "wss://stream.bybit.com",
     "wss://fx-ws.gateio.ws",
+    "wss://ws.okx.com",
   ]) {
     assert.equal(connectSources.includes(origin), true, `missing CSP origin ${origin}`);
   }

@@ -1,6 +1,6 @@
 # Known Issues and Limitations
 
-One chart-selection defect is confirmed below; there is no known flaky test at this checkpoint. This document records real limitations and technical debt; actionable work is linked to [`TODO.md`](TODO.md).
+No chart-selection defect remains open at this checkpoint; there is no known flaky test. This document records real limitations and technical debt; actionable work is linked to [`TODO.md`](TODO.md).
 
 ## No normal main/PR CI and incomplete CI checks
 
@@ -30,31 +30,19 @@ One chart-selection defect is confirmed below; there is no known flaky test at t
 
 **Impact:** Tray integration, WebView networking/CORS, fonts, and window-manager behavior may differ by target.
 
-**Not fully verified:** The fixed ES2025 output and runtime API surface on the minimum supported macOS 12.x system WKWebView and representative Linux WebKitGTK versions; Bitstamp/Bybit/Gate REST CORS under macOS WKWebView/Linux WebKit; Bybit/Gate public WebSockets and historical K-line requests; the stock-perpetual search/add/display flow; the compact tray-opened About window and its exact-URL repository opener; quote-row mouse drag ordering in a real Tauri WebView on each platform; the pointer-captured screen/work-area-bounded quote-height drag under macOS/Linux window managers; the new chart/main dual-window placement, maximize, always-on-top, close-to-hide, wheel/keyboard zoom, and pointer-captured candle pan interaction in a packaged Tauri runtime outside Windows; and all Wayland tray/always-on-top combinations on those platforms. The two shipped `v1.6.2` DMGs did pass bundle and Mach-O deployment metadata checks at exactly 12.0, but they predate the chart feature.
+**Not fully verified:** The fixed ES2025 output and runtime API surface on the minimum supported macOS 12.x system WKWebView and representative Linux WebKitGTK versions; Bitstamp/Bybit/Gate/OKX REST CORS under macOS WKWebView/Linux WebKit; Bybit/Gate/OKX public WebSockets and historical K-line requests; the stock-perpetual search/add/display flow; the compact tray-opened About window and its exact-URL repository opener; quote-row mouse drag ordering in a real Tauri WebView on each platform; the pointer-captured screen/work-area-bounded quote-height drag under macOS/Linux window managers; the new chart/main dual-window placement, maximize, always-on-top, close-to-hide, wheel/keyboard zoom, and pointer-captured candle pan interaction in a packaged Tauri runtime outside Windows; and all Wayland tray/always-on-top combinations on those platforms. The two shipped `v1.6.2` DMGs did pass bundle and Mach-O deployment metadata checks at exactly 12.0, but they predate the chart feature.
 
 **Next direction:** Provide packages for user-performed acceptance on real target systems, including macOS 12.x; automated checks must not take over the user's desktop. Do not “fix” a platform by widening CSP or claiming TypeScript `target` supplies runtime polyfills.
 
 ## Login autostart registration and runtime acceptance
 
+**Fixed in the 2026-11-16 local preview:** Task Scheduler can normalize `RegistrationInfo.URI` to the registered task path. Comparing only the original custom marker rejected a valid installed task, causing “无法读取开机启动状态，请重试。” and disabling the switch. Ownership checks now accept the canonical path or legacy marker at the exact product/SID task path, with principal/action validation retained; uninstall cleanup follows the same rule. Read-only querying reproduced the failure and confirmed the corrected state on the same task. No live startup registration was modified for testing.
+
 The settings switch manages the current user's startup registration, not a service before login. Windows now uses an InteractiveToken/highest-level scheduled task because ordinary HKCU Run cannot reliably start a requireAdministrator application. The registered identity is the account running the elevated app; using another administrator's credentials does not configure startup for the original standard-user account. System policy, a disabled task or macOS launchd overrides may suppress startup. Linux AppImages must remain at the registered path. Real login acceptance remains user-performed; tests never register tasks on this development machine.
 
-## Chart selection rejects valid Bybit mappings that differ from the ticker
+## Basic chart history supports four active sources
 
-**Symptom:** A valid catalog product whose Bybit symbol differs from `${ticker}USDT` cannot open its chart. `createChartSelection` throws `TypeError: Invalid chart product` before the native show command; `parseChartSelection` also rejects the envelope.
-
-**Cause:** `src/chart-selection.ts` reconstructs the expected Bybit symbol in `normalizePerpetualProduct`. This contradicts the accepted exact-symbol contract in [`MARKET_DATA.md`](MARKET_DATA.md): Bybit's official `symbol` may differ from `underlyingTicker`, and `src/watchlist.ts` preserves it.
-
-**Evidence:** On 2026-09-07, an offline probe reused the existing AMD / `AMDSTOCKUSDT` fixture from the `US-stock perpetual directories require exact official metadata and mappings` test in `tests/watchlist.test.ts`. `parseBybitStockCatalog` accepts it, but chart selection creation throws and envelope parsing returns `null`. Adding a valid `AMD_USDT` Gate mapping and selecting Gate reproduces the rejection because the entire product is validated. These are repository fixture values, not a claim about the current online catalog.
-
-**Impact:** Chart activation fails for this permitted product shape; main quotes and the watchlist remain usable. The chart-selection tests cover only Bybit symbols equal to ticker plus `USDT`; the 33 focused chart/UI tests passed at the 2026-09-07 takeover despite this uncovered defect.
-
-**Current action:** Remains a separate, unimplemented correctness item in `TODO.md`; no current delivery or documentation checkpoint authorizes this fix.
-
-**Next direction:** In a scoped correctness change, reuse the catalog/persistence Bybit symbol validation contract, retain the exact stored symbol, and add catalog-to-selection round-trip and exact-history-request regressions. Preserve Gate's canonical mapping rule, strict envelope/class validation, and unsupported-source rejection.
-
-## Basic chart history supports three active sources
-
-**Symptom:** The chart loads history only when the clicked quote currently comes from Coinbase, Bybit, or Gate. A row temporarily displayed from Kraken, Bitstamp, Bitfinex, or with no current source shows an explicit unsupported/unavailable message.
+**Symptom:** The chart loads history only when the clicked quote currently comes from Coinbase, Bybit, Gate or OKX. A row temporarily displayed from Kraken, Bitstamp, Bitfinex, or with no current source shows an explicit unsupported/unavailable message.
 
 **Impact:** BTC/ETH can temporarily have no chart while a backup USD exchange is the active displayed source, even though the main live price remains available.
 
@@ -72,13 +60,13 @@ The settings switch manages the current user's startup registration, not a servi
 
 ## Chart history is intentionally bounded per viewing session
 
-**Current behavior:** Zoom-out and older-direction pan request same-source history in pages of at most 240 candles (240 time buckets for Coinbase/Gate; end-only across gaps for Bybit). A batch scans at most four pages, with one request in flight, and the chart caches at most 4,800 candles. Four pages that each add 240 real candles and advance the cursor continue remaining demand automatically after 500ms; each page renders as it arrives. At the cache limit the chart displays that limit; it does not claim to contain every candle the exchange has.
+**Current behavior:** Zoom-out and older-direction pan request same-source history in pages of at most 240 candles (240 time buckets for Coinbase/Gate; end-only across gaps for Bybit/OKX). A batch scans at most four pages, with one request in flight, and the chart caches at most 4,800 candles. Four pages that each add 240 real candles and advance the cursor continue remaining demand automatically after 500ms; each page renders as it arrives. At the cache limit the chart displays that limit; it does not claim to contain every candle the exchange has.
 
-**Sparse history:** An empty Coinbase/Gate bounded window advances the scanned range without fabricating candles or alone proving the instrument exhausted. A valid Bybit end-only empty result covers all earlier timestamps and can confirm completion. If a four-page batch contains sparse/empty pages and remains insufficient with unconfirmed origin, the user can continue loading. Network failures retain the chart and allow retry. Provider proof rules are authoritative in `MARKET_DATA.md`.
+**Sparse history:** An empty Coinbase/Gate bounded window advances the scanned range without fabricating candles or alone proving the instrument exhausted. A valid Bybit/OKX end-only older-history empty result covers all earlier timestamps and can confirm completion. If a four-page batch contains sparse/empty pages and remains insufficient with unconfirmed origin, the user can continue loading. Network failures retain the chart and allow retry. Provider proof rules are authoritative in `MARKET_DATA.md`.
 
 **Pan/start semantics:** Both edges permit blank space until one complete end-candle slot remains. The 2026-09-08 cache-first “已加载起点” marker was rejected by the user and corrected on 2026-09-09: only the confirmed earliest retained candle gets “历史起点”. Confirmed completion removes the continue action and stops both demand and prefetch. Blank space has no fabricated candle/time marker. A failed/nonadvancing demand page or unfinished batch containing sparse/empty pages pauses automatic continuation until explicit retry or loaded-range/reset recovery; retain the held-pointer retry regression. Fully productive batches use the paced automatic continuation above.
 
-**Origin evidence limitations:** Coinbase trade-ID/cursor verification and Gate contract creation metadata give conservative same-source lower bounds; Bybit end-only empty results cover all older timestamps. Coinbase/Gate probe only on the first empty page, so nonempty short pages no longer wait for origin metadata before rendering. That empty-page origin query can still wait on the provider. A missing/failed/contradictory metadata probe leaves origin unconfirmed and the status says so; reloading creates a new probe opportunity. Do not replace this with one empty window, `before=0` Coinbase trades, Bybit formal `launchTime`, or a cache cap. Metadata 429/403 preserve candles and impose a one-time navigation cooldown. See `MARKET_DATA.md` for the precise contract and `CURRENT_STATE.md` for current verification.
+**Origin evidence limitations:** Coinbase trade-ID/cursor verification and Gate contract creation metadata give conservative same-source lower bounds; Bybit/OKX end-only older-history empty results cover all older timestamps. Coinbase/Gate probe only on the first empty page, so nonempty short pages no longer wait for origin metadata before rendering. That empty-page origin query can still wait on the provider. A missing/failed/contradictory metadata probe leaves origin unconfirmed and the status says so; reloading creates a new probe opportunity. Do not replace this with one empty window, `before=0` Coinbase trades, Bybit formal `launchTime`, or a cache cap. Metadata 429/403 preserve candles and impose a one-time navigation cooldown. See `MARKET_DATA.md` for the precise contract and `CURRENT_STATE.md` for current verification.
 
 **Advance buffer:** The selected chart targets two viewport widths of older candles (`ceil(viewport.count × 2)`, clamped to 480–1,920), refilling by whole pages (usually 720 total at the initial latest-120 view, with 600 candles before that view), with a 250ms delay between speculative pages. Empty/nonadvancing/error responses or four insufficient sparse pages pause prefetch; full productive pages do not consume that sparse budget, and successful demand can resume it. HTTP 429/403 pause older requests for 60 seconds/10 minutes in the current navigation instance. This is not a provider-wide limiter across deliberate chart reloads, main feeds, or other applications. Slow provider responses, sparse history and fast navigation beyond the adaptive buffer can still require a visible load; the chart does not promise an offline copy of all exchange history.
 
@@ -86,21 +74,21 @@ The settings switch manages the current user's startup registration, not a servi
 
 ## Stock-related products are exchange derivatives, not shares
 
-**Symptom:** Entries such as `MU.P` display a USDT-settled perpetual contract from Bybit or Gate, not Micron shares listed on Nasdaq.
+**Symptom:** Entries such as `MU.P` display a USDT-settled perpetual contract from a supported Bybit, Gate or OKX source, not Micron shares listed on Nasdaq. OKX TradFi also includes ETF/index and commodity contracts.
 
 **Impact:** Contract price, trading hours, funding, leverage, liquidity, regional eligibility, and counterparty risk can differ from the underlying stock. Availability can also change by exchange or jurisdiction.
 
 **Current behavior:** Search and selected rows identify this class with `.P` and `USDT永续`; mixed watchlists show `USD/USDT`. Daily change uses the selected contract exchange's own UTC+0 open. The app never claims share ownership and never borrows a stock-market open.
 
-**Constraint:** Bybit/Gate symbols merge only when their canonical ticker is exactly equal. Similar aliases such as `AAPL` and `AAPLX` remain separate products rather than guessed equivalents.
+**Constraint:** Bybit/Gate/OKX equity symbols merge only when their canonical ticker, class, market type and quote currency agree. Similar aliases such as `AAPL` and `AAPLX` remain separate products rather than guessed equivalents. Other OKX perpetual classes have distinct IDs.
 
 ## Entirely delisted persisted products are not auto-removed
 
 **Symptom:** If a previously selected stock-related contract disappears from every successful live directory, the saved row remains instead of being silently deleted.
 
-**Impact:** Its exact old source code can reconnect/fail until the quote becomes stale; the user may need to remove it manually.
+**Impact:** The user may need to remove an unavailable row manually. Legacy Bybit/Gate-only entries can retain an old code and reconnect/fail until stale. A successful OKX directory that no longer lists a selected product clears its OKX mapping to `null` and stops querying that mapping, while retaining the row and order.
 
-**Reason:** A missing catalog entry is ambiguous across transient regional filtering, provider outages, and true delisting. The refresh path preserves user selection and distinguishes a failed source directory from an authoritative mapping removal on products still supplied by another source.
+**Reason:** The refresh path preserves user selection and distinguishes failed source directories from authoritative mapping removal. A transient OKX spot/swap directory failure retains its last exact mapping; it must not be treated as successful delisting evidence. Regional availability may differ.
 
 **Next direction:** Add explicit unavailable-product UI only with a product request and provider-specific delisting evidence; do not guess a replacement symbol.
 

@@ -1,0 +1,1047 @@
+{
+  "observedAt": "2026-11-15",
+  "sources": [
+    {
+      "id": "APLD-USDT-PERP",
+      "name": "Applied Digital Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/APLD.png",
+      "file": "us-stock-apld.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "68e88642d45640e0afa4563eed9ef3947912f7f6d2800c683c6f56ba8f26188e",
+      "bytes": 10609
+    },
+    {
+      "id": "ASTS-USDT-PERP",
+      "name": "AST SpaceMobile · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/ASTS.png",
+      "file": "us-stock-asts.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "036f63e081b730c30c5cf839939f9dc2cf261c814e8d56886f5eaff4cfb71d21",
+      "bytes": 3639
+    },
+    {
+      "id": "BA-USDT-PERP",
+      "name": "Boeing Co · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/BA.png",
+      "file": "us-stock-ba.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "7b4d8a2bd69182a69b0faf2a29c08a811a9c76ab440fa62259792b79a83054c0",
+      "bytes": 12399
+    },
+    {
+      "id": "AAL-USDT-PERP",
+      "name": "American Airlines Group · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/AAL.png",
+      "file": "us-stock-aal.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "2513a3aead517abe1c6b6ab9f11bd3fbfab725465609c971a88ba79dd1d4ee39",
+      "bytes": 23545
+    },
+    {
+      "id": "AMC-USDT-PERP",
+      "name": "AMC Entertainment · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/AMC.png",
+      "file": "us-stock-amc.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "5752c44ce93ccfee89591c1685a557c0ae31e14c7f659001098d8d7bf5af2dc4",
+      "bytes": 8048
+    },
+    {
+      "id": "AXTI-USDT-PERP",
+      "name": "AXT Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/AXTI.png",
+      "file": "us-stock-axti.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "d98853d62e7076211a21b55c5261fc465a88a70e4906cfa0669b5afd282bd27f",
+      "bytes": 3531
+    },
+    {
+      "id": "APD-USDT-PERP",
+      "name": "APD · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/APD.png",
+      "file": "us-stock-apd.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "1696f82f22119594a29d2cc11c39f7c2cf8cc87d40d78575763fa755635c74ea",
+      "bytes": 10035
+    },
+    {
+      "id": "AAOI-USDT-PERP",
+      "name": "Applied Optoelectronics Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/AAOI.png",
+      "file": "us-stock-aaoi.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "30b9bfb6111413f7737b0f50e0f356b93d54b14c44f68bdaa23cdedd3cbcde04",
+      "bytes": 8063
+    },
+    {
+      "id": "AEHR-USDT-PERP",
+      "name": "Aehr Test Systems · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/AEHR.png",
+      "file": "us-stock-aehr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "5f1fc6fb65ae8c0764856288fbbb41d18d94517ac1080a033250ae950bcb47dd",
+      "bytes": 731
+    },
+    {
+      "id": "ANET-USDT-PERP",
+      "name": "Arista Networks · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/ANET.png",
+      "file": "us-stock-anet.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "8d92bfcf7390edba1ab178f3c090d2a5f36020e29a36cb532ae3bcf8020ba09f",
+      "bytes": 7799
+    },
+    {
+      "id": "ASX-USDT-PERP",
+      "name": "ASX · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/ASX.png",
+      "file": "us-stock-asx.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "bf79009e38cba39e92962f1f351d5cd4f40742a376bfdc035857999d47368a18",
+      "bytes": 20775
+    },
+    {
+      "id": "APH-USDT-PERP",
+      "name": "APH · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/APH.png",
+      "file": "us-stock-aph.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "4ddf287046f016368072e5c136eee256aa5737fb439696b00150e28bb26a0722",
+      "bytes": 4198
+    },
+    {
+      "id": "BWXT-USDT-PERP",
+      "name": "BWXT · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/BWXT.png",
+      "file": "us-stock-bwxt.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "9a32fe60c881cf2534ba6ee34aa134b63afac7368527b76eb097cace4fca42ed",
+      "bytes": 13123
+    },
+    {
+      "id": "BRK.B-USDT-PERP",
+      "name": "Berkshire Hathaway Class B · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/BRK-B.png",
+      "file": "us-stock-brk-b.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "74e4092f93a90a16f6882bb2b5f13aaf1122e8fee0e731e1ca1580db3d20cea4",
+      "bytes": 1905
+    },
+    {
+      "id": "CAT-USDT-PERP",
+      "name": "Caterpillar · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CAT.png",
+      "file": "us-stock-cat.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "1dea5c009e07ea5d57e821e7ae04dcf356e5e9ed1d3f6cefc96fba5ad3481e06",
+      "bytes": 9420
+    },
+    {
+      "id": "C-USDT-PERP",
+      "name": "Citigroup Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/C.png",
+      "file": "us-stock-c.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "60de9540d5421b99daacce2a0b51670a00ac3785bdc27ca5d3247f38b8b7438d",
+      "bytes": 8054
+    },
+    {
+      "id": "BX-USDT-PERP",
+      "name": "Blackstone · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/BX.png",
+      "file": "us-stock-bx.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "38aab8791af01e590323b19d108f434d091b67804d944e27f640cc5077ca637d",
+      "bytes": 9393
+    },
+    {
+      "id": "CCJ-USDT-PERP",
+      "name": "CCJ · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CCJ.png",
+      "file": "us-stock-ccj.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "ebc436fa11a0daba44bc3ab93a7b7df38d1785630860b6744282e28dafcc9135",
+      "bytes": 19174
+    },
+    {
+      "id": "CCL-USDT-PERP",
+      "name": "CCL · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CCL.png",
+      "file": "us-stock-ccl.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "c0d8f9e6ef14ce2b528a62bdf220196499fb7fe7835affdb4ff1b6df51caa920",
+      "bytes": 31929
+    },
+    {
+      "id": "CARR-USDT-PERP",
+      "name": "CARR · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CARR.png",
+      "file": "us-stock-carr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "dae9c8ce4b46782ea984c1d4daafbb5a78ae43785ca44cb0f6054e0b4d9f087e",
+      "bytes": 40837
+    },
+    {
+      "id": "BRKB-USDT-PERP",
+      "name": "BRKB · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/BRK-B.png",
+      "file": "us-stock-brkb.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "74e4092f93a90a16f6882bb2b5f13aaf1122e8fee0e731e1ca1580db3d20cea4",
+      "bytes": 1905
+    },
+    {
+      "id": "CEG-USDT-PERP",
+      "name": "Constellation Energy · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CEG.png",
+      "file": "us-stock-ceg.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "c5ccaccb4415ed032972827d623bb299ea746bde0eb45d4ad7e62ef633803dbd",
+      "bytes": 1718
+    },
+    {
+      "id": "CLSK-USDT-PERP",
+      "name": "Cleanspark Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CLSK.png",
+      "file": "us-stock-clsk.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "f05a834804570a58493c88b81700c43d2fa8e62fc796e5def8579c32b2305e42",
+      "bytes": 15407
+    },
+    {
+      "id": "CGNX-USDT-PERP",
+      "name": "Cognex Corporation · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CGNX.png",
+      "file": "us-stock-cgnx.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "11f5ef88228d5310a80bfbd239c12ccba5fb967fecbfd4b4560a8a672003e8dd",
+      "bytes": 1318
+    },
+    {
+      "id": "CORZ-USDT-PERP",
+      "name": "Core Scientific Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CORZ.png",
+      "file": "us-stock-corz.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "560dadd8cc2f7ec7d0dd954d453cf5637c2949adba45c257eabd724ae37ece2d",
+      "bytes": 13255
+    },
+    {
+      "id": "CIFR-USDT-PERP",
+      "name": "Cipher Mining · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CIFR.png",
+      "file": "us-stock-cifr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "33fc584cba94b77b0c7acd46859379200ca1e95e01245155186e8793161842b0",
+      "bytes": 9557
+    },
+    {
+      "id": "CMCSA-USDT-PERP",
+      "name": "CMCSA · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CMCSA.png",
+      "file": "us-stock-cmcsa.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "8a3fe995dc7283150ef29e9c8732a7726c8dc77967eae5a204f75ee2ac30965c",
+      "bytes": 10180
+    },
+    {
+      "id": "CRDO-USDT-PERP",
+      "name": "Credo Technology Group Holding Ltd · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CRDO.png",
+      "file": "us-stock-crdo.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "d081abb463bbe92138fd933bf17a4b458a98ec0f489c6713df13ac0f5f89daad",
+      "bytes": 13573
+    },
+    {
+      "id": "CPNG-USDT-PERP",
+      "name": "CPNG · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CPNG.png",
+      "file": "us-stock-cpng.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "bab105da8a65cf9cb4e081298772b44672fc81ab5ff4058cc974c5db908ef20c",
+      "bytes": 5178
+    },
+    {
+      "id": "CRML-USDT-PERP",
+      "name": "Critical Metals Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CRML.png",
+      "file": "us-stock-crml.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "26250fead2a072ec1426e35704417021dae3c7bd178ad1cb451d27897aa5de95",
+      "bytes": 3693
+    },
+    {
+      "id": "CVNA-USDT-PERP",
+      "name": "Carvana Co · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CVNA.png",
+      "file": "us-stock-cvna.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "99c24f82503f6bb80d7ed5743a133ea4cebb5c4a3c17c4aa91311360723b273e",
+      "bytes": 13957
+    },
+    {
+      "id": "CRCL-USDT-PERP",
+      "name": "Circle Internet Group Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CRCL.png",
+      "file": "us-stock-crcl.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "2f896f7a08d098a4fbfeff30d1025aabef0334d8f0a13662f5a980d503b44291",
+      "bytes": 3765
+    },
+    {
+      "id": "DUOL-USDT-PERP",
+      "name": "Duolingo Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/DUOL.png",
+      "file": "us-stock-duol.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "d14ca7192e6d5bb5dab9d152a669ebcc1139cf4805e3f60fd97c5bbd52952481",
+      "bytes": 3777
+    },
+    {
+      "id": "DJT-USDT-PERP",
+      "name": "Trump Media Technology Group Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/DJT.png",
+      "file": "us-stock-djt.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "05031237caf1b797ccbe27e573edb6395dc199f58b019dc7c83860941f408b4a",
+      "bytes": 4335
+    },
+    {
+      "id": "CSX-USDT-PERP",
+      "name": "CSX · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/CSX.png",
+      "file": "us-stock-csx.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "70f23b1f8b669275bc85f67fdd7def0ae6c1e9650d91e88b501d5c39979dbf9c",
+      "bytes": 4049
+    },
+    {
+      "id": "BUD-USDT-PERP",
+      "name": "BUD · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/BUD.png",
+      "file": "us-stock-bud.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "2caae68f1e63962d15558c8bac4b43c63ea3c1ffe07d6380fef2a5a48a22238e",
+      "bytes": 14821
+    },
+    {
+      "id": "DHR-USDT-PERP",
+      "name": "DHR · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/DHR.png",
+      "file": "us-stock-dhr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "502c7f44ddaa9269881dc373398ec543960afed9a672eec68ff7a43b821d5370",
+      "bytes": 7023
+    },
+    {
+      "id": "FLNC-USDT-PERP",
+      "name": "Fluence Energy Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/FLNC.png",
+      "file": "us-stock-flnc.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "7bd45a73d8155b99edb265ad3e6897f1004491a4d9a5cf8bf15a32faf0656d31",
+      "bytes": 2627
+    },
+    {
+      "id": "FIX-USDT-PERP",
+      "name": "FIX · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/FIX.png",
+      "file": "us-stock-fix.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "b9fb0ede2a046bf9cc1ba03a7f1a8ea165ef37cdbe25475ead2cf447608e4c7d",
+      "bytes": 53293
+    },
+    {
+      "id": "FCX-USDT-PERP",
+      "name": "FCX · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/FCX.png",
+      "file": "us-stock-fcx.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "dff01d6734b5cace16c3519e81fb460b29f6cb30fb514c6932236a0d705ef841",
+      "bytes": 4432
+    },
+    {
+      "id": "FOXA-USDT-PERP",
+      "name": "FOXA · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/FOXA.png",
+      "file": "us-stock-foxa.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "54685eaa97c877af25ab830e40c6158d91a5372cad31aeca7cfd9f4472963a1e",
+      "bytes": 2636
+    },
+    {
+      "id": "DKNG-USDT-PERP",
+      "name": "DraftKings Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/DKNG.png",
+      "file": "us-stock-dkng.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "9c23d68a0ade3e4b31f5fb5fbd939ea24f572d0eb329d1b58af05b894aefd4aa",
+      "bytes": 54760
+    },
+    {
+      "id": "FN-USDT-PERP",
+      "name": "Fabrinet · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/FN.png",
+      "file": "us-stock-fn.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "20b3a22f106981484827e99ec0d5a94192cbfc1ee0715772954d85f4c299ad1e",
+      "bytes": 2210
+    },
+    {
+      "id": "GFS-USDT-PERP",
+      "name": "GFS · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/GFS.png",
+      "file": "us-stock-gfs.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "986caa470db2382ba554aa977ea92e8067cc2ae521ea9fad7515397c43f16116",
+      "bytes": 8012
+    },
+    {
+      "id": "EQT-USDT-PERP",
+      "name": "EQT Corporation · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/EQT.png",
+      "file": "us-stock-eqt.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "72aada70e5e0ab63d74af0520cb781fece0e92b6979a2d4eadfc994b74ba5bc4",
+      "bytes": 12620
+    },
+    {
+      "id": "FRHC-USDT-PERP",
+      "name": "FRHC · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/FRHC.png",
+      "file": "us-stock-frhc.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "e09d7d329b5322114a141092f6e1585affc4c8240c9bbf0d5f4201fa50ca141c",
+      "bytes": 7860
+    },
+    {
+      "id": "FUTU-USDT-PERP",
+      "name": "Futu Holdings · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/FUTU.png",
+      "file": "us-stock-futu.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "4cc3179742ba4c718312a315eaf215c27b8273ae2bd4b482bea7dfac8c511eb3",
+      "bytes": 7361
+    },
+    {
+      "id": "GD-USDT-PERP",
+      "name": "GD · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/GD.png",
+      "file": "us-stock-gd.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "bd22571d875b34668f2239bb97bcbd251feff1ceb82290ec9fff4e5690cc8996",
+      "bytes": 10217
+    },
+    {
+      "id": "GME-USDT-PERP",
+      "name": "GameStop Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/GME.png",
+      "file": "us-stock-gme.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "990f9da8969274640407783c2f68bc366114cc693f039f3c36b55e87997f1a4e",
+      "bytes": 10569
+    },
+    {
+      "id": "GRAL-USDT-PERP",
+      "name": "GRAIL Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/GRAL.png",
+      "file": "us-stock-gral.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "65d3cdb554db28f897a3eaee226299c6b97f5407fdf7565868f73b8e48a6f8e5",
+      "bytes": 3230
+    },
+    {
+      "id": "HIMS-USDT-PERP",
+      "name": "Hims & Hers Health · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/HIMS.png",
+      "file": "us-stock-hims.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "2661cdf133a00d260462b3bb8d6b0c2aadd3a226e204502f6ab6892f8d0723fa",
+      "bytes": 8046
+    },
+    {
+      "id": "GNRC-USDT-PERP",
+      "name": "GNRC · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/GNRC.png",
+      "file": "us-stock-gnrc.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "4c6a2bbde67c1861d215300283295f8698c35adbfe7368cfb9857afc761fdd9f",
+      "bytes": 13871
+    },
+    {
+      "id": "GPRO-USDT-PERP",
+      "name": "GoPro Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/GPRO.png",
+      "file": "us-stock-gpro.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "85ed407b3607d53556a9aedf914333431926d586e7289d72a1ff02e61c48cadc",
+      "bytes": 6267
+    },
+    {
+      "id": "GTLB-USDT-PERP",
+      "name": "GitLab Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/GTLB.png",
+      "file": "us-stock-gtlb.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "0804b413b04737b5d8a69bac8fdc57ae2a61f13f5b686662646a8c79892a13c2",
+      "bytes": 4658
+    },
+    {
+      "id": "IBKR-USDT-PERP",
+      "name": "Interactive Brokers Group · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/IBKR.png",
+      "file": "us-stock-ibkr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "65c8b4c696f91b55ea5c1efd8b060b930e9b2463869ab6f3538f979957aec7d7",
+      "bytes": 10685
+    },
+    {
+      "id": "HUT-USDT-PERP",
+      "name": "Hut 8 Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/HUT.png",
+      "file": "us-stock-hut.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "67ef9e897bcbbcc72d8f7727600e678f19f5819dfd97ea6f9ee3a835156d3b12",
+      "bytes": 5139
+    },
+    {
+      "id": "HLT-USDT-PERP",
+      "name": "HLT · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/HLT.png",
+      "file": "us-stock-hlt.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "0cb1a010f961c5e79647e0e20cda8d38ac0810da1c47ae0726dfb42a22f92d59",
+      "bytes": 9563
+    },
+    {
+      "id": "IREN-USDT-PERP",
+      "name": "IREN Ltd · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/IREN.png",
+      "file": "us-stock-iren.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "6173e731e2755cd6ddd973baa962edc095d20a3597d7b98578558bb2f6edc6f9",
+      "bytes": 11641
+    },
+    {
+      "id": "GILD-USDT-PERP",
+      "name": "Gilead Sciences Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/GILD.png",
+      "file": "us-stock-gild.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "4b720d4da5cb3b6cbe71a054d8696156960836a27f4500698998f59fdf117892",
+      "bytes": 33633
+    },
+    {
+      "id": "JD-USDT-PERP",
+      "name": "JD Com Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/JD.png",
+      "file": "us-stock-jd.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "610d92c06757124499414d19b3238a1d53ede13a3d5b2a776c99edf65fa0f199",
+      "bytes": 35749
+    },
+    {
+      "id": "FORM-USDT-PERP",
+      "name": "FormFactor Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/FORM.png",
+      "file": "us-stock-form.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "caad5bc3766a7f9f07be16da75a18244016c5c8ea85f7869af9970042c00042c",
+      "bytes": 22536
+    },
+    {
+      "id": "LIN-USDT-PERP",
+      "name": "LIN · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/LIN.png",
+      "file": "us-stock-lin.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "44aa05bb57d373eadcee46cbe8ad33973016e7724e599de286eb94e76347f172",
+      "bytes": 7419
+    },
+    {
+      "id": "LEN-USDT-PERP",
+      "name": "LEN · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/LEN.png",
+      "file": "us-stock-len.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "032aa71d3e0b986b75cdc7c219a3ef288ddcdaed34b1b5552d958edc5bb01e0a",
+      "bytes": 16294
+    },
+    {
+      "id": "LULU-USDT-PERP",
+      "name": "Lululemon Athletica Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/LULU.png",
+      "file": "us-stock-lulu.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "3ac8b09ce259e3d918c809ea5004fe8b71600c8aa23a1eab97c63ee0e2ddf4e2",
+      "bytes": 19166
+    },
+    {
+      "id": "LNG-USDT-PERP",
+      "name": "LNG · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/LNG.png",
+      "file": "us-stock-lng.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "ba24da65ac7b65c6a35b4b1de2e6af285ffbdffd7967cd75c1da5e5cb3732ab0",
+      "bytes": 5692
+    },
+    {
+      "id": "LITE-USDT-PERP",
+      "name": "Lumentum Holdings Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/LITE.png",
+      "file": "us-stock-lite.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "58499df1eecc687d19cf9f74ef8f49e560acdfc70a21645e36f813f657451bd0",
+      "bytes": 9918
+    },
+    {
+      "id": "ISRG-USDT-PERP",
+      "name": "Intuitive Surgical Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/ISRG.png",
+      "file": "us-stock-isrg.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "ca31a30767368dea36d9afc33da1e3f31cb5889f3bb242c7c8f2fbbac3fb764c",
+      "bytes": 6220
+    },
+    {
+      "id": "LUNR-USDT-PERP",
+      "name": "LUNR · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/LUNR.png",
+      "file": "us-stock-lunr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "92dfec9297e9616951390289c5c3a611115bf67dcaf3e9491a9e77b6b94b444d",
+      "bytes": 3260
+    },
+    {
+      "id": "LLY-USDT-PERP",
+      "name": "Eli Lilly And Co · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/LLY.png",
+      "file": "us-stock-lly.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "e51670387d685b1e5a01ebf54fc43b6dbabf04206787bfa9e54bd4048760590f",
+      "bytes": 14115
+    },
+    {
+      "id": "MARA-USDT-PERP",
+      "name": "MARA Holdings Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MARA.png",
+      "file": "us-stock-mara.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "46fc49cac2f64f7c876083db68c727fda8051363fd019419eaf23b3dc85a9cc2",
+      "bytes": 12416
+    },
+    {
+      "id": "MO-USDT-PERP",
+      "name": "Altria Aroup Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MO.png",
+      "file": "us-stock-mo.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "300500c29bc88fabc92025d9d78fc3126a9ac730828d103c524b56281063a5dc",
+      "bytes": 2830
+    },
+    {
+      "id": "MELI-USDT-PERP",
+      "name": "MercadoLibre Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MELI.png",
+      "file": "us-stock-meli.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "a379f7289eeb6320d08c4139001e43b078b9c5019949a7c6bbb364e78ab4c5f1",
+      "bytes": 10530
+    },
+    {
+      "id": "MAR-USDT-PERP",
+      "name": "MAR · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MAR.png",
+      "file": "us-stock-mar.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "7dcb5fb7e6d96c804e9fc675c620aa26da3753f2cd5ac98a54ef72b0e27b99ae",
+      "bytes": 2244
+    },
+    {
+      "id": "NBIS-USDT-PERP",
+      "name": "Nebius Group NV · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/NBIS.png",
+      "file": "us-stock-nbis.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "c2d8b049c17a2511cf288a97ebe3763de35843970d61ba657df8cdb89c1832e1",
+      "bytes": 1490
+    },
+    {
+      "id": "MP-USDT-PERP",
+      "name": "MP Materials Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MP.png",
+      "file": "us-stock-mp.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "500390f436d1540c39df7d700e17a592fc1578257e967528179a2aa4e91e25e1",
+      "bytes": 41514
+    },
+    {
+      "id": "MNST-USDT-PERP",
+      "name": "Monster Beverage Corporation · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MNST.png",
+      "file": "us-stock-mnst.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "e084245956e7f3567126b0a8bce40ef87108ab8803a75085698bfb988f6fc11c",
+      "bytes": 40324
+    },
+    {
+      "id": "NOC-USDT-PERP",
+      "name": "NOC · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/NOC.png",
+      "file": "us-stock-noc.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "87fa0658f431c372626379cb4b2ddfde284dde8c3d1b43eb707e881bc6299800",
+      "bytes": 446
+    },
+    {
+      "id": "MUFG-USDT-PERP",
+      "name": "MUFG · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MUFG.png",
+      "file": "us-stock-mufg.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "3d8d598159540b15088719412458df92e6392256d1779eaf1b94e51af88d62be",
+      "bytes": 16128
+    },
+    {
+      "id": "NXT-USDT-PERP",
+      "name": "NXT · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/NXT.png",
+      "file": "us-stock-nxt.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "0e2b59a9e6e48e56858dd75d3a34eb665afda5976975ed17c258e11d16a71347",
+      "bytes": 2931
+    },
+    {
+      "id": "NVO-USDT-PERP",
+      "name": "Novo Nordisk · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/NVO.png",
+      "file": "us-stock-nvo.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "eb426ed536c793db470130efec3536cee816e804f07680c892b6ea7f00b5dd49",
+      "bytes": 25538
+    },
+    {
+      "id": "MSCI-USDT-PERP",
+      "name": "MSCI · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MSCI.png",
+      "file": "us-stock-msci.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "162616acd2d45e5f647892a202b947e4a22d5a29fe702b1fb822aa6022f7b9c1",
+      "bytes": 33155
+    },
+    {
+      "id": "PDD-USDT-PERP",
+      "name": "PDD Holdings Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/PDD.png",
+      "file": "us-stock-pdd.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "6fac156fe2b3aed23f91b6e99f5761745895b209c1463182420e78345f4048d5",
+      "bytes": 14465
+    },
+    {
+      "id": "MPWR-USDT-PERP",
+      "name": "MPWR · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/MPWR.png",
+      "file": "us-stock-mpwr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "009c8b551c4fbe49365874be760429b0ee3208717e7346c2dcc9174feda9108d",
+      "bytes": 1446
+    },
+    {
+      "id": "OUST-USDT-PERP",
+      "name": "Ouster Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/OUST.png",
+      "file": "us-stock-oust.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "ada8e4d1cfc4ed4699c864e40a07a4e8355d02220b81dfeb3d57fddbf6fc00aa",
+      "bytes": 3610
+    },
+    {
+      "id": "OXY-USDT-PERP",
+      "name": "Occidental Petroleum Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/OXY.png",
+      "file": "us-stock-oxy.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "b536922f329c03968850ca8897ca9bc5b0bcd4e9e0e92c94b43f466d0aaa4c7c",
+      "bytes": 9994
+    },
+    {
+      "id": "PBR-USDT-PERP",
+      "name": "Petroleo Brasileiro · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/PBR.png",
+      "file": "us-stock-pbr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "7d014cf78f36dae367e3c1f0f5735d6b2ccfcf060e828d3896573748195345b8",
+      "bytes": 3964
+    },
+    {
+      "id": "ONDS-USDT-PERP",
+      "name": "Ondas Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/ONDS.png",
+      "file": "us-stock-onds.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "001ad7b8acc1789d3082ba071e9abd633c9f5a953ef03edfd6fe6164062d1d97",
+      "bytes": 18983
+    },
+    {
+      "id": "PENG-USDT-PERP",
+      "name": "Penguin Solutions Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/PENG.png",
+      "file": "us-stock-peng.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "b8cb7735d2ee8994347c1e611c9198292426c44dd4281357a90693cd4207e36a",
+      "bytes": 2527
+    },
+    {
+      "id": "RKLB-USDT-PERP",
+      "name": "Rocket Lab Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/RKLB.png",
+      "file": "us-stock-rklb.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "8b314c7254d4ae0de72d6c45bf8914c99a8dec601ce7c057025d2311922061a1",
+      "bytes": 5313
+    },
+    {
+      "id": "RDW-USDT-PERP",
+      "name": "Redwire Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/RDW.png",
+      "file": "us-stock-rdw.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "0befb77b7ad75de1cda8723ccdd625f9453fe8cda609ea1cbccf720283033242",
+      "bytes": 19486
+    },
+    {
+      "id": "RIOT-USDT-PERP",
+      "name": "Riot Platforms Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/RIOT.png",
+      "file": "us-stock-riot.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "d5f5dae28ca3df0213040701f61e88f0e6840f27aab494114f9e54b5195f79e4",
+      "bytes": 10743
+    },
+    {
+      "id": "SDGR-USDT-PERP",
+      "name": "Schrodinger Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/SDGR.png",
+      "file": "us-stock-sdgr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "1f00243811f373279d87bbabc74ade4c8c3c04811c99c9daa5499a18014304db",
+      "bytes": 12283
+    },
+    {
+      "id": "RIVN-USDT-PERP",
+      "name": "Rivian Automotive Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/RIVN.png",
+      "file": "us-stock-rivn.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "bc15a18afdede7b5c216e2f58e974fdcbaaac68eb1fc9465693a954a8c478afe",
+      "bytes": 13465
+    },
+    {
+      "id": "SMR-USDT-PERP",
+      "name": "NuScale Power Corporation · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/SMR.png",
+      "file": "us-stock-smr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "4be5ed0815619f42e7dbf8f021e6477e1714ea1fbb745d11752dd1132a18e560",
+      "bytes": 2818
+    },
+    {
+      "id": "TEM-USDT-PERP",
+      "name": "Tempus AI Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/TEM.png",
+      "file": "us-stock-tem.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "ef071914d037291515166441da3f2f3bdd50af67c77396c83255cb9b61545c39",
+      "bytes": 2675
+    },
+    {
+      "id": "JCI-USDT-PERP",
+      "name": "JCI · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/JCI.png",
+      "file": "us-stock-jci.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "94b99deedb8c4eb382cee099e30e4dcad0018248328c10b4c0e7b0e3486290f2",
+      "bytes": 30872
+    },
+    {
+      "id": "STM-USDT-PERP",
+      "name": "STMicroelectronics NV · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/STM.png",
+      "file": "us-stock-stm.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "53217ec24c886ea4c78e170c7364421c91c152533f9dd0b1277dd17aa97fe9bd",
+      "bytes": 22968
+    },
+    {
+      "id": "KMB-USDT-PERP",
+      "name": "KMB · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/KMB.png",
+      "file": "us-stock-kmb.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "95491ca01df6d123667d5dac97929754e46e05736ecac22c09aac4f890d0844e",
+      "bytes": 24848
+    },
+    {
+      "id": "UMC-USDT-PERP",
+      "name": "United Microelectronics Corporation · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/UMC.png",
+      "file": "us-stock-umc.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "991cfdccdfd50250a6aed5e10a5e285cb6a6869697c9e5ee3acbf1fbac17b7e9",
+      "bytes": 5096
+    },
+    {
+      "id": "SPOT-USDT-PERP",
+      "name": "Spotify · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/SPOT.png",
+      "file": "us-stock-spot.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "c5dde25edcc35233150b06078c5f3b7b9c1a407d686560544bba81b9b3f6ba34",
+      "bytes": 21366
+    },
+    {
+      "id": "TWST-USDT-PERP",
+      "name": "Twist Bioscience Corporation · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/TWST.png",
+      "file": "us-stock-twst.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "98bb07bea762d4505a4679800a3aa871093470a09019f40d41ca52f51e2a6076",
+      "bytes": 1466
+    },
+    {
+      "id": "VALE-USDT-PERP",
+      "name": "VALE · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/VALE.png",
+      "file": "us-stock-vale.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "bcbfb1e2b5947eb79487d606d32f344df2c975b2a4fcd1b803bf45e7d7cf0c17",
+      "bytes": 4109
+    },
+    {
+      "id": "TTMI-USDT-PERP",
+      "name": "TTM Technologies Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/TTMI.png",
+      "file": "us-stock-ttmi.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "a34513936294ff3d75ceda0494e9007a6a7884e2f6950be9df8cb6d6d384de75",
+      "bytes": 3234
+    },
+    {
+      "id": "VICR-USDT-PERP",
+      "name": "VICR · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/VICR.png",
+      "file": "us-stock-vicr.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "ade2a4d731a81321e77121297d2c4d669b7e9909c9cc3d8a59c2f5ac843f0f7f",
+      "bytes": 22290
+    },
+    {
+      "id": "VIST-USDT-PERP",
+      "name": "Vista Energy SAB de CV · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/VIST.png",
+      "file": "us-stock-vist.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "8608a02b5841092651ddbf5eb01b83373d435571709a6d26a5565a2c98f952e4",
+      "bytes": 3237
+    },
+    {
+      "id": "TMO-USDT-PERP",
+      "name": "TMO · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/TMO.png",
+      "file": "us-stock-tmo.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "62dbd6a7db09fc55d35fd8123307a75c18621b44cd499bca93a6b2f32aef5b35",
+      "bytes": 8314
+    },
+    {
+      "id": "VLO-USDT-PERP",
+      "name": "VLO · Gate USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/VLO.png",
+      "file": "us-stock-vlo.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "b9e82de44ee9f754c58de7eca1b754491699c53cbca35d66da76ab7ef4f46e51",
+      "bytes": 10360
+    },
+    {
+      "id": "VKTX-USDT-PERP",
+      "name": "Viking Therapeutics Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/VKTX.png",
+      "file": "us-stock-vktx.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "b0c4912afcc05f4c1fb8dfb867efea624c8b572be007bfa2c0082f61c54a4109",
+      "bytes": 19557
+    },
+    {
+      "id": "YPF-USDT-PERP",
+      "name": "YPF Sociedad Anonima · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/YPF.png",
+      "file": "us-stock-ypf.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "990f680a7613b19f1155a201d6e3715f4f3b1d37b6c93aa6725f454dffa34fc2",
+      "bytes": 6012
+    },
+    {
+      "id": "VST-USDT-PERP",
+      "name": "Vistra Corp · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/VST.png",
+      "file": "us-stock-vst.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "ff76897c834e46513d31b7ec74c584c59b10cf49be56e0fefe6c1c06fb22b4a8",
+      "bytes": 22685
+    },
+    {
+      "id": "ZM-USDT-PERP",
+      "name": "Zoom Communications Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/ZM.png",
+      "file": "us-stock-zm.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "d848b56ba6e11c1397adc0f0a67112b4e8a472f24d72c8a1e41bb58e26ccf988",
+      "bytes": 3717
+    },
+    {
+      "id": "XP-USDT-PERP",
+      "name": "XP Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/XP.png",
+      "file": "us-stock-xp.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "09ec3a9ceaa43a480005794642b4269bc9b90248c84ede92ec2512eb5ded335c",
+      "bytes": 7392
+    },
+    {
+      "id": "VRTX-USDT-PERP",
+      "name": "Vertex Pharmaceuticals Incorporated · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/VRTX.png",
+      "file": "us-stock-vrtx.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "0981a9d147222aa04763ed29333a5ac4f839931307d0f1df3bee3e2d64ea4646",
+      "bytes": 14130
+    },
+    {
+      "id": "WEN-USDT-PERP",
+      "name": "Wendys Co · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/WEN.png",
+      "file": "us-stock-wen.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "8154f1cf2e3af7429381b24a2d18f631fc62dd05c3586422d64d13c56b15f766",
+      "bytes": 68598
+    },
+    {
+      "id": "IONQ-USDT-PERP",
+      "name": "IonQ Inc · USDT永续",
+      "source": "https://financialmodelingprep.com/image-stock/IONQ.png",
+      "file": "us-stock-ionq.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "7b96d3755044185c4a8ca3ef015cefe5f23f47e5d39303d40b713b99d597214c",
+      "bytes": 15828
+    }
+  ],
+  "errors": [],
+  "excluded": [
+    {
+      "id": "OKLO-USDT-PERP",
+      "reason": "FMP returned obsolete AltC SPAC mark, excluded after visual review"
+    }
+  ]
+}

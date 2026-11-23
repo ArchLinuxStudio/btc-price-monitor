@@ -21,6 +21,7 @@ fn main() {
             "show_chart_window",
             "get_chart_selection",
             "close_chart_window",
+            "minimize_chart_window",
             "get_autostart_enabled",
             "set_autostart_enabled",
             "get_system_metrics",

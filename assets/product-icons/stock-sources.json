@@ -1,0 +1,2740 @@
+{
+  "observedAt": "2026-11-16",
+  "index": "https://raw.githubusercontent.com/logoapi/logo-api/main/index.json",
+  "terms": "https://logoapi.sh/terms",
+  "sources": [
+    {
+      "id": "AAPL-USDT-PERP",
+      "name": "Apple",
+      "domain": "apple.com",
+      "kind": "icon",
+      "file": "stock-aapl.svg",
+      "source": "https://logoapi.sh/ticker/AAPL.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "1c4af8bfb753be20a3d2cfa0a0b345930d1c652bb3a733a8bbbfe078d183132d"
+    },
+    {
+      "id": "AAPU-USDT-PERP",
+      "name": "Fund AAPU",
+      "domain": null,
+      "file": "stock-aapu.png",
+      "source": "https://logoapi.sh/ticker/AAPU.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "ABBV-USDT-PERP",
+      "name": "Abbvie",
+      "domain": "abbvie.com",
+      "kind": "icon",
+      "file": "stock-abbv.svg",
+      "source": "https://logoapi.sh/ticker/ABBV.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "fdffdb8ad220dc35a86a6c636c9659ee68a2248dda0ac917afc8d66a269222ef"
+    },
+    {
+      "id": "ABNB-USDT-PERP",
+      "name": "Airbnb",
+      "domain": "airbnb.com",
+      "kind": "icon",
+      "file": "stock-abnb.svg",
+      "source": "https://logoapi.sh/ticker/ABNB.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "33a078c7154b02e63fbfc148b2c9adeb7095dee53343f6290ed4b5aac33be115"
+    },
+    {
+      "id": "ACCELINK-USDT-PERP",
+      "name": "Accelink",
+      "domain": "accelink.com",
+      "file": "stock-accelink.png",
+      "source": "https://logoapi.sh/accelink.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "07b5f2538e60f90ec3fc6062cbc806a529fcecd6e0f75f2e12c8fbfede023a68"
+    },
+    {
+      "id": "ACN-USDT-PERP",
+      "name": "Accenture",
+      "domain": "accenture.com",
+      "kind": "icon",
+      "file": "stock-acn.svg",
+      "source": "https://logoapi.sh/ticker/ACN.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "d5a14017e6fc58ea208125c228eb635079ca573e0ca157888b9d63eed50bbdcd"
+    },
+    {
+      "id": "ADBE-USDT-PERP",
+      "name": "Adobe",
+      "domain": "adobe.com",
+      "kind": "icon",
+      "file": "stock-adbe.svg",
+      "source": "https://logoapi.sh/ticker/ADBE.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "691e8750a174ecdff5fee59a8b994ad8e29fe25aeed65650a9533bf50be597a5"
+    },
+    {
+      "id": "ADI-USDT-PERP",
+      "name": "Analog Devices",
+      "domain": "analog.com",
+      "kind": "icon",
+      "file": "stock-adi.svg",
+      "source": "https://logoapi.sh/ticker/ADI.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0db4f900bc8f1eb3187760dbed4c5474fac36aa39fd68007ce7b158d0f9aa98b"
+    },
+    {
+      "id": "ADSK-USDT-PERP",
+      "name": "Autodesk",
+      "domain": "autodesk.com",
+      "file": "stock-adsk.png",
+      "source": "https://logoapi.sh/autodesk.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "4d608b19345c328226a83c30ba3d262789455917f9132fdce88bae3deb380c7f"
+    },
+    {
+      "id": "AGG-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-agg.svg",
+      "source": "https://logoapi.sh/ticker/AGG.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "31448dc244f0775770ee7eddc7deccb5d8ef0a3cc11e5f22991b09ec33131322"
+    },
+    {
+      "id": "AKAM-USDT-PERP",
+      "name": "Akamai",
+      "domain": "akamai.com",
+      "kind": "wordmark",
+      "file": "stock-akam.svg",
+      "source": "https://logoapi.sh/ticker/AKAM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "009921745081bf2d977988b4d0e05552182f0964f8f7059557b6c6de844d6687"
+    },
+    {
+      "id": "ALAB-USDT-PERP",
+      "name": "ASTERA LABS",
+      "domain": "asteralabs.com",
+      "kind": "wordmark",
+      "file": "stock-alab.svg",
+      "source": "https://logoapi.sh/ticker/ALAB.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "459742d4b8fd9b49036f4445212fad84aafa582f2cf940a1c49858113f024354"
+    },
+    {
+      "id": "ALB-USDT-PERP",
+      "name": "Albemarle",
+      "domain": "albemarle.com",
+      "kind": "wordmark",
+      "file": "stock-alb.svg",
+      "source": "https://logoapi.sh/ticker/ALB.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "1b9d0815e116f71d9bc4ac85e19d62e1f83622d932e4138b67c221236268d9ba"
+    },
+    {
+      "id": "AMAT-USDT-PERP",
+      "name": "Applied Materials",
+      "domain": "appliedmaterials.com",
+      "kind": "wordmark",
+      "file": "stock-amat.svg",
+      "source": "https://logoapi.sh/ticker/AMAT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "2dcf15cefd63d8cb0fd9cadc58cedb4ebc1261154237bbbd5cb6b9f0af9da578"
+    },
+    {
+      "id": "AMD-USDT-PERP",
+      "name": "AMD",
+      "domain": "amd.com",
+      "kind": "wordmark",
+      "file": "stock-amd.svg",
+      "source": "https://logoapi.sh/ticker/AMD.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "c435b2f25af3bc8a0c4de86405e8d00ecee57ded7c5554d19bc653551320ab5e"
+    },
+    {
+      "id": "AMGN-USDT-PERP",
+      "name": "Amgen",
+      "domain": "amgen.com",
+      "kind": "wordmark",
+      "file": "stock-amgn.svg",
+      "source": "https://logoapi.sh/ticker/AMGN.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "c07d9f0793851db1d3847f5cf300f312dfd933afee9e2450970271132346574f"
+    },
+    {
+      "id": "AMKR-USDT-PERP",
+      "name": "Amkor Technology",
+      "domain": "amkor.com",
+      "kind": "wordmark",
+      "file": "stock-amkr.svg",
+      "source": "https://logoapi.sh/ticker/AMKR.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "45f1ecb046a5a5fdaefe3e289ee2b6a7b83bbbc2f5186d745ef85af9076c5bf1"
+    },
+    {
+      "id": "AMZN-USDT-PERP",
+      "name": "Amazon",
+      "domain": "amazon.com",
+      "kind": "wordmark",
+      "file": "stock-amzn.svg",
+      "source": "https://logoapi.sh/ticker/AMZN.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "dfcf00419a482624cba10512d0841f27e4f718535bd28f102189da6ffa4c6951"
+    },
+    {
+      "id": "AMZU-USDT-PERP",
+      "name": "Fund AMZU",
+      "domain": null,
+      "file": "stock-amzu.png",
+      "source": "https://logoapi.sh/ticker/AMZU.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "ANDURIL-USDT-PERP",
+      "name": "Anduril",
+      "domain": "www.anduril.com",
+      "file": "stock-anduril.ico",
+      "source": "https://www.anduril.com/assets/favicon/favicon.xxWKiVhdqu.ico",
+      "identitySource": "https://www.anduril.com/",
+      "resolution": "Official company/fund issuer website icon declared in homepage or official root favicon",
+      "sha256": "34da642785d5d1eee5e4dfb8dd5e4f3d1eb97a5513f21a9315d804ef0aeb8cab"
+    },
+    {
+      "id": "ANTHROPIC-USDT-PERP",
+      "name": "Anthropic",
+      "domain": null,
+      "file": "stock-anthropic.svg",
+      "source": "https://www.anthropic.com",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "2654c99c824e231a3b8a8581be197b271fa5a433ab9ed97de583aaf0ec8a25f9"
+    },
+    {
+      "id": "APP-USDT-PERP",
+      "name": "AppLovin",
+      "domain": "applovin.com",
+      "kind": "wordmark",
+      "file": "stock-app.svg",
+      "source": "https://logoapi.sh/ticker/APP.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "bee788562bb098661f8e5d71653379dd647fec8f91b4a3ce8cc54a9fcd0aa529"
+    },
+    {
+      "id": "ARM-USDT-PERP",
+      "name": "Arm",
+      "domain": "arm.com",
+      "kind": "wordmark",
+      "file": "stock-arm.svg",
+      "source": "https://logoapi.sh/ticker/ARM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "bc10ea64d7625d7297cdb848b0cf00ae74ef21fb23ce686cfb1458942de60ba1"
+    },
+    {
+      "id": "ASML-USDT-PERP",
+      "name": "ASML",
+      "domain": "asml.com",
+      "kind": "wordmark",
+      "file": "stock-asml.svg",
+      "source": "https://logoapi.sh/ticker/ASML.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0bb239fdb51c0fb5ed12d63cb44d2308b60da77972f408465557a62e51febcca"
+    },
+    {
+      "id": "AVGO-USDT-PERP",
+      "name": "Broadcom",
+      "domain": "broadcom.com",
+      "kind": "icon",
+      "file": "stock-avgo.svg",
+      "source": "https://logoapi.sh/ticker/AVGO.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f7351aa2b32d84568ad941229bcd1b58b0048a3db0f21566b46469f2e288d8ed"
+    },
+    {
+      "id": "AXP-USDT-PERP",
+      "name": "American Express FI",
+      "domain": "americanexpress.com",
+      "kind": "icon",
+      "file": "stock-axp.svg",
+      "source": "https://logoapi.sh/ticker/AXP.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "81be4715c6b7b3bb92a9e436946dd914a9ea78cd3dbd6c52224cc812c98cfbab"
+    },
+    {
+      "id": "BABA-USDT-PERP",
+      "name": "Alibaba Group",
+      "domain": "alibabagroup.com",
+      "kind": "wordmark",
+      "file": "stock-baba.svg",
+      "source": "https://logoapi.sh/ticker/BABA.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "5e125824360e1c4e89b9866e17d21b5a1920eea7524bf0b8ef067dd27ff6f20f"
+    },
+    {
+      "id": "BAC-USDT-PERP",
+      "name": "Bank of America",
+      "domain": "bankofamerica.com",
+      "kind": "icon",
+      "file": "stock-bac.svg",
+      "source": "https://logoapi.sh/ticker/BAC.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "943d49bd13acb929a9552a265ed5a007cad8ebeb6576ed0c2ad7fcb721c687a7"
+    },
+    {
+      "id": "BB-USDT-PERP",
+      "name": "Blackberry",
+      "domain": "blackberry.com",
+      "kind": "icon",
+      "file": "stock-bb.svg",
+      "source": "https://logoapi.sh/ticker/BB.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "752f58087412aa016e214a1e0588797b8a15ce3411f196a15e7f7c3a7c0e414f"
+    },
+    {
+      "id": "BE-USDT-PERP",
+      "name": "Bloom Energy",
+      "domain": "bloomenergy.com",
+      "kind": "wordmark",
+      "file": "stock-be.svg",
+      "source": "https://logoapi.sh/ticker/BE.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "9c25f191674a00b861338af434111dd60dbaf5cfe13b23e9031528144c5449bc"
+    },
+    {
+      "id": "BHP-USDT-PERP",
+      "name": "BHP",
+      "domain": "bhp.com",
+      "kind": "wordmark",
+      "file": "stock-bhp.svg",
+      "source": "https://logoapi.sh/ticker/BHP.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "d08d96b07a455e784ea987ae817e605abe221311ebd8ec8620e3123c6001cb4a"
+    },
+    {
+      "id": "BIDU-USDT-PERP",
+      "name": "Baidu",
+      "domain": "baidu.com",
+      "kind": "icon",
+      "file": "stock-bidu.svg",
+      "source": "https://logoapi.sh/ticker/BIDU.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "a194d4d59fec0e0dbcdcee4c0ab5a96fd5586fa4324649bbdeca792f13f4fd2b"
+    },
+    {
+      "id": "BIIB-USDT-PERP",
+      "name": "Biogen",
+      "domain": "biogen.com",
+      "kind": "wordmark",
+      "file": "stock-biib.svg",
+      "source": "https://logoapi.sh/ticker/BIIB.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "97e83f6eff13ad9c5821984936a97afc1f3e9da2d31a16c94715c038d177b4d0"
+    },
+    {
+      "id": "BITO-USDT-PERP",
+      "name": "Fund BITO",
+      "domain": null,
+      "file": "stock-bito.png",
+      "source": "https://logoapi.sh/ticker/BITO.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "ecc44758551c0d6d75c8b7f1afab293705a6905d4349c2a45cb7c969f8e8b317"
+    },
+    {
+      "id": "BKNG-USDT-PERP",
+      "name": "Booking Holdings",
+      "domain": "bookingholdings.com",
+      "kind": "icon",
+      "file": "stock-bkng.svg",
+      "source": "https://logoapi.sh/ticker/BKNG.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "9a179cad70c9da3d3bc4f89b99db3e6aebe4d7b73edade14b0374b0eda6edcc8"
+    },
+    {
+      "id": "BOTZ-USDT-PERP",
+      "name": "Fund BOTZ",
+      "domain": null,
+      "file": "stock-botz.png",
+      "source": "https://logoapi.sh/ticker/BOTZ.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "63cc0417519f215cc99c46b59c73bfbb28a5bb91f542b78945218a812b22a939"
+    },
+    {
+      "id": "BSX-USDT-PERP",
+      "name": "Boston Scientific",
+      "domain": "bostonscientific.com",
+      "kind": "wordmark",
+      "file": "stock-bsx.svg",
+      "source": "https://logoapi.sh/ticker/BSX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f5b54a967d97a26dd92c7c28e7a92fcfa946902f7f2b19e567b37e59ecb89407"
+    },
+    {
+      "id": "BYD-USDT-PERP",
+      "name": "BYD",
+      "domain": "byd.com",
+      "file": "stock-byd.png",
+      "source": "https://logoapi.sh/byd.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "fdc6267ed8bb65a6f983ff451d0c4c69c9dc87e066374389fdcb7931b2e5ef9f"
+    },
+    {
+      "id": "CAMBRICON-USDT-PERP",
+      "name": "Cambricon",
+      "domain": "cambricon.com",
+      "file": "stock-cambricon.png",
+      "source": "https://logoapi.sh/cambricon.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "a4dd0ea9695a62a472546975fc0ebcee2d0d2f794f4b4584321bffec74e1d39a"
+    },
+    {
+      "id": "CATL-USDT-PERP",
+      "name": "CATL",
+      "domain": "catl.com",
+      "file": "stock-catl.png",
+      "source": "https://logoapi.sh/catl.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "7ea8495e65616dcf836e0f2c84777365c44faa476f9e4077c98be980f898c191"
+    },
+    {
+      "id": "CBRS-USDT-PERP",
+      "name": "Cerebras",
+      "domain": "cerebras.ai",
+      "kind": "icon",
+      "file": "stock-cbrs.svg",
+      "source": "https://logoapi.sh/ticker/CBRS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "85b65bc5b3166277535a8be5b6eb61b7ddff49c1d4418d4ddc1f19a76e062234"
+    },
+    {
+      "id": "CIEN-USDT-PERP",
+      "name": "Ciena",
+      "domain": "ciena.com",
+      "kind": "wordmark",
+      "file": "stock-cien.svg",
+      "source": "https://logoapi.sh/ticker/CIEN.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "d1d6f4a17f92b0fb048f1b5d954742cc376721d038a2229bca13f45a4840ee10"
+    },
+    {
+      "id": "CLS-USDT-PERP",
+      "name": "Celestica",
+      "domain": "celestica.com",
+      "kind": "wordmark",
+      "file": "stock-cls.svg",
+      "source": "https://logoapi.sh/ticker/CLS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "691700a573372774596ae3554851fe0adfcce419aaa3768174e4d2e3fe092402"
+    },
+    {
+      "id": "CMI-USDT-PERP",
+      "name": "Cummins",
+      "domain": "cummins.com",
+      "kind": "icon",
+      "file": "stock-cmi.svg",
+      "source": "https://logoapi.sh/ticker/CMI.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "2d26035de1700b02a09810a360095ae757e1d4301d5e50ac1107cbfa136299b8"
+    },
+    {
+      "id": "COF-USDT-PERP",
+      "name": "Capital One",
+      "domain": "capitalone.com",
+      "kind": "wordmark",
+      "file": "stock-cof.svg",
+      "source": "https://logoapi.sh/ticker/COF.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "ab1a24a0397fec94efb5a3c260ec77b4553522c30d303bd1dd00cf89b70d7e96"
+    },
+    {
+      "id": "COHR-USDT-PERP",
+      "name": "Coherent",
+      "domain": "coherent.com",
+      "kind": "wordmark",
+      "file": "stock-cohr.svg",
+      "source": "https://logoapi.sh/ticker/COHR.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "231a2722d9602188d0fee01741609c11a0138336c85ab7e18ab038da4e03bac3"
+    },
+    {
+      "id": "COIN-USDT-PERP",
+      "name": "Coinbase",
+      "domain": "coinbase.com",
+      "kind": "icon",
+      "file": "stock-coin.svg",
+      "source": "https://logoapi.sh/ticker/COIN.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "52d72681ca9618303aaaccfa12e2f79d216b93de13ee75c998004d64ec189f34"
+    },
+    {
+      "id": "COP-USDT-PERP",
+      "name": "ConocoPhillips",
+      "domain": "conocophillips.com",
+      "kind": "wordmark",
+      "file": "stock-cop.svg",
+      "source": "https://logoapi.sh/ticker/COP.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "49fc2e0899b8041a9b2be3a2bf0414e18f98f5394b4464b06a438450ec18e584"
+    },
+    {
+      "id": "COST-USDT-PERP",
+      "name": "Costco Wholesale",
+      "domain": "costco.com",
+      "kind": "wordmark",
+      "file": "stock-cost.svg",
+      "source": "https://logoapi.sh/ticker/COST.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "a6bc8378d4f89a31bfe4489e1ae9eabb92841e5247cbbbb16d498fd1ac3d7664"
+    },
+    {
+      "id": "CRM-USDT-PERP",
+      "name": "Salesforce",
+      "domain": "salesforce.com",
+      "kind": "icon",
+      "file": "stock-crm.svg",
+      "source": "https://logoapi.sh/ticker/CRM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0544a18fa57e3ff9a5910a0e1cdc2e1c476d7b304ac9334634fca338d4c20e58"
+    },
+    {
+      "id": "CRWD-USDT-PERP",
+      "name": "CrowdStrike",
+      "domain": "crowdstrike.com",
+      "kind": "wordmark",
+      "file": "stock-crwd.svg",
+      "source": "https://logoapi.sh/ticker/CRWD.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "9c11c1f17cc2bdfec832a01a20baa1099c2896dfef4edd5eb9b9d030c7129498"
+    },
+    {
+      "id": "CRWV-USDT-PERP",
+      "name": "CoreWeave",
+      "domain": "coreweave.com",
+      "kind": "icon",
+      "file": "stock-crwv.svg",
+      "source": "https://logoapi.sh/ticker/CRWV.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "919eb8b2e3e9bbe626c07c84538a3d23362507f02f820bc968574d5ba73e21dc"
+    },
+    {
+      "id": "CSCO-USDT-PERP",
+      "name": "Cisco",
+      "domain": "cisco.com",
+      "kind": "icon",
+      "file": "stock-csco.svg",
+      "source": "https://logoapi.sh/ticker/CSCO.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "6db76e62ccee2bd12bc8a99208ed3a6446e4f05658cba1573b1b6bd7c3497f00"
+    },
+    {
+      "id": "CVS-USDT-PERP",
+      "name": "CVS Health",
+      "domain": "cvshealth.com",
+      "kind": "wordmark",
+      "file": "stock-cvs.svg",
+      "source": "https://logoapi.sh/ticker/CVS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "84449dcc5972d4716d6a2bf4de2e645370fae2e42b19878026aadeae2465eeb3"
+    },
+    {
+      "id": "CVX-USDT-PERP",
+      "name": "Chevron",
+      "domain": "chevron.com",
+      "kind": "icon",
+      "file": "stock-cvx.svg",
+      "source": "https://logoapi.sh/ticker/CVX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "fd1c46d99a2d8ab20a90f885ec66a3240afc025344a507e1615a81a5252349e9"
+    },
+    {
+      "id": "DDOG-USDT-PERP",
+      "name": "Datadog",
+      "domain": "datadoghq.com",
+      "kind": "icon",
+      "file": "stock-ddog.svg",
+      "source": "https://logoapi.sh/ticker/DDOG.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "66792716e3f5c71cd97a1643adc534dffe9befe976d17136cfd7b8717256553f"
+    },
+    {
+      "id": "DELL-USDT-PERP",
+      "name": "Dell Technologies",
+      "domain": "dell.com",
+      "kind": "wordmark",
+      "file": "stock-dell.svg",
+      "source": "https://logoapi.sh/ticker/DELL.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "e9efa6fcc5fc371a6bfb5f701b9c228e80ea2787ab36f0e2f0f97651bde5ac99"
+    },
+    {
+      "id": "DIS-USDT-PERP",
+      "name": "Disney",
+      "domain": "disney.com",
+      "kind": "wordmark",
+      "file": "stock-dis.svg",
+      "source": "https://logoapi.sh/ticker/DIS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "eded14ce3a7a36308d5a4398fc635d9ba213454a520629b23af3ed2c472c1882"
+    },
+    {
+      "id": "EBAY-USDT-PERP",
+      "name": "eBay",
+      "domain": "ebay.com",
+      "kind": "wordmark",
+      "file": "stock-ebay.svg",
+      "source": "https://logoapi.sh/ticker/EBAY.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "fab72a64b167491041994f28630781c6ede4a42e9e2f0bc82d8ce5d92420f5d7"
+    },
+    {
+      "id": "EEM-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-eem.svg",
+      "source": "https://logoapi.sh/ticker/EEM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "e429b2cdbcc2bc7ec44c709f5466a90dfc3d845affa4e07adbbfd55c706e35fb"
+    },
+    {
+      "id": "EIDO-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-eido.svg",
+      "source": "https://logoapi.sh/ticker/EIDO.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "ea8b82ec036e4f789d45cf93eeb12bc16ee11322b40d0f9de19050daf49bc389"
+    },
+    {
+      "id": "EWJ-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-ewj.svg",
+      "source": "https://logoapi.sh/ticker/EWJ.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "df15761ef0bd72606bf10a467457dc5ccbe0b2160f4e831dee7e6b7bd93de1da"
+    },
+    {
+      "id": "EWT-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-ewt.svg",
+      "source": "https://logoapi.sh/ticker/EWT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "661553f04e6fe7efaba7c575968f9a8abe3d6b4ff0aefeee50f08cc5aea6ccb0"
+    },
+    {
+      "id": "EWY-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-ewy.svg",
+      "source": "https://logoapi.sh/ticker/EWY.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "cdb9bf043f4f3ccf716f4dfaa1fc9c64638218c40472180e7bdacbdad55cdb7f"
+    },
+    {
+      "id": "EWZ-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-ewz.svg",
+      "source": "https://logoapi.sh/ticker/EWZ.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "7c085838432b0802c7a39220de31d60778135b8ed8cbf8e21facd5c2cd18cc71"
+    },
+    {
+      "id": "EWZS-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-ewzs.svg",
+      "source": "https://logoapi.sh/ticker/EWZS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "02fdc4bf398160804d64744408cd101ef691e8ff100c506acb35c3cf7dd4b7bf"
+    },
+    {
+      "id": "FASTRETAILING-USDT-PERP",
+      "name": "Fast Retailing",
+      "domain": "fastretailing.com",
+      "file": "stock-fastretailing.png",
+      "source": "https://logoapi.sh/fastretailing.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "fa44c46735caa53faf2d9d2f7b4dad42279c41e7ea3f4e3dd173e543a14d9b09"
+    },
+    {
+      "id": "FISV-USDT-PERP",
+      "name": "Fiserv",
+      "domain": "fiserv.com",
+      "kind": "wordmark",
+      "file": "stock-fisv.svg",
+      "source": "https://logoapi.sh/ticker/FISV.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "5ad92605543b04cf03861117e9058e5d0d2a4f273c0198762e04821816ae35e4"
+    },
+    {
+      "id": "FLEX-USDT-PERP",
+      "name": "Flex",
+      "domain": "flex.com",
+      "kind": "wordmark",
+      "file": "stock-flex.svg",
+      "source": "https://logoapi.sh/ticker/FLEX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "2d65bf3d0af294fbb45efa9248c7f386ef49c83ba449c70f8d253090fe787b78"
+    },
+    {
+      "id": "FSLR-USDT-PERP",
+      "name": "First Solar",
+      "domain": "firstsolar.com",
+      "kind": "icon",
+      "file": "stock-fslr.svg",
+      "source": "https://logoapi.sh/ticker/FSLR.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "9927838422018abdcffc8135316b486ca9381843c3f9ed9a1b8039bfcdfd421f"
+    },
+    {
+      "id": "FTNT-USDT-PERP",
+      "name": "Fortinet",
+      "domain": "fortinet.com",
+      "kind": "icon",
+      "file": "stock-ftnt.svg",
+      "source": "https://logoapi.sh/ticker/FTNT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "20200811505f6807398022cfcb59b7f095d121b64c955e62afb08fe5848c2020"
+    },
+    {
+      "id": "FUTUON-USDT-PERP",
+      "name": "Futu Holdings 路 USDT姘哥画",
+      "source": "https://financialmodelingprep.com/image-stock/FUTU.png",
+      "file": "us-stock-futu.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "4cc3179742ba4c718312a315eaf215c27b8273ae2bd4b482bea7dfac8c511eb3",
+      "bytes": 7361,
+      "resolution": "Explicit regional/company alias of FUTU; reuse the same underlying company artwork"
+    },
+    {
+      "id": "GDX-USDT-PERP",
+      "name": "VanEck Gold Miners ETF",
+      "domain": "vaneck.com",
+      "file": "stock-vaneck.svg",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/6/64/Vaneck.svg",
+      "identitySource": "https://www.vaneck.com/us/en/etf-mutual-fund-finder/etfs/",
+      "artworkPage": "https://commons.wikimedia.org/wiki/File:Vaneck.svg",
+      "resolution": "Verified VanEck fund issuer mark; Commons source/author VanEck Associates Corp.; PD-textlogo",
+      "sha256": "9ac5e070db081fa7595e69fc2b254e68cf2cbc32fa722d0bc3723d2460a641a1"
+    },
+    {
+      "id": "GE-USDT-PERP",
+      "name": "General Electric",
+      "domain": "ge.com",
+      "kind": "icon",
+      "file": "stock-ge.svg",
+      "source": "https://logoapi.sh/ticker/GE.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "bb5189161edad76d8117fff9e943546999c7849590bcd605c826e0a2ff3ad6c0"
+    },
+    {
+      "id": "GEELY-USDT-PERP",
+      "name": "Geely",
+      "domain": "www.geely.com",
+      "file": "stock-geely.ico",
+      "source": "https://www.geely.com/favicon.ico",
+      "identitySource": "https://www.geely.com/",
+      "resolution": "Official company/fund issuer website icon declared in homepage or official root favicon",
+      "sha256": "eb1640ab22671b90e02e50bce30e4f0c8b2a5cbb47501e6592a6626e5acfb73f"
+    },
+    {
+      "id": "GEV-USDT-PERP",
+      "name": "GE Vernova",
+      "domain": "gevernova.com",
+      "kind": "wordmark",
+      "file": "stock-gev.svg",
+      "source": "https://logoapi.sh/ticker/GEV.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0dc50c91ad06ceca8c885f98029545201a1f3f59c79bba8cbb8d11aeb7825087"
+    },
+    {
+      "id": "GGLL-USDT-PERP",
+      "name": "Fund GGLL",
+      "domain": null,
+      "file": "stock-ggll.png",
+      "source": "https://logoapi.sh/ticker/GGLL.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "GLD-USDT-PERP",
+      "name": "SPDR Gold Shares / State Street Investment Management",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-spy.svg",
+      "source": "https://logoapi.sh/ticker/SPY.svg",
+      "resolution": "Fund issuer brand; SPDR Gold Shares shares the State Street SPDR issuer mark",
+      "sha256": "be4aaf7131b158e01896993272f95560a60fc8902f312ff7ef57e5425c4091fe",
+      "identitySource": "https://www.spdrgoldshares.com/"
+    },
+    {
+      "id": "GLW-USDT-PERP",
+      "name": "Corning",
+      "domain": "corning.com",
+      "kind": "wordmark",
+      "file": "stock-glw.svg",
+      "source": "https://logoapi.sh/ticker/GLW.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "936278300099bf4ef78723bbee5cd9891f3cf6756248a5c4f6d60f07bf3861ae"
+    },
+    {
+      "id": "GOOGL-USDT-PERP",
+      "name": "Google",
+      "domain": "google.com",
+      "kind": "icon",
+      "file": "stock-googl.svg",
+      "source": "https://logoapi.sh/ticker/GOOGL.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "84430c55c9d7c1bb606a4d78596eb9cd596405b352e8dd4e0eeb2cc480359018"
+    },
+    {
+      "id": "GS-USDT-PERP",
+      "name": "Goldman Sachs",
+      "domain": "goldmansachs.com",
+      "kind": "icon",
+      "file": "stock-gs.svg",
+      "source": "https://logoapi.sh/ticker/GS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "83c051c1bf7646c50672e13ef916e981ccbc80e791c1a5d9611913c086919feb"
+    },
+    {
+      "id": "HD-USDT-PERP",
+      "name": "The Home Depot",
+      "domain": "homedepot.com",
+      "kind": "icon",
+      "file": "stock-hd.svg",
+      "source": "https://logoapi.sh/ticker/HD.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "45b0ecfa4afc383172e402b0561b94d5a5fe069f0559eae173af091f7e3e4926"
+    },
+    {
+      "id": "HOOD-USDT-PERP",
+      "name": "Robinhood",
+      "domain": "robinhood.com",
+      "kind": "icon",
+      "file": "stock-hood.svg",
+      "source": "https://logoapi.sh/ticker/HOOD.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "ceb4561056373f900a412a259e635b84d01de45f1f518d69c4626c31ca706b1a"
+    },
+    {
+      "id": "HPE-USDT-PERP",
+      "name": "Hewlett Packard Enterprise",
+      "domain": "hpe.com",
+      "kind": "wordmark",
+      "file": "stock-hpe.svg",
+      "source": "https://logoapi.sh/ticker/HPE.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0f54f6d110f31a52b48634353d3302e61c319509a8d658ccf8e17a1431f03fd6"
+    },
+    {
+      "id": "HSBC-USDT-PERP",
+      "name": "HSBC",
+      "domain": "hsbc.com",
+      "kind": "icon",
+      "file": "stock-hsbc.svg",
+      "source": "https://logoapi.sh/ticker/HSBC.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0e611adedd5c80d3de57bccee0f2ac49d1549f068ccb1d9a758d8754167cc12d"
+    },
+    {
+      "id": "HYUNDAI-USDT-PERP",
+      "name": "Hyundai",
+      "domain": null,
+      "file": "stock-hyundai.svg",
+      "source": "https://www.hyundai.com",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "afc7658b207fe973131a7be3bb591781fb11b5a0ad7798a6f10c1cf00413f075"
+    },
+    {
+      "id": "IBB-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-ibb.svg",
+      "source": "https://logoapi.sh/ticker/IBB.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "927dcf6e2c35ac25f8e7f9a5bdccb4b3654f12600c1ba2b311984bedde85da05"
+    },
+    {
+      "id": "IBIT-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-ibit.svg",
+      "source": "https://logoapi.sh/ticker/IBIT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "5edf6418b1b0bbb5e728b14c2a40506ed3c171b244168bb03b8ff0810b81fc43"
+    },
+    {
+      "id": "IBM-USDT-PERP",
+      "name": "IBM",
+      "domain": "ibm.com",
+      "kind": "wordmark",
+      "file": "stock-ibm.svg",
+      "source": "https://logoapi.sh/ticker/IBM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "6f048cc114443f152bb751f1b106aa793d226fbb4e5c92e7c5e44af05e4dce3e"
+    },
+    {
+      "id": "IEFA-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-iefa.svg",
+      "source": "https://logoapi.sh/ticker/IEFA.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "c918f7168af2e386cbb4330e4112e57f138c2b24b0ff3b7f365e2d9f1a0fae5f"
+    },
+    {
+      "id": "INTC-USDT-PERP",
+      "name": "Intel",
+      "domain": "intel.com",
+      "kind": "wordmark",
+      "file": "stock-intc.svg",
+      "source": "https://logoapi.sh/ticker/INTC.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "c6df28a829b09a470da4fc824da4bc9d8c07dfb5a7ddc29b6449a85e1b60f1e4"
+    },
+    {
+      "id": "INTU-USDT-PERP",
+      "name": "Intuit",
+      "domain": "intuit.com",
+      "kind": "icon",
+      "file": "stock-intu.svg",
+      "source": "https://logoapi.sh/ticker/INTU.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "e4242f8c761d3da919ab6dfed8853fdfb5d89e4ae502f1b5cdd72364f37f5da4"
+    },
+    {
+      "id": "IVV-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-ivv.svg",
+      "source": "https://logoapi.sh/ticker/IVV.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "4c7fcbc743dc03298a71bd37b3d04b7b5e49da2aeda4a8a56ae515438b1be577"
+    },
+    {
+      "id": "IWM-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-iwm.svg",
+      "source": "https://logoapi.sh/ticker/IWM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "3276f2f82879002d0d449f9fc861643f5993b5f6896a1393803dcc9231ab0dae"
+    },
+    {
+      "id": "JEPQ-USDT-PERP",
+      "name": "JPMorgan Chase",
+      "domain": "jpmorgan.com",
+      "kind": "wordmark",
+      "file": "stock-jepq.svg",
+      "source": "https://logoapi.sh/ticker/JEPQ.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "e3a7bee665854b89eadab2984d52d08951c71db7bc82d6ce1d4645272d5fee4c"
+    },
+    {
+      "id": "JIO-USDT-PERP",
+      "name": "Jio",
+      "domain": null,
+      "file": "stock-jio.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Reliance_Jio_Logo.svg",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "32e8605f5f51f1b218867c5ea0ea89aa1ce88eee8728ffdf254965a0e5576091"
+    },
+    {
+      "id": "JNJ-USDT-PERP",
+      "name": "Johnson & Johnson",
+      "domain": "jnj.com",
+      "kind": "wordmark",
+      "file": "stock-jnj.svg",
+      "source": "https://logoapi.sh/ticker/JNJ.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "b9d6ce5aa23217637da8c0bedbcf33b7efbeeea4c719fdeab406ac026ab0f280"
+    },
+    {
+      "id": "JPM-USDT-PERP",
+      "name": "JPMorgan Chase",
+      "domain": "jpmorgan.com",
+      "kind": "wordmark",
+      "file": "stock-jpm.svg",
+      "source": "https://logoapi.sh/ticker/JPM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "8667a596476ed766420c1fd563d28a21ced26a53c2cc87935ead72c2fd4dcbc5"
+    },
+    {
+      "id": "KIOXIA-USDT-PERP",
+      "name": "Kioxia",
+      "domain": "kioxia.com",
+      "file": "stock-kioxia.png",
+      "source": "https://logoapi.sh/kioxia.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "878a460ebaea2a1fd1f98f88df5c8c7e9ef0208025e4ab8da78aa830e9b01318"
+    },
+    {
+      "id": "KLAC-USDT-PERP",
+      "name": "KLA",
+      "domain": "kla.com",
+      "kind": "wordmark",
+      "file": "stock-klac.svg",
+      "source": "https://logoapi.sh/ticker/KLAC.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "6ae1e0a13c99b0fcf6ec921de60d162c17ee3d0d425936b14c054755ffeb1c59"
+    },
+    {
+      "id": "KO-USDT-PERP",
+      "name": "Coca-Cola",
+      "domain": "coca-cola.com",
+      "kind": "wordmark",
+      "file": "stock-ko.svg",
+      "source": "https://logoapi.sh/ticker/KO.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "86a1cd490ac6471eef215ffd21ae7dc4285fd2b081fc7c4437f587c618d88f4e"
+    },
+    {
+      "id": "KODEX200-USDT-PERP",
+      "name": "Samsung Asset Management KODEX 200",
+      "domain": "www.samsungfund.com",
+      "file": "stock-kodex200.png",
+      "source": "https://www.samsungfund.com/assets/icons/favicon_kodex.png",
+      "identitySource": "https://www.samsungfund.com/etf/main.do",
+      "resolution": "Official company/fund issuer website icon declared in homepage or official root favicon",
+      "sha256": "45adac9bb23bf54cb9c34b54af39e8bf7620276bec1505808bd301e5f19ea615"
+    },
+    {
+      "id": "KORU-USDT-PERP",
+      "name": "Fund KORU",
+      "domain": null,
+      "file": "stock-koru.png",
+      "source": "https://logoapi.sh/ticker/KORU.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "KSTR-USDT-PERP",
+      "name": "Fund KSTR",
+      "domain": null,
+      "file": "stock-kstr.png",
+      "source": "https://logoapi.sh/ticker/KSTR.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "2843fd5cd7df03c71e45479deff2952d28b5dabf3b09b0bf6bad9779304e4a11"
+    },
+    {
+      "id": "KUAISHOU-USDT-PERP",
+      "name": "Kuaishou",
+      "domain": null,
+      "file": "stock-kuaishou.svg",
+      "source": "https://www.kuaishou.com/official/material-lib",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "8cc0ff85e2f05a89c7f0bf4a339a4f235e992e90445940943e45ce512727929f"
+    },
+    {
+      "id": "KWEB-USDT-PERP",
+      "name": "Fund KWEB",
+      "domain": null,
+      "file": "stock-kweb.png",
+      "source": "https://logoapi.sh/ticker/KWEB.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "2843fd5cd7df03c71e45479deff2952d28b5dabf3b09b0bf6bad9779304e4a11"
+    },
+    {
+      "id": "LENOVO-USDT-PERP",
+      "name": "Lenovo",
+      "domain": null,
+      "file": "stock-lenovo.svg",
+      "source": "https://news.lenovo.com/press-kits/",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "0b0f47c3e011ecee28946837104d8f53e82d008641ea92afeab19024bfc8e664"
+    },
+    {
+      "id": "LGELECTRONICS-USDT-PERP",
+      "name": "LG",
+      "domain": null,
+      "file": "stock-lgelectronics.svg",
+      "source": "https://www.lg.com/global/our-brand/brand-expression/elements/logo/index.jsp",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "4090b8fbe71bfa4a0cb67f3542932524ce55b1109861fda6041c6040e2bd190d"
+    },
+    {
+      "id": "LMT-USDT-PERP",
+      "name": "Lockheed Martin",
+      "domain": "lockheedmartin.com",
+      "kind": "wordmark",
+      "file": "stock-lmt.svg",
+      "source": "https://logoapi.sh/ticker/LMT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "06da8ac4951a7f36a7365f31dac25dfee5951e0a406431f478dfacc51bac5ed8"
+    },
+    {
+      "id": "LQD-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-lqd.svg",
+      "source": "https://logoapi.sh/ticker/LQD.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "3319c500c80166a1008476813de44d1db3338652cbcbc8d1965bfc53a885b35e"
+    },
+    {
+      "id": "LRCX-USDT-PERP",
+      "name": "Lam Research",
+      "domain": "lamresearch.com",
+      "kind": "wordmark",
+      "file": "stock-lrcx.svg",
+      "source": "https://logoapi.sh/ticker/LRCX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "39665fdfb17c0bc13911534f234814fb52401fcd43ef1956657e1425b1c29460"
+    },
+    {
+      "id": "LUXSHARE-USDT-PERP",
+      "name": "Luxshare",
+      "domain": "luxshare-ict.com",
+      "file": "stock-luxshare.png",
+      "source": "https://logoapi.sh/luxshare-ict.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "9ad362f7feb0e7f1cc97b865575cdb15ede80da3513d06fcf07ed45b556710d8"
+    },
+    {
+      "id": "MA-USDT-PERP",
+      "name": "Mastercard",
+      "domain": "mastercard.com",
+      "kind": "icon",
+      "file": "stock-ma.svg",
+      "source": "https://logoapi.sh/ticker/MA.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "993db780ff858624cc5168022dd3ce6efe2660640d06fbb8f98669e4a4ce49a0"
+    },
+    {
+      "id": "MCD-USDT-PERP",
+      "name": "McDonald's",
+      "domain": "mcdonalds.com",
+      "kind": "icon",
+      "file": "stock-mcd.svg",
+      "source": "https://logoapi.sh/ticker/MCD.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "849a99b6795aa80a8fc987f1883ad90fd0a0a3559147797a52cc17385b268db8"
+    },
+    {
+      "id": "MCHP-USDT-PERP",
+      "name": "Microchip Technology",
+      "domain": "microchip.com",
+      "kind": "wordmark",
+      "file": "stock-mchp.svg",
+      "source": "https://logoapi.sh/ticker/MCHP.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "530e2294fa0b61f34af3b80aa9ee3d19e3f5c262a110315eaef1667fa3d58fea"
+    },
+    {
+      "id": "MDB-USDT-PERP",
+      "name": "MongoDB",
+      "domain": "mongodb.com",
+      "kind": "icon",
+      "file": "stock-mdb.svg",
+      "source": "https://logoapi.sh/ticker/MDB.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "aa72c72a416550a6340973e91dd6db4318e7232c989ef8fb897458da270e3159"
+    },
+    {
+      "id": "MDT-USDT-PERP",
+      "name": "Medtronic",
+      "domain": "medtronic.com",
+      "kind": "wordmark",
+      "file": "stock-mdt.svg",
+      "source": "https://logoapi.sh/ticker/MDT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "e0b6052a14fca5e258df504a71eb5f340a69fd31aa585d44c96af2693d5809c1"
+    },
+    {
+      "id": "MEITUAN-USDT-PERP",
+      "name": "Meituan",
+      "domain": null,
+      "file": "stock-meituan.svg",
+      "source": "https://www.meituan.com/media",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "71e973a12be93dc2253e963fa21addfd82d846c7d059b06e71617e313f214874"
+    },
+    {
+      "id": "META-USDT-PERP",
+      "name": "Meta",
+      "domain": "meta.com",
+      "kind": "icon",
+      "file": "stock-meta.svg",
+      "source": "https://logoapi.sh/ticker/META.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "928ac4e9efc624a24b11fc6a5d2829fb7df86758efe6f5747bd8a1c10dcbe648"
+    },
+    {
+      "id": "METU-USDT-PERP",
+      "name": "Fund METU",
+      "domain": null,
+      "file": "stock-metu.png",
+      "source": "https://logoapi.sh/ticker/METU.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "MIDEA-USDT-PERP",
+      "name": "Midea",
+      "domain": "midea.com",
+      "file": "stock-midea.png",
+      "source": "https://logoapi.sh/midea.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "1b1c42f8c0fcd9e2b701bc3332c0856a6f6b0cf54c53ca234e12a4344fa9701f"
+    },
+    {
+      "id": "MINIMAX-USDT-PERP",
+      "name": "Company MINIMAX",
+      "domain": "minimax.io",
+      "file": "stock-minimax.svg",
+      "source": "https://logoapi.sh/minimax.io.svg",
+      "resolution": "Verified company domain",
+      "sha256": "1924106f9449773d17a0861704a4fd35bb5d7d66cb0a96ccfe7f58e28182473e"
+    },
+    {
+      "id": "MINIMAXHKD-USDT-PERP",
+      "name": "Company MINIMAXHKD",
+      "domain": "minimax.io",
+      "file": "stock-minimaxhkd.svg",
+      "source": "https://logoapi.sh/minimax.io.svg",
+      "resolution": "Verified company domain",
+      "sha256": "1924106f9449773d17a0861704a4fd35bb5d7d66cb0a96ccfe7f58e28182473e"
+    },
+    {
+      "id": "MONTAGE-USDT-PERP",
+      "name": "Montage Technology",
+      "domain": "montage-tech.com",
+      "file": "stock-montage.png",
+      "source": "https://logoapi.sh/montage-tech.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "7051a6ef07f7189d4b28c4c7138cc076804815ec1980920a96f4a7933614f1eb"
+    },
+    {
+      "id": "MOONSHOT-USDT-PERP",
+      "name": "Company MOONSHOT",
+      "domain": "moonshot.ai",
+      "file": "stock-moonshot.svg",
+      "source": "https://logoapi.sh/moonshot.ai.svg",
+      "resolution": "Verified company domain",
+      "sha256": "f789edd0cb628d1145829eaeeae328bda01126ba5294d8bc7c629516dc0a417f"
+    },
+    {
+      "id": "MOUTAI-USDT-PERP",
+      "name": "Kweichow Moutai",
+      "domain": "www.moutaichina.com",
+      "file": "stock-moutai.ico",
+      "source": "https://www.moutaichina.com/mtjt/imageDir/siteIcon.ico",
+      "identitySource": "https://www.moutaichina.com/",
+      "resolution": "Official company/fund issuer website icon declared in homepage or official root favicon",
+      "sha256": "7d902652f99ecbee9893c81bbbdd0079fd48ecda31d31af352216d7e274c15a1"
+    },
+    {
+      "id": "MRK-USDT-PERP",
+      "name": "Merck",
+      "domain": "merck.com",
+      "kind": "icon",
+      "file": "stock-mrk.svg",
+      "source": "https://logoapi.sh/ticker/MRK.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "30263445f1448194b72a9a6d37aa22e4858d765ee052577aa9826ba7ba0d33d5"
+    },
+    {
+      "id": "MRNA-USDT-PERP",
+      "name": "Moderna",
+      "domain": "moderna.com",
+      "kind": "wordmark",
+      "file": "stock-mrna.svg",
+      "source": "https://logoapi.sh/ticker/MRNA.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "9c46f30ebd7a1958ab9c815f4087afad511ed5ce64f5080e1d2c93d70caac670"
+    },
+    {
+      "id": "MRVL-USDT-PERP",
+      "name": "Marvell",
+      "domain": "marvell.com",
+      "kind": "wordmark",
+      "file": "stock-mrvl.svg",
+      "source": "https://logoapi.sh/ticker/MRVL.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "be7d5cbc4a6466dbf55d874d08de7ab17a4eb7870f8bd0d0b6a54c969ae61b3e"
+    },
+    {
+      "id": "MS-USDT-PERP",
+      "name": "Morgan Stanley",
+      "domain": "ms.com",
+      "kind": "wordmark",
+      "file": "stock-ms.svg",
+      "source": "https://logoapi.sh/ticker/MS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f11e411a268d75acee8216ba9b48234a6e797c25f591fa49b1a729ca589b1a3a"
+    },
+    {
+      "id": "MSFT-USDT-PERP",
+      "name": "Microsoft",
+      "domain": "microsoft.com",
+      "kind": "icon",
+      "file": "stock-msft.svg",
+      "source": "https://logoapi.sh/ticker/MSFT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "fe66881006b2d45a39a1fce2d14dee4f7ab1f1bfe8413079de9df23bf97fc498"
+    },
+    {
+      "id": "MSFU-USDT-PERP",
+      "name": "Fund MSFU",
+      "domain": null,
+      "file": "stock-msfu.png",
+      "source": "https://logoapi.sh/ticker/MSFU.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "MSTR-USDT-PERP",
+      "name": "MicroStrategy",
+      "domain": "microstrategy.com",
+      "kind": "icon",
+      "file": "stock-mstr.svg",
+      "source": "https://logoapi.sh/ticker/MSTR.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "c6f2d1c383b04a98090627de3020f5d6368c437317c2490dd27c7f01f0321fd4"
+    },
+    {
+      "id": "MU-USDT-PERP",
+      "name": "Micron",
+      "domain": "micron.com",
+      "kind": "icon",
+      "file": "stock-mu.svg",
+      "source": "https://logoapi.sh/ticker/MU.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "d2dd152067bb4bdceca56005536e2c212e50d10ca6bfd0971f2d2f8ef2b00965"
+    },
+    {
+      "id": "MUU-USDT-PERP",
+      "name": "Fund MUU",
+      "domain": null,
+      "file": "stock-muu.png",
+      "source": "https://logoapi.sh/ticker/MUU.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "MVLL-USDT-PERP",
+      "name": "Fund MVLL",
+      "domain": null,
+      "file": "stock-mvll.svg",
+      "source": "https://logoapi.sh/ticker/MVLL.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "842b3fd7df98f7888d6be9e861abcb3d5dc35e29ab302c5d6ec8a9f56a8dfec4"
+    },
+    {
+      "id": "MXL-USDT-PERP",
+      "name": "MaxLinear",
+      "domain": "maxlinear.com",
+      "kind": "wordmark",
+      "file": "stock-mxl.svg",
+      "source": "https://logoapi.sh/ticker/MXL.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "fb5ac30be05f13662db4e42ab3501de6315a014d1335142b928acff470d755f7"
+    },
+    {
+      "id": "NANYA-USDT-PERP",
+      "name": "Nanya Technology",
+      "domain": "www.nanya.com",
+      "file": "stock-nanya.ico",
+      "source": "https://www.nanya.com/favicon.ico",
+      "identitySource": "https://www.nanya.com/",
+      "resolution": "Official company/fund issuer website icon declared in homepage or official root favicon",
+      "sha256": "a94f8a8553caea8430dd4ca3cc01d4e318d19828f74cb65453ffb7f5d9e2f44d"
+    },
+    {
+      "id": "NAVER-USDT-PERP",
+      "name": "Naver",
+      "domain": null,
+      "file": "stock-naver.svg",
+      "source": "https://developers.naver.com/docs/login/bi/bi.md",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "4c5fcba5db8301cd6be2b9c4782c9ee1c5f3b1373371c0442df62a427f662c38"
+    },
+    {
+      "id": "NEE-USDT-PERP",
+      "name": "NextEra Energy",
+      "domain": "nexteraenergy.com",
+      "kind": "wordmark",
+      "file": "stock-nee.svg",
+      "source": "https://logoapi.sh/ticker/NEE.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "6ec706594375e40d9c9358c7aac9eaaa21957ccfbc237e83d6f9a790838da2c8"
+    },
+    {
+      "id": "NET-USDT-PERP",
+      "name": "CloudFlare",
+      "domain": "cloudflare.com",
+      "kind": "icon",
+      "file": "stock-net.svg",
+      "source": "https://logoapi.sh/ticker/NET.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "063384dc01957ac7f96e82e2cfbdf50c7e4791bfbf63a43608393550b1741316"
+    },
+    {
+      "id": "NEURALINK-USDT-PERP",
+      "name": "Neuralink",
+      "domain": "neuralink.com",
+      "file": "stock-neuralink.png",
+      "source": "https://logoapi.sh/neuralink.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "5d3eed217242430c05d5f77f9ff85976e2052548f3f911cac7f6b6291de790c1"
+    },
+    {
+      "id": "NFLX-USDT-PERP",
+      "name": "Netflix",
+      "domain": "netflix.com",
+      "kind": "icon",
+      "file": "stock-nflx.svg",
+      "source": "https://logoapi.sh/ticker/NFLX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "df518b967881fc56d660e2b6f10ddc68198e55542d69708042d29981b4f6c11b"
+    },
+    {
+      "id": "NKE-USDT-PERP",
+      "name": "Nike",
+      "domain": "nike.com",
+      "kind": "wordmark",
+      "file": "stock-nke.svg",
+      "source": "https://logoapi.sh/ticker/NKE.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "1c653a7f56407f8ed0bc044a520a44ffb8c44c9a94ed0ca594a9d0880df5cf5d"
+    },
+    {
+      "id": "NOK-USDT-PERP",
+      "name": "Nokia",
+      "domain": "nokia.com",
+      "kind": "icon",
+      "file": "stock-nok.svg",
+      "source": "https://logoapi.sh/ticker/NOK.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "698d263f387f55a2fe05a8d317a5b5fc6790fb29757db76c837b436298dec3e2"
+    },
+    {
+      "id": "NOW-USDT-PERP",
+      "name": "ServiceNow",
+      "domain": "servicenow.com",
+      "kind": "icon",
+      "file": "stock-now.svg",
+      "source": "https://logoapi.sh/ticker/NOW.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "14c2976411a3a7667ffca43914aae8fa4be06370f44521883b52127573c2d227"
+    },
+    {
+      "id": "NU-USDT-PERP",
+      "name": "Nubank",
+      "domain": "nubank.com.br",
+      "kind": "icon",
+      "file": "stock-nu.svg",
+      "source": "https://logoapi.sh/ticker/NU.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "49d0c38504e5bc1bda3f8a407c7129d82e52e491abdf151bd054e46d4701c945"
+    },
+    {
+      "id": "NVDA-USDT-PERP",
+      "name": "NVIDIA",
+      "domain": "nvidia.com",
+      "kind": "icon",
+      "file": "stock-nvda.svg",
+      "source": "https://logoapi.sh/ticker/NVDA.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "1aa7235f41fa6a0e805f05864f88736cf08e5055834aeec3d6b4ab1805dcb804"
+    },
+    {
+      "id": "NVDL-USDT-PERP",
+      "name": "Fund NVDL",
+      "domain": null,
+      "file": "stock-nvdl.svg",
+      "source": "https://logoapi.sh/ticker/NVDL.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "842b3fd7df98f7888d6be9e861abcb3d5dc35e29ab302c5d6ec8a9f56a8dfec4"
+    },
+    {
+      "id": "OKLO-USDT-PERP",
+      "name": "Oklo Inc.",
+      "domain": "oklo.com",
+      "file": "stock-oklo.png",
+      "source": "https://www.oklo.com/icon.png?df5354acdf191daf",
+      "resolution": "Official website icon declared by Oklo homepage",
+      "sha256": "23fbcb67ff979a278921a41c3902612ba9fdb72122e62c986d8e35eec9f7bb5d"
+    },
+    {
+      "id": "OKTA-USDT-PERP",
+      "name": "Okta",
+      "domain": "okta.com",
+      "kind": "icon",
+      "file": "stock-okta.svg",
+      "source": "https://logoapi.sh/ticker/OKTA.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "4e810cda8135b5ce00227371d5c7441388368c32fec0dbbaad7c00ba3eabfe4d"
+    },
+    {
+      "id": "ON-USDT-PERP",
+      "name": "onsemi",
+      "domain": "onsemi.com",
+      "kind": "wordmark",
+      "file": "stock-on.svg",
+      "source": "https://logoapi.sh/ticker/ON.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "83fd48026cd388de49488d269f2e2ec939462b5eadb68b31388b865700181918"
+    },
+    {
+      "id": "OPENAI-USDT-PERP",
+      "name": "Company OPENAI",
+      "domain": "openai.com",
+      "file": "stock-openai.svg",
+      "source": "https://logoapi.sh/openai.com.svg",
+      "resolution": "Verified company domain",
+      "sha256": "f197a36099f23eba155748cb455859d16d58d5e670abf4b7f253ae72bb62d62c"
+    },
+    {
+      "id": "ORCL-USDT-PERP",
+      "name": "Oracle",
+      "domain": "oracle.com",
+      "kind": "wordmark",
+      "file": "stock-orcl.svg",
+      "source": "https://logoapi.sh/ticker/ORCL.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0237b577050e1f291052d6fe37365eb8ac51bee8f035f9a42061d82728ff002c"
+    },
+    {
+      "id": "OURA-USDT-PERP",
+      "name": "Oura",
+      "domain": "ouraring.com",
+      "file": "stock-oura.svg",
+      "source": "https://logoapi.sh/ouraring.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "b512fc5c6272b5f4fc6d780ce750dd2f54bc4c090bd4e66872393e90d1d063e4"
+    },
+    {
+      "id": "PANW-USDT-PERP",
+      "name": "Palo Alto Networks",
+      "domain": "paloaltonetworks.com",
+      "kind": "icon",
+      "file": "stock-panw.svg",
+      "source": "https://logoapi.sh/ticker/PANW.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "7ab97c5d4715e819b4401d0ecedc37687b8f6fa65c22f126bdf1ab93b4ecc2bd"
+    },
+    {
+      "id": "PATH-USDT-PERP",
+      "name": "UiPath",
+      "domain": "uipath.com",
+      "kind": "icon",
+      "file": "stock-path.svg",
+      "source": "https://logoapi.sh/ticker/PATH.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "cc10caa58b053364ca74baf0923d7e55f79d028383e9df1d8643f4a71c46b6e9"
+    },
+    {
+      "id": "PEP-USDT-PERP",
+      "name": "PepsiCo",
+      "domain": "pepsico.com",
+      "kind": "wordmark",
+      "file": "stock-pep.svg",
+      "source": "https://logoapi.sh/ticker/PEP.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "1c28e2828c751cad65f4c97ec05067198a07b8e132761d59237b5dd248d73a81"
+    },
+    {
+      "id": "PFE-USDT-PERP",
+      "name": "Pfizer",
+      "domain": "pfizer.com",
+      "kind": "wordmark",
+      "file": "stock-pfe.svg",
+      "source": "https://logoapi.sh/ticker/PFE.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "ea725a6249c7283039af89d349b8e5b59bc90d8b9b1c1738767f4d9c85afc288"
+    },
+    {
+      "id": "PG-USDT-PERP",
+      "name": "P&G",
+      "domain": "pg.com",
+      "kind": "icon",
+      "file": "stock-pg.svg",
+      "source": "https://logoapi.sh/ticker/PG.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "775cc0323f0629b3cf3c575585ec9ad5c31c28945066a555ca0b8b8dde9ab49c"
+    },
+    {
+      "id": "PLTR-USDT-PERP",
+      "name": "Palantir",
+      "domain": "palantir.com",
+      "kind": "wordmark",
+      "file": "stock-pltr.svg",
+      "source": "https://logoapi.sh/ticker/PLTR.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "6b2960e78ad3e6f3e8e3981cd8adf74f2636f119b3fe239f3cca7eea6675d555"
+    },
+    {
+      "id": "POET-USDT-PERP",
+      "name": "POET Technologies",
+      "domain": "poet-technologies.com",
+      "kind": "wordmark",
+      "file": "stock-poet.svg",
+      "source": "https://logoapi.sh/ticker/POET.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "38d30ee8bed9e161b65004e31e0a511e4ae5b44a231b73978b7107db23742b57"
+    },
+    {
+      "id": "POLYMARKET-USDT-PERP",
+      "name": "Polymarket",
+      "domain": "polymarket.com",
+      "file": "stock-polymarket.png",
+      "source": "https://logoapi.sh/polymarket.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "b51374d55ac2e822d03a5c3e831e8f6537f44aa01e49570a8d60c246aa44445c"
+    },
+    {
+      "id": "POPMART-USDT-PERP",
+      "name": "Pop Mart",
+      "domain": "popmart.com",
+      "file": "stock-popmart.png",
+      "source": "https://logoapi.sh/popmart.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "483bf5b7def986b93c3d646d0dbec1eb552bbe652e31254b9d3a7421dcc71eba"
+    },
+    {
+      "id": "PYPL-USDT-PERP",
+      "name": "PayPal",
+      "domain": "paypal.com",
+      "kind": "icon",
+      "file": "stock-pypl.svg",
+      "source": "https://logoapi.sh/ticker/PYPL.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "954d71cea3b2a2fb2161f972c0387e3bed5e5c61f8aedfe28a13f67fb39fcfe2"
+    },
+    {
+      "id": "QCOM-USDT-PERP",
+      "name": "Qualcomm",
+      "domain": "qualcomm.com",
+      "kind": "wordmark",
+      "file": "stock-qcom.svg",
+      "source": "https://logoapi.sh/ticker/QCOM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "fc6c0af7fb78dc6626907a2517f5b85b86c9abc3ace422ab42bf3db53ad93dd5"
+    },
+    {
+      "id": "QLD-USDT-PERP",
+      "name": "Fund QLD",
+      "domain": null,
+      "file": "stock-qld.png",
+      "source": "https://logoapi.sh/ticker/QLD.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "ecc44758551c0d6d75c8b7f1afab293705a6905d4349c2a45cb7c969f8e8b317"
+    },
+    {
+      "id": "QQQ-USDT-PERP",
+      "name": "Invesco",
+      "domain": "invesco.com",
+      "kind": "wordmark",
+      "file": "stock-qqq.svg",
+      "source": "https://logoapi.sh/ticker/QQQ.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "9171a803e671cf0637522063f824dfe50c6af5b036cc475c5ec972a5bbc242c9"
+    },
+    {
+      "id": "RDDT-USDT-PERP",
+      "name": "Reddit",
+      "domain": "reddit.com",
+      "kind": "icon",
+      "file": "stock-rddt.svg",
+      "source": "https://logoapi.sh/ticker/RDDT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "d9b650e8f0164f41b25f5c07318511bd81434571ceaac54d206406e7c5b0f4dd"
+    },
+    {
+      "id": "REGN-USDT-PERP",
+      "name": "Regeneron",
+      "domain": "regeneron.com",
+      "kind": "wordmark",
+      "file": "stock-regn.svg",
+      "source": "https://logoapi.sh/ticker/REGN.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "8e950f58a9354545274c32dcd66f841352eae853c33410463fa0d8fca0ecc8b3"
+    },
+    {
+      "id": "RIO-USDT-PERP",
+      "name": "Rio Tinto",
+      "domain": "riotinto.com",
+      "kind": "wordmark",
+      "file": "stock-rio.svg",
+      "source": "https://logoapi.sh/ticker/RIO.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "a9a8d8f48ee40426a947e5f7e3837442b3c25d91c0a5b3bd917e544f6100b071"
+    },
+    {
+      "id": "ROK-USDT-PERP",
+      "name": "Rockwell Automation",
+      "domain": "rockwellautomation.com",
+      "kind": "icon",
+      "file": "stock-rok.svg",
+      "source": "https://logoapi.sh/ticker/ROK.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "a30611bd58c4ca5b61b7b46b949462bdbffb3f20c110193822f9edb91c757529"
+    },
+    {
+      "id": "RTX-USDT-PERP",
+      "name": "RTX",
+      "domain": "rtx.com",
+      "kind": "wordmark",
+      "file": "stock-rtx.svg",
+      "source": "https://logoapi.sh/ticker/RTX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "a5ec33f81b3a3edbb499d5798333bce87b5fa11b4a47063f179228d6904cf683"
+    },
+    {
+      "id": "RUM-USDT-PERP",
+      "name": "Rumble",
+      "domain": "rumble.com",
+      "kind": "icon",
+      "file": "stock-rum.svg",
+      "source": "https://logoapi.sh/ticker/RUM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "a9abbc97ee784f261e1ab97b380f020dd171b139194f3a53013594e24d6e5948"
+    },
+    {
+      "id": "SAMSUNG-USDT-PERP",
+      "name": "Samsung",
+      "domain": "samsung.com",
+      "file": "stock-samsung.svg",
+      "source": "https://logoapi.sh/samsung.com.svg",
+      "resolution": "Verified regional company alias; original provider domain",
+      "sha256": "97ebf682526f9a5f91dc2e6fd089c8b2b0c6beec058d72b5f1aa440335bdee70"
+    },
+    {
+      "id": "SBUX-USDT-PERP",
+      "name": "Starbucks",
+      "domain": "starbucks.com",
+      "kind": "icon",
+      "file": "stock-sbux.svg",
+      "source": "https://logoapi.sh/ticker/SBUX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0f409bc41b771d6c186d522b57d0702bb63308bd4370dbf951b0c8806f5551eb"
+    },
+    {
+      "id": "SCHW-USDT-PERP",
+      "name": "Charles Schwab",
+      "domain": "schwab.com",
+      "kind": "icon",
+      "file": "stock-schw.svg",
+      "source": "https://logoapi.sh/ticker/SCHW.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "61cd42d73fd475eca76724d1a2fc7241ba78dff959382e440cdeb18d9c1c539c"
+    },
+    {
+      "id": "SHEIN-USDT-PERP",
+      "name": "SHEIN",
+      "domain": "shein.com",
+      "file": "stock-shein.svg",
+      "source": "https://logoapi.sh/shein.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "f349b7c3287df229d77d3e0e50aaafc2cb19002653cbfc579431fd01a2a881dd"
+    },
+    {
+      "id": "SHLD-USDT-PERP",
+      "name": "Fund SHLD",
+      "domain": null,
+      "file": "stock-shld.png",
+      "source": "https://logoapi.sh/ticker/SHLD.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "63cc0417519f215cc99c46b59c73bfbb28a5bb91f542b78945218a812b22a939"
+    },
+    {
+      "id": "SHOP-USDT-PERP",
+      "name": "Shopify",
+      "domain": "shopify.com",
+      "kind": "icon",
+      "file": "stock-shop.svg",
+      "source": "https://logoapi.sh/ticker/SHOP.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "4df86ff6e1b3c6027149d10f38a70e2f90d1f1b9b1417e2b77db98994dc3be98"
+    },
+    {
+      "id": "SKHY-USDT-PERP",
+      "name": "SK Hynix",
+      "domain": "skhynix.com",
+      "file": "stock-skhy.svg",
+      "source": "https://logoapi.sh/skhynix.com.svg",
+      "resolution": "Verified regional company alias; original provider domain",
+      "sha256": "576981d2ce19627b080371b26d54e2fcfe3df56c6a7e2427b9dc53d2fdab06f0"
+    },
+    {
+      "id": "SKHYNIX-USDT-PERP",
+      "name": "SK Hynix",
+      "domain": "skhynix.com",
+      "file": "stock-skhynix.svg",
+      "source": "https://logoapi.sh/skhynix.com.svg",
+      "resolution": "Verified regional company alias; original provider domain",
+      "sha256": "576981d2ce19627b080371b26d54e2fcfe3df56c6a7e2427b9dc53d2fdab06f0"
+    },
+    {
+      "id": "SMCI-USDT-PERP",
+      "name": "Supermicro",
+      "domain": "supermicro.com",
+      "kind": "icon",
+      "file": "stock-smci.svg",
+      "source": "https://logoapi.sh/ticker/SMCI.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "83a952fa8215c92daa59ddf1ea276b544b6861995784fc499e98df36b784e28b"
+    },
+    {
+      "id": "SMH-USDT-PERP",
+      "name": "VanEck Semiconductor ETF",
+      "domain": "vaneck.com",
+      "file": "stock-vaneck.svg",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/6/64/Vaneck.svg",
+      "identitySource": "https://www.vaneck.com/us/en/etf-mutual-fund-finder/etfs/",
+      "artworkPage": "https://commons.wikimedia.org/wiki/File:Vaneck.svg",
+      "resolution": "Verified VanEck fund issuer mark; Commons source/author VanEck Associates Corp.; PD-textlogo",
+      "sha256": "9ac5e070db081fa7595e69fc2b254e68cf2cbc32fa722d0bc3723d2460a641a1"
+    },
+    {
+      "id": "SMIC-USDT-PERP",
+      "name": "Semiconductor Manufacturing International Corporation",
+      "domain": "www.smics.com",
+      "file": "stock-smic.png",
+      "source": "https://www.smics.com/images/title-logo.png",
+      "identitySource": "https://www.smics.com/en/",
+      "resolution": "Official company/fund issuer website icon declared in homepage or official root favicon",
+      "sha256": "e0f266c795f8ee5d09b38d6bed6cfec8007005837ed44e81ab97972f5ed74d8b"
+    },
+    {
+      "id": "SNDK-USDT-PERP",
+      "name": "Sandisk",
+      "domain": "sandisk.com",
+      "kind": "wordmark",
+      "file": "stock-sndk.svg",
+      "source": "https://logoapi.sh/ticker/SNDK.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "33403e0db6163c400c439ed693abd41a80dac8317dec6d66bb7afca2bc6a55e5"
+    },
+    {
+      "id": "SNOW-USDT-PERP",
+      "name": "snowflake",
+      "domain": "snowflake.com",
+      "kind": "icon",
+      "file": "stock-snow.svg",
+      "source": "https://logoapi.sh/ticker/SNOW.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f237a75b897dd3906c7b65f45e68fd28dbe70dca63b070deb0df2c047f9d8ef3"
+    },
+    {
+      "id": "SNPS-USDT-PERP",
+      "name": "Synopsys",
+      "domain": "synopsys.com",
+      "kind": "wordmark",
+      "file": "stock-snps.svg",
+      "source": "https://logoapi.sh/ticker/SNPS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0c9e828d71ff94f213eb6745d7430414d8e31e42d1174c31a8e9d4e69cc3b249"
+    },
+    {
+      "id": "SO-USDT-PERP",
+      "name": "Southern Company",
+      "domain": "southerncompany.com",
+      "kind": "wordmark",
+      "file": "stock-so.svg",
+      "source": "https://logoapi.sh/ticker/SO.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "2d1f10661f92d54d39e68a422c9f78e7d194076a911d355d7a7b518dffe9d205"
+    },
+    {
+      "id": "SOFI-USDT-PERP",
+      "name": "SoFi",
+      "domain": "sofi.com",
+      "kind": "wordmark",
+      "file": "stock-sofi.svg",
+      "source": "https://logoapi.sh/ticker/SOFI.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "5ba7302077956de1c88d2882ca0adf31c9236e37dd488003efd3ea436b3f4b45"
+    },
+    {
+      "id": "SOFTBANK-USDT-PERP",
+      "name": "SoftBank Group",
+      "domain": "group.softbank",
+      "file": "stock-softbank.ico",
+      "source": "https://group.softbank/themes/custom/sbg/favicon.ico",
+      "identitySource": "https://group.softbank/en",
+      "resolution": "Official company/fund issuer website icon declared in homepage or official root favicon",
+      "sha256": "a4c0a4b9f35aa94f73593e57513d0025243bd13236f74d9c545f7580c066267a"
+    },
+    {
+      "id": "SONY-USDT-PERP",
+      "name": "Sony",
+      "domain": "sony.com",
+      "kind": "icon",
+      "file": "stock-sony.svg",
+      "source": "https://logoapi.sh/ticker/SONY.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "8d0ab127d51a1d280a29d29d123a268b2379b1f6a9f23138155a030096c1872b"
+    },
+    {
+      "id": "SOXL-USDT-PERP",
+      "name": "Fund SOXL",
+      "domain": null,
+      "file": "stock-soxl.png",
+      "source": "https://logoapi.sh/ticker/SOXL.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "SOXS-USDT-PERP",
+      "name": "Fund SOXS",
+      "domain": null,
+      "file": "stock-soxs.png",
+      "source": "https://logoapi.sh/ticker/SOXS.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "SOXX-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-soxx.svg",
+      "source": "https://logoapi.sh/ticker/SOXX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "ea38da225ca40a29134eed4d9874da0942aa84cccf230c1d17b2a51678e83d14"
+    },
+    {
+      "id": "SPCX-USDT-PERP",
+      "name": "SpaceX",
+      "domain": null,
+      "file": "stock-spcx.svg",
+      "source": "https://www.spacex.com",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "c0737dd6a0b82543fdece723e5f778dd07472032edaf307c2201c56e68909aff"
+    },
+    {
+      "id": "SPY-USDT-PERP",
+      "name": "State Street Investment Management (SPDR)",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-spy.svg",
+      "source": "https://logoapi.sh/ticker/SPY.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "be4aaf7131b158e01896993272f95560a60fc8902f312ff7ef57e5425c4091fe"
+    },
+    {
+      "id": "SPYM-USDT-PERP",
+      "name": "State Street Investment Management (SPDR)",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-spym.svg",
+      "source": "https://logoapi.sh/ticker/SPYM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "0e1c711b1d85345e23da3a82dc27d6bfb55d19fa165c6a3da1a0b6d45d9029fd"
+    },
+    {
+      "id": "SQQQ-USDT-PERP",
+      "name": "Fund SQQQ",
+      "domain": null,
+      "file": "stock-sqqq.png",
+      "source": "https://logoapi.sh/ticker/SQQQ.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "ecc44758551c0d6d75c8b7f1afab293705a6905d4349c2a45cb7c969f8e8b317"
+    },
+    {
+      "id": "STX-USDT-PERP",
+      "name": "Seagate",
+      "domain": "seagate.com",
+      "kind": "wordmark",
+      "file": "stock-stx.svg",
+      "source": "https://logoapi.sh/ticker/STX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "e0110a4e401f782e480e09e5698ddecf0d127a321e8f456bf0963762558e57fb"
+    },
+    {
+      "id": "SUNAC-USDT-PERP",
+      "name": "Sunac China",
+      "domain": "sunac.com.cn",
+      "file": "stock-sunac.png",
+      "source": "https://logoapi.sh/sunac.com.cn.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "ee64a1afeb6728cc398e3558a602bb8969774ce73e42b98a88e1d441fa239ae5"
+    },
+    {
+      "id": "SUNGROW-USDT-PERP",
+      "name": "Sungrow",
+      "domain": "sungrowpower.com",
+      "file": "stock-sungrow.png",
+      "source": "https://logoapi.sh/sungrowpower.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "4549f92d6ab083f674e997382d0a4e715d4498ad2c5c7ea34766331501eea69f"
+    },
+    {
+      "id": "SYK-USDT-PERP",
+      "name": "Stryker",
+      "domain": "stryker.com",
+      "kind": "wordmark",
+      "file": "stock-syk.svg",
+      "source": "https://logoapi.sh/ticker/SYK.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f6d2cb6919058bcd006196ce3cbf77ea228be4793f6172edff0df70fff81e437"
+    },
+    {
+      "id": "TBT-USDT-PERP",
+      "name": "Fund TBT",
+      "domain": null,
+      "file": "stock-tbt.png",
+      "source": "https://logoapi.sh/ticker/TBT.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "ecc44758551c0d6d75c8b7f1afab293705a6905d4349c2a45cb7c969f8e8b317"
+    },
+    {
+      "id": "TEAM-USDT-PERP",
+      "name": "Atlassian",
+      "domain": "atlassian.com",
+      "kind": "icon",
+      "file": "stock-team.svg",
+      "source": "https://logoapi.sh/ticker/TEAM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "35308f4f8ce847fedeaae7f920fc740e945bc41216d5baa2408d709ecbdfb08a"
+    },
+    {
+      "id": "TENCENT-USDT-PERP",
+      "name": "Tencent",
+      "domain": "tencent.com",
+      "file": "stock-tencent.png",
+      "source": "https://logoapi.sh/tencent.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "07eac7c5e244ba0816f04fa313a5093931a5b4ae7067635a17e4ec66369ae1b9"
+    },
+    {
+      "id": "TENCENTHKD-USDT-PERP",
+      "name": "Tencent",
+      "domain": "tencent.com",
+      "file": "stock-tencenthkd.png",
+      "source": "https://logoapi.sh/tencent.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "07eac7c5e244ba0816f04fa313a5093931a5b4ae7067635a17e4ec66369ae1b9"
+    },
+    {
+      "id": "TER-USDT-PERP",
+      "name": "Teradyne",
+      "domain": "teradyne.com",
+      "kind": "wordmark",
+      "file": "stock-ter.svg",
+      "source": "https://logoapi.sh/ticker/TER.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "5750131da4d7190e6e55cae86a4be77a0e388811cbc792deb4c74ad3d743c367"
+    },
+    {
+      "id": "TFC-USDT-PERP",
+      "name": "Truist",
+      "domain": "truist.com",
+      "kind": "wordmark",
+      "file": "stock-tfc.svg",
+      "source": "https://logoapi.sh/ticker/TFC.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "a4875ea656e9879a6187dbc551ad9af2166cbff77266d91b4b4c7d2142e6fb43"
+    },
+    {
+      "id": "TJX-USDT-PERP",
+      "name": "tjx.com",
+      "domain": "tjx.com",
+      "kind": "wordmark",
+      "file": "stock-tjx.svg",
+      "source": "https://logoapi.sh/ticker/TJX.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "495e4e88c23047af1f1bd85475f579878962c211b3c47433af9891879f43597d"
+    },
+    {
+      "id": "TLT-USDT-PERP",
+      "name": "iShares",
+      "domain": "ishares.com",
+      "kind": "wordmark",
+      "file": "stock-tlt.svg",
+      "source": "https://logoapi.sh/ticker/TLT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "6a2ab41114562c66a07a692fc89166a3fb45c8e04964d9bb590d5a7e267bf744"
+    },
+    {
+      "id": "TM-USDT-PERP",
+      "name": "Toyota",
+      "domain": "toyota.com",
+      "kind": "icon",
+      "file": "stock-tm.svg",
+      "source": "https://logoapi.sh/ticker/TM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "308a79793b9fec7384dac97bcbb096dc5894727e48276850b20c3d7b6f5c7dc8"
+    },
+    {
+      "id": "TMF-USDT-PERP",
+      "name": "Fund TMF",
+      "domain": null,
+      "file": "stock-tmf.png",
+      "source": "https://logoapi.sh/ticker/TMF.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "TMUS-USDT-PERP",
+      "name": "T-Mobile",
+      "domain": "t-mobile.com",
+      "kind": "icon",
+      "file": "stock-tmus.svg",
+      "source": "https://logoapi.sh/ticker/TMUS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "8cc155aa0f0a1a35dff37802737adcb2e1b8b6b054a4ef5bda171c0891c599f6"
+    },
+    {
+      "id": "TSEM-USDT-PERP",
+      "name": "Tower Semiconductor",
+      "domain": "towersemi.com",
+      "kind": "wordmark",
+      "file": "stock-tsem.svg",
+      "source": "https://logoapi.sh/ticker/TSEM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "4e8f2eef76e5c451b03d640da61883107adfe8c50719b99cd8aeec97b5631a47"
+    },
+    {
+      "id": "TSLA-USDT-PERP",
+      "name": "Tesla",
+      "domain": "tesla.com",
+      "kind": "icon",
+      "file": "stock-tsla.svg",
+      "source": "https://logoapi.sh/ticker/TSLA.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "eb61b1e62225b868d8a5578888a20f18d36fcabda2e167ae6258174c950a6234"
+    },
+    {
+      "id": "TSLL-USDT-PERP",
+      "name": "Fund TSLL",
+      "domain": null,
+      "file": "stock-tsll.png",
+      "source": "https://logoapi.sh/ticker/TSLL.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "TSM-USDT-PERP",
+      "name": "TSMC",
+      "domain": "tsmc.com",
+      "kind": "icon",
+      "file": "stock-tsm.svg",
+      "source": "https://logoapi.sh/ticker/TSM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "3844ac8cf1e0e0074ee38a7acb57984895a67e419555d2db9b0866958463bcb7"
+    },
+    {
+      "id": "TTWO-USDT-PERP",
+      "name": "Take-Two Interactive Software",
+      "domain": "take2games.com",
+      "kind": "icon",
+      "file": "stock-ttwo.svg",
+      "source": "https://logoapi.sh/ticker/TTWO.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "27bed9246696c6f5849fb7508c5060c180b41b8e413557f17e7382c3be5252a0"
+    },
+    {
+      "id": "TWASX-USDT-PERP",
+      "name": "ASX 路 Gate USDT姘哥画",
+      "source": "https://financialmodelingprep.com/image-stock/ASX.png",
+      "file": "us-stock-asx.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "bf79009e38cba39e92962f1f351d5cd4f40742a376bfdc035857999d47368a18",
+      "bytes": 20775,
+      "resolution": "Explicit regional/company alias of ASX; reuse the same underlying company artwork"
+    },
+    {
+      "id": "TWLO-USDT-PERP",
+      "name": "Twilio",
+      "domain": "twilio.com",
+      "kind": "icon",
+      "file": "stock-twlo.svg",
+      "source": "https://logoapi.sh/ticker/TWLO.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "8b7199de4990e2097da772ae57740a98c8c376af0f56611be47faf827d0f0bd4"
+    },
+    {
+      "id": "TWUMC-USDT-PERP",
+      "name": "United Microelectronics Corporation 路 USDT姘哥画",
+      "source": "https://financialmodelingprep.com/image-stock/UMC.png",
+      "file": "us-stock-umc.png",
+      "identity": "Explicit US-listed company/ADR ticker; Berkshire Class B exchange spelling BRK-B for BRKB/BRK.B",
+      "sha256": "991cfdccdfd50250a6aed5e10a5e285cb6a6869697c9e5ee3acbf1fbac17b7e9",
+      "bytes": 5096,
+      "resolution": "Explicit regional/company alias of UMC; reuse the same underlying company artwork"
+    },
+    {
+      "id": "TXN-USDT-PERP",
+      "name": "Texas Instruments",
+      "domain": "ti.com",
+      "kind": "wordmark",
+      "file": "stock-txn.svg",
+      "source": "https://logoapi.sh/ticker/TXN.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f0a6e416ce11d817c74a87d355d8c385953a5a78fad8ab5d97acd6e35ec55267"
+    },
+    {
+      "id": "TZA-USDT-PERP",
+      "name": "Fund TZA",
+      "domain": null,
+      "file": "stock-tza.png",
+      "source": "https://logoapi.sh/ticker/TZA.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "56d36a437367d7baa9bd5f5f150d8d82ef80a197661c46ae63464dff3a39a19a"
+    },
+    {
+      "id": "UBER-USDT-PERP",
+      "name": "Uber",
+      "domain": "uber.com",
+      "kind": "wordmark",
+      "file": "stock-uber.svg",
+      "source": "https://logoapi.sh/ticker/UBER.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f73297bdb7e45c873e47ef4263e4d6c9a3e4112ef01801610f27af882be0bb98"
+    },
+    {
+      "id": "UNH-USDT-PERP",
+      "name": "UnitedHealth Group",
+      "domain": "unitedhealthgroup.com",
+      "kind": "wordmark",
+      "file": "stock-unh.svg",
+      "source": "https://logoapi.sh/ticker/UNH.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "66d491b7c1f1926b59fec97c963d0b2b499b221347c5b76441e8c5e0bf7f082d"
+    },
+    {
+      "id": "UNITREE-USDT-PERP",
+      "name": "Unitree",
+      "domain": "www.unitree.com",
+      "file": "stock-unitree.svg",
+      "source": "https://www.unitree.com/unitree-favicon.svg",
+      "identitySource": "https://www.unitree.com/",
+      "resolution": "Official company/fund issuer website icon declared in homepage or official root favicon",
+      "sha256": "a079a5195c47565123da262e39b2415f41ce3f92442598b481ffaf10e8643de7"
+    },
+    {
+      "id": "URNM-USDT-PERP",
+      "name": "Fund URNM",
+      "domain": null,
+      "file": "stock-urnm.png",
+      "source": "https://logoapi.sh/ticker/URNM.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "dcb8ab1f605c28f1750082b4ab2d30adbd8c970da5fe2dc5f3f5f9a1232db4f5"
+    },
+    {
+      "id": "UVXY-USDT-PERP",
+      "name": "Fund UVXY",
+      "domain": null,
+      "file": "stock-uvxy.png",
+      "source": "https://logoapi.sh/ticker/UVXY.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "ecc44758551c0d6d75c8b7f1afab293705a6905d4349c2a45cb7c969f8e8b317"
+    },
+    {
+      "id": "V-USDT-PERP",
+      "name": "Visa",
+      "domain": "visa.com",
+      "kind": "wordmark",
+      "file": "stock-v.svg",
+      "source": "https://logoapi.sh/ticker/V.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f950035754f58e7330e3e640f3790b0242b6e17aff72c4653fcb533ed5e52de0"
+    },
+    {
+      "id": "VOO-USDT-PERP",
+      "name": "Fund VOO",
+      "domain": null,
+      "file": "stock-voo.png",
+      "source": "https://logoapi.sh/ticker/VOO.svg",
+      "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
+      "sha256": "22948cfccd0a7fc1af487605e9662636916856de557a52d1fe86637142b1c25c"
+    },
+    {
+      "id": "VRT-USDT-PERP",
+      "name": "Vertiv",
+      "domain": "vertiv.com",
+      "kind": "wordmark",
+      "file": "stock-vrt.svg",
+      "source": "https://logoapi.sh/ticker/VRT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "ce2e9781f3a74fc3749db46ef6d06d1ad6460edb2540773104173ce18c014a19"
+    },
+    {
+      "id": "VZ-USDT-PERP",
+      "name": "Verizon",
+      "domain": "verizon.com",
+      "kind": "wordmark",
+      "file": "stock-vz.svg",
+      "source": "https://logoapi.sh/ticker/VZ.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "b24330a88342cb6a014c75d2303c074456a82772b11537d16c495cd337e09452"
+    },
+    {
+      "id": "WDC-USDT-PERP",
+      "name": "Western Digital",
+      "domain": "westerndigital.com",
+      "kind": "wordmark",
+      "file": "stock-wdc.svg",
+      "source": "https://logoapi.sh/ticker/WDC.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "1ae062dbee2117de4a5d7c0c1cf71e303fb687988b11f0f90070a746ea27c500"
+    },
+    {
+      "id": "WFC-USDT-PERP",
+      "name": "Wells Fargo",
+      "domain": "wellsfargo.com",
+      "kind": "icon",
+      "file": "stock-wfc.svg",
+      "source": "https://logoapi.sh/ticker/WFC.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "19b418eedfdabfd28c31046e6fa104fa9693b4093bb3817d96a074b7fadadc63"
+    },
+    {
+      "id": "WINBOND-USDT-PERP",
+      "name": "Winbond",
+      "domain": "winbond.com",
+      "file": "stock-winbond.png",
+      "source": "https://logoapi.sh/winbond.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "f21c7dc29122c2d24671cbef519926806f6658301f51b2417e7dcc344284b9c6"
+    },
+    {
+      "id": "WMT-USDT-PERP",
+      "name": "Walmart",
+      "domain": "walmart.com",
+      "kind": "icon",
+      "file": "stock-wmt.svg",
+      "source": "https://logoapi.sh/ticker/WMT.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "f47a1121004116211a9bdef19ffac38e3c2874d41011dc66cd3784cb402ad191"
+    },
+    {
+      "id": "WUXIAPPTEC-USDT-PERP",
+      "name": "WuXi AppTec",
+      "domain": "wuxiapptec.com",
+      "file": "stock-wuxiapptec.png",
+      "source": "https://logoapi.sh/wuxiapptec.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "71e9f9431fd7500113e85ae7f2e642f2d150440195d3e56a4d829082557df8de"
+    },
+    {
+      "id": "XBI-USDT-PERP",
+      "name": "State Street Investment Management (SPDR)",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-xbi.svg",
+      "source": "https://logoapi.sh/ticker/XBI.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "7a3fe328fa94f35c91aea203b6ac451a75635daee261ac2beb39f1eac94775ca"
+    },
+    {
+      "id": "XIAOMI-USDT-PERP",
+      "name": "Xiaomi",
+      "domain": null,
+      "file": "stock-xiaomi.svg",
+      "source": "https://www.mi.com/global",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "33952244e617a4759c3b708b3255305282e4061a909945a9c866d81e37fd664f"
+    },
+    {
+      "id": "XIAOMIHKD-USDT-PERP",
+      "name": "Xiaomi",
+      "domain": null,
+      "file": "stock-xiaomihkd.svg",
+      "source": "https://www.mi.com/global",
+      "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
+      "sha256": "33952244e617a4759c3b708b3255305282e4061a909945a9c866d81e37fd664f"
+    },
+    {
+      "id": "XLE-USDT-PERP",
+      "name": "State Street Investment Management (SPDR)",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-xle.svg",
+      "source": "https://logoapi.sh/ticker/XLE.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "06623aaff3910154957a75258c1acac649bc361b77b001a4ba15a187c160fb1e"
+    },
+    {
+      "id": "XLF-USDT-PERP",
+      "name": "State Street Investment Management (SPDR)",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-xlf.svg",
+      "source": "https://logoapi.sh/ticker/XLF.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "c5253f3dce41f38b8a5f985b7d014a2384927b2df19009b9694aff97f0426651"
+    },
+    {
+      "id": "XLK-USDT-PERP",
+      "name": "State Street Investment Management (SPDR)",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-xlk.svg",
+      "source": "https://logoapi.sh/ticker/XLK.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "98520e03c254b07405bb773e15564ef7e111f5e6de8d9015e8900cef8fa073ed"
+    },
+    {
+      "id": "XLU-USDT-PERP",
+      "name": "State Street Investment Management (SPDR)",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-xlu.svg",
+      "source": "https://logoapi.sh/ticker/XLU.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "5df7402c674cf130f4b867ee4b410c52fde0f17c048dc73377ce0789638d7fa2"
+    },
+    {
+      "id": "XLV-USDT-PERP",
+      "name": "State Street Investment Management (SPDR)",
+      "domain": "ssga.com",
+      "kind": "wordmark",
+      "file": "stock-xlv.svg",
+      "source": "https://logoapi.sh/ticker/XLV.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "dbb6714eb373eaefe5317fc68da90d459c595ce679f9fdc1dbc5ee5d52f4817f"
+    },
+    {
+      "id": "XOM-USDT-PERP",
+      "name": "ExxonMobil",
+      "domain": "exxonmobil.com",
+      "kind": "wordmark",
+      "file": "stock-xom.svg",
+      "source": "https://logoapi.sh/ticker/XOM.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "fe0c2428e15562550e4472d453c3eaf03f5747dd7bb6b4f18471690e1b5fd949"
+    },
+    {
+      "id": "YAGEO-USDT-PERP",
+      "name": "Yageo",
+      "domain": "yageo.com",
+      "file": "stock-yageo.png",
+      "source": "https://logoapi.sh/yageo.com.svg",
+      "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
+      "sha256": "932d1a8daf6411f273937f9172a2c44aaedd3eb99b661a8211497db70021fbb5"
+    },
+    {
+      "id": "ZS-USDT-PERP",
+      "name": "Zscaler",
+      "domain": "zscaler.com",
+      "kind": "icon",
+      "file": "stock-zs.svg",
+      "source": "https://logoapi.sh/ticker/ZS.svg",
+      "resolution": "Exact ticker in source provider index",
+      "sha256": "430271858dda5d947fa34ae7dbab9265af4d3c5e4dcc3948a04c427c9d2e8130"
+    }
+  ],
+  "unresolved": [
+    "AAL",
+    "AAOI",
+    "AEHR",
+    "AGPU",
+    "AKESO",
+    "AMC",
+    "AMEC",
+    "ANET",
+    "ANTA",
+    "APD",
+    "APH",
+    "APLD",
+    "ASTS",
+    "ASX",
+    "AXTI",
+    "BA",
+    "BEIGENE",
+    "BIWIN",
+    "BLSH",
+    "BLUEFOCUS",
+    "BMNR",
+    "BNC",
+    "BOE",
+    "BOT",
+    "BRK.B",
+    "BRKB",
+    "BSP",
+    "BTDR",
+    "BTGO",
+    "BUD",
+    "BWET",
+    "BWXT",
+    "BX",
+    "C",
+    "CARR",
+    "CAT",
+    "CCJ",
+    "CCL",
+    "CCTC",
+    "CEG",
+    "CGNX",
+    "CIFR",
+    "CIG",
+    "CITIC",
+    "CJS",
+    "CLSK",
+    "CMCSA",
+    "CMOC",
+    "CONL",
+    "CORZ",
+    "CPNG",
+    "CRCL",
+    "CRDO",
+    "CRML",
+    "CSOPSAMSUNG2L",
+    "CSOPSKHYNIX2L",
+    "CSX",
+    "CVNA",
+    "CXMT",
+    "CYPH",
+    "DANGOTE",
+    "DEEPTECH",
+    "DEMINGLI",
+    "DFDVX",
+    "DHR",
+    "DJT",
+    "DKNG",
+    "DRAM",
+    "DSBJ",
+    "DUOL",
+    "EOPTOLINK",
+    "EQT",
+    "FCX",
+    "FENGHUA",
+    "FII",
+    "FIX",
+    "FLNC",
+    "FLY",
+    "FN",
+    "FORM",
+    "FOXA",
+    "FRHC",
+    "FUTU",
+    "FWDI",
+    "GD",
+    "GFS",
+    "GIGADEV",
+    "GILD",
+    "GME",
+    "GNRC",
+    "GPRO",
+    "GRAL",
+    "GTLB",
+    "HANMI",
+    "HENGRUI",
+    "HHGRACE",
+    "HIMS",
+    "HLT",
+    "HPSP",
+    "HTGD",
+    "HUAGONGTECH",
+    "HUT",
+    "HYGON",
+    "IBKR",
+    "IEIT",
+    "INFQ",
+    "INTW",
+    "IONQ",
+    "IREN",
+    "ISRG",
+    "ITUB",
+    "JCI",
+    "JD",
+    "JMKE",
+    "JUNZHENG",
+    "JUSUNG",
+    "KALSHI",
+    "KBHLD",
+    "KBLAM",
+    "KMB",
+    "LAOPU",
+    "LEN",
+    "LETTALL",
+    "LIN",
+    "LITE",
+    "LLY",
+    "LNG",
+    "LONGSYS",
+    "LULU",
+    "LUNR",
+    "MAR",
+    "MARA",
+    "MELI",
+    "MNST",
+    "MO",
+    "MP",
+    "MPWR",
+    "MSCI",
+    "MSTU",
+    "MUFG",
+    "NAURA",
+    "NBIS",
+    "NOC",
+    "NVO",
+    "NXT",
+    "ONDS",
+    "OUST",
+    "OXY",
+    "PAYP",
+    "PBR",
+    "PDD",
+    "PENG",
+    "PERIC",
+    "PURR",
+    "PUYA",
+    "QNT",
+    "QNTX",
+    "RAM",
+    "RDW",
+    "RIOT",
+    "RIVN",
+    "RKLB",
+    "SAMSUNGEM",
+    "SBP",
+    "SDGR",
+    "SECZ",
+    "SHAZ",
+    "SHENHUA",
+    "SHTECH",
+    "SINOCERA",
+    "SKDD",
+    "SKSQUARE",
+    "SKUU",
+    "SMR",
+    "SNXX",
+    "SPCH",
+    "SPOT",
+    "SSPC",
+    "STM",
+    "STRC",
+    "SYTECH",
+    "TAIJI",
+    "TAIYOYUDEN",
+    "TEM",
+    "TFME",
+    "TMO",
+    "TONGGUAN",
+    "TQQQX",
+    "TRAHK",
+    "TTMI",
+    "TUNGSTEN",
+    "TWDELTA",
+    "TWST",
+    "UMC",
+    "UNIS",
+    "USAR",
+    "USDE",
+    "USDEX",
+    "VALE",
+    "VCX",
+    "VICR",
+    "VIST",
+    "VKTX",
+    "VLO",
+    "VRTX",
+    "VST",
+    "WANGSU",
+    "WEN",
+    "WUXIBIO",
+    "XIECHUANG",
+    "XP",
+    "XUNCE",
+    "YANGTZE",
+    "YJTECH",
+    "YOFC",
+    "YONGDING",
+    "YPF",
+    "ZCSH",
+    "ZHIPU",
+    "ZHIPUHKD",
+    "ZHONGJI",
+    "ZIJINMINING",
+    "ZM",
+    "ZTT"
+  ],
+  "rejected": [],
+  "additionalFailures": [
+    [
+      "BWET",
+      "HTTP Error 404: Not Found"
+    ],
+    [
+      "GDX",
+      "Provider has only a generated name tile"
+    ],
+    [
+      "MSTU",
+      "HTTP Error 404: Not Found"
+    ],
+    [
+      "SMH",
+      "Provider has only a generated name tile"
+    ]
+  ],
+  "sha256Definition": "SHA-256 of exact local file bytes",
+  "finalPassFailures": [
+    {
+      "ticker": "ANDURIL",
+      "reason": ""
+    },
+    {
+      "ticker": "SOFTBANK",
+      "reason": "Generated name tile"
+    },
+    {
+      "ticker": "KALSHI",
+      "reason": "Generated name tile"
+    },
+    {
+      "ticker": "SMH",
+      "reason": "Generated name tile"
+    },
+    {
+      "ticker": "GDX",
+      "reason": "Generated name tile"
+    },
+    {
+      "ticker": "NANYA",
+      "reason": "Generated name tile"
+    },
+    {
+      "ticker": "WUXIBIO",
+      "reason": "Generated name tile"
+    },
+    {
+      "ticker": "SMIC",
+      "reason": "Generated name tile"
+    }
+  ],
+  "officialSiteFailures": [
+    {
+      "ticker": "CSOPSAMSUNG2L",
+      "reason": "No passive official-site icon retrieved"
+    },
+    {
+      "ticker": "BTDR",
+      "reason": "No passive official-site icon retrieved"
+    },
+    {
+      "ticker": "CSOPSKHYNIX2L",
+      "reason": "No passive official-site icon retrieved"
+    },
+    {
+      "ticker": "BLSH",
+      "reason": "No passive official-site icon retrieved"
+    },
+    {
+      "ticker": "WUXIBIO",
+      "reason": "No passive official-site icon retrieved"
+    },
+    {
+      "ticker": "KALSHI",
+      "reason": "No passive official-site icon retrieved"
+    }
+  ]
+}

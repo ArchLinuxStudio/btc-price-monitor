@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { watch } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, resolve } from "node:path";
@@ -12,6 +12,7 @@ const outputDirectory = resolve(repositoryDirectory, "dist");
 const appVersionToken = "{{APP_VERSION}}";
 const licensePath = resolve(repositoryDirectory, "LICENSE");
 const tauriConfigPath = resolve(repositoryDirectory, "src-tauri", "tauri.conf.json");
+const productIconDirectory = resolve(repositoryDirectory, "assets", "product-icons");
 const staticFiles = new Map<string, string>([
   ["index.html", resolve(sourceDirectory, "index.html")],
   ["styles.css", resolve(sourceDirectory, "styles.css")],
@@ -24,6 +25,11 @@ const staticFiles = new Map<string, string>([
   ["app-icon.svg", resolve(repositoryDirectory, "assets", "app-icon.svg")],
   ["LICENSE.txt", licensePath],
 ]);
+for (const file of await readdir(productIconDirectory, { withFileTypes: true })) {
+  if (file.isFile() && /\.(svg|png|webp|jpg|ico|txt|md)$/.test(file.name)) {
+    staticFiles.set(`product-icons/${file.name}`, resolve(productIconDirectory, file.name));
+  }
+}
 const watchMode = process.argv.includes("--watch");
 
 if (dirname(outputDirectory) !== repositoryDirectory || basename(outputDirectory) !== "dist") {
@@ -36,8 +42,8 @@ async function copyStaticFile(fileName: string): Promise<void> {
     return;
   }
 
-  await mkdir(outputDirectory, { recursive: true });
   const outputPath = resolve(outputDirectory, fileName);
+  await mkdir(dirname(outputPath), { recursive: true });
 
   if (fileName === "about.html") {
     const [tauriConfigSource, template] = await Promise.all([

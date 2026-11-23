@@ -1,5 +1,5 @@
 import type { MarketSource } from "./price-feed.js";
-import type { Product } from "./watchlist.js";
+import { inferProduct, getOkxSymbol, type Product } from "./watchlist.js";
 
 const SPOT_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9._-]{0,63})-USD$/;
 const PERPETUAL_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-PERP$/;
@@ -10,6 +10,7 @@ const MARKET_SOURCES = new Set<MarketSource>([
   "bitfinex",
   "bybit",
   "gate",
+  "okx",
 ]);
 const PRODUCT_KEYS = new Set([
   "id",
@@ -20,6 +21,7 @@ const PRODUCT_KEYS = new Set([
   "bitfinexSymbol",
   "bybitSymbol",
   "gateSymbol",
+  "okxSymbol",
   "quoteCurrency",
   "marketType",
   "assetClass",
@@ -89,6 +91,7 @@ function normalizeSpotProduct(value: UnknownRecord, id: string, ticker: string):
     || bitfinexSymbol === undefined
   ) return null;
   if (value.bybitSymbol !== undefined || value.gateSymbol !== undefined) return null;
+  if (value.okxSymbol !== undefined) return null;
   if (value.quoteCurrency !== undefined && value.quoteCurrency !== "USD") return null;
   if (value.marketType !== undefined && value.marketType !== "spot") return null;
   if (value.assetClass !== undefined && value.assetClass !== "crypto") return null;
@@ -120,12 +123,13 @@ function normalizePerpetualProduct(value: UnknownRecord, id: string, ticker: str
     || value.assetClass !== "equity"
   ) return null;
 
-  const bybitSymbol = exactNullableString(value.bybitSymbol, `${ticker}USDT`);
+  const bybitSymbol = value.bybitSymbol === null ? null
+    : typeof value.bybitSymbol === "string" && /^[A-Z0-9]{2,80}USDT$/.test(value.bybitSymbol) ? value.bybitSymbol : undefined;
   const gateSymbol = exactNullableString(value.gateSymbol, `${ticker}_USDT`);
   if (
     bybitSymbol === undefined
     || gateSymbol === undefined
-    || (bybitSymbol === null && gateSymbol === null)
+    || (bybitSymbol === null && gateSymbol === null && !value.okxSymbol)
   ) return null;
 
   return {
@@ -137,6 +141,7 @@ function normalizePerpetualProduct(value: UnknownRecord, id: string, ticker: str
     bitfinexSymbol: null,
     bybitSymbol,
     gateSymbol,
+    ...(value.okxSymbol === undefined ? {} : { okxSymbol: value.okxSymbol as string | null }),
     quoteCurrency: "USDT",
     marketType: "perpetual",
     assetClass: "equity",
@@ -151,6 +156,22 @@ function normalizeProduct(value: unknown): Product | null {
 
   const spotMatch = SPOT_PRODUCT_ID_PATTERN.exec(value.id);
   if (spotMatch) return normalizeSpotProduct(value, value.id, spotMatch[1]);
+
+  const inferred = inferProduct(value.id);
+  if (inferred?.quoteCurrency === "USDT" && value.okxSymbol !== undefined) {
+    if (typeof value.name !== "string" || value.fixed !== false
+      || value.symbol !== inferred.symbol || value.quoteCurrency !== inferred.quoteCurrency
+      || value.marketType !== inferred.marketType || value.assetClass !== inferred.assetClass
+      || value.krakenSymbol !== null || value.bitstampSymbol !== null || value.bitfinexSymbol !== null) return null;
+    const product = { ...inferred, name: cleanRemoteText(value.name, inferred.symbol), okxSymbol: value.okxSymbol } as Product;
+    if (value.okxSymbol !== null && !getOkxSymbol(product)) return null;
+    if (inferred.assetClass === "equity") {
+      if (value.okxSymbol === null && value.bybitSymbol === null && value.gateSymbol === null) return product;
+      return normalizePerpetualProduct(value, value.id, inferred.symbol.slice(0, -2));
+    }
+    if (value.bybitSymbol != null || value.gateSymbol != null) return null;
+    return product;
+  }
 
   const perpetualMatch = PERPETUAL_PRODUCT_ID_PATTERN.exec(value.id);
   if (perpetualMatch) return normalizePerpetualProduct(value, value.id, perpetualMatch[1]);

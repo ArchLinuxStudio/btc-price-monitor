@@ -8,15 +8,19 @@ import {
   fetchBackupSourceMappings,
   fetchProductCatalog,
   fetchProductCatalogSnapshot,
+  getOkxSymbol,
   inferProduct,
   loadWatchlist,
   mergeStockCatalogs,
+  mergeOkxCatalog,
   parseBitfinexPairs,
   parseBitstampMarkets,
   parseBybitStockCatalog,
   parseGateStockCatalog,
   parseGateStockMappings,
   parseProductCatalog,
+  parseOkxSpotCatalog,
+  parseOkxSwapCatalog,
   refreshProductsFromCatalog,
   reorderWatchlist,
   saveWatchlist,
@@ -94,7 +98,7 @@ test("defines immutable BTC and ETH defaults", () => {
   assert.equal(Object.isFrozen(DEFAULT_PRODUCTS[0]), true);
 });
 
-test("infers normalized USD product models without accepting another quote currency", () => {
+test("infers distinct USD and approved USDT identities without a guessed provider mapping", () => {
   assert.deepEqual(inferProduct(" sol-usd "), {
     id: "SOL-USD",
     symbol: "SOL",
@@ -105,7 +109,9 @@ test("infers normalized USD product models without accepting another quote curre
     fixed: false,
   });
   assert.deepEqual(inferProduct("btc-usd"), DEFAULT_PRODUCTS[0]);
-  assert.equal(inferProduct("SOL-USDT"), null);
+  assert.equal(inferProduct("SOL-USDT")?.symbol, "SOL/USDT");
+  assert.equal(inferProduct("SOL-USDT")?.okxSymbol, null);
+  assert.equal(inferProduct("SOL-USDC"), null);
   assert.equal(inferProduct("SOL/USD"), null);
   assert.equal(inferProduct("-USD"), null);
   assert.equal(inferProduct(null), null);
@@ -540,6 +546,8 @@ test("fetchProductCatalog merges keyless Coinbase and US-stock perpetual directo
     "https://api.exchange.coinbase.com/currencies",
     "https://api.bybit.com/v5/market/instruments-info?category=linear&symbolType=stock&status=Trading&limit=1000",
     "https://api.gateio.ws/api/v4/futures/usdt/contracts",
+    "https://www.okx.com/api/v5/public/instruments?instType=SPOT",
+    "https://www.okx.com/api/v5/public/instruments?instType=SWAP",
   ]);
   for (const call of calls) {
     assert.deepEqual(call.options, { cache: "no-store", headers: { Accept: "application/json" } });
@@ -565,7 +573,7 @@ test("product catalogs fail independently and only reject when every directory i
       in_delisting: false,
     }] : [],
   }));
-  assert.deepEqual(snapshot.availability, { coinbase: false, bybit: false, gate: true });
+  assert.deepEqual(snapshot.availability, { coinbase: false, bybit: false, gate: true, okxSpot: false, okxSwap: false });
   assert.deepEqual(snapshot.products.map((entry) => entry.id), ["BA-USDT-PERP"]);
 });
 

@@ -1,6 +1,8 @@
 import { PriceFeed } from "./price-feed.js";
 import type { DisplayQuote, FeedStatus, MarketSource, PriceFeedState } from "./price-feed.js";
 import { formatUsdPrice } from "./price-format.js";
+import { createProductIcon } from "./product-icons.js";
+import { productQuoteCurrency, productMarketDescription, productManagerDescription } from "./product-labels.js";
 import {
   formatNetworkRate,
   formatTemperature,
@@ -117,7 +119,7 @@ function renderSystemMetrics(metrics: SystemMetrics | null): void {
   ] as const;
   for (const [name, group, rateElement, rate] of network) {
     const formatted = formatNetworkRate(rate ?? null);
-    rateElement.textContent = formatted;
+    rateElement.textContent = formatted.replace(" ", "");
     group.setAttribute("aria-label", `本机${name}速率 ${formatted === "—" ? "不可用" : formatted}`);
   }
   const hardware = [
@@ -152,6 +154,8 @@ const sourceLabels: Record<string, string> = {
   "Coinbase REST": "REST",
   "Bybit REST": "BY-REST",
   "Gate REST": "GT-REST",
+  OKX: "OKX",
+  "OKX REST": "OK-REST",
 };
 
 const sourceAbbreviations: Record<string, string> = {
@@ -164,9 +168,10 @@ const sourceAbbreviations: Record<string, string> = {
   "Coinbase REST": "REST",
   "Bybit REST": "BY-R",
   "Gate REST": "GT-R",
+  OKX: "OKX",
+  "OKX REST": "OK-R",
 };
 
-const markerColorCount = 8;
 const nativeManagementItemLimit = 4;
 
 let selectedProducts: Product[] = loadWatchlist();
@@ -366,31 +371,13 @@ function openProductChart(productId: string): void {
   void tauriInvoke("show_chart_window", { selectionJson });
 }
 
-function productColorIndex(product: Product): number {
-  if (product.id === "BTC-USD") return 0;
-  if (product.id === "ETH-USD") return 1;
-  let hash = 0;
-  for (let offset = 0; offset < product.id.length; offset += 1) {
-    hash = ((hash * 31) + product.id.charCodeAt(offset)) >>> 0;
-  }
-  return 2 + (hash % (markerColorCount - 2));
-}
-
-function productQuoteCurrency(product: Product): "USD" | "USDT" {
-  return product.quoteCurrency === "USDT" ? "USDT" : "USD";
-}
-
-function productMarketDescription(product: Product): string {
-  return product.marketType === "perpetual" ? "股票类永续合约" : "现货";
-}
-
 function updateMarketLabel(): void {
   const currencies = new Set(selectedProducts.map(productQuoteCurrency));
   const mixed = currencies.size > 1;
   elements.marketLabel.textContent = mixed ? "USD/USDT" : currencies.has("USDT") ? "USDT" : "USD";
   elements.marketLabel.setAttribute(
     "aria-label",
-    mixed ? "包含 USD 现货与 USDT 永续合约" : currencies.has("USDT") ? "USDT 计价" : "美元计价",
+    mixed ? "包含 USD 与 USDT 计价的独立现货或永续合约" : currencies.has("USDT") ? "USDT 计价" : "美元计价",
   );
 }
 
@@ -413,7 +400,7 @@ function rebuildQuoteRows(): void {
 
   selectedProducts.forEach((product, index) => {
     const row = elements.quoteTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
-    const marker = row.querySelector<HTMLSpanElement>(".asset-marker")!;
+    const asset = row.querySelector<HTMLElement>(".asset")!;
     const symbol = row.querySelector<HTMLElement>(".asset strong")!;
     const price = row.querySelector<HTMLSpanElement>(".price")!;
     const change = row.querySelector<HTMLSpanElement>(".change")!;
@@ -427,10 +414,8 @@ function rebuildQuoteRows(): void {
       `${product.name}，${product.symbol}，${productQuoteCurrency(product)} 计价`
         + `${productMarketDescription(product)}行情，第 ${index + 1} 项，共 ${selectedProducts.length} 项，按回车查看 K 线`,
     );
-    marker.classList.add(`marker-${productColorIndex(product)}`);
-    symbol.textContent = product.symbol;
-    if (product.symbol.length > 6) symbol.classList.add("is-long-symbol");
-    if (product.symbol.length > 8) symbol.classList.add("is-very-long-symbol");
+    asset.prepend(createProductIcon(product));
+    setProductSymbol(symbol, product);
     quoteViews.set(product.id, { row, price, change });
     fragment.appendChild(row);
   });
@@ -485,7 +470,7 @@ function render(state: PriceFeedState): void {
   elements.sourceLabel.textContent = compactSourceLabel(sourceList);
   elements.sourceLabel.setAttribute("aria-label", sourceList.length > 0
     ? sourceList.join(" / ")
-    : "等待 Coinbase、Kraken、Bitstamp、Bitfinex、Bybit 或 Gate 行情");
+    : "等待 Coinbase、Kraken、Bitstamp、Bitfinex、Bybit、Gate 或 OKX 行情");
 
   const dataSecond = state.lastUpdateAt ? Math.floor(state.lastUpdateAt / 1_000) : null;
   if (dataSecond !== lastDataSecond) {
@@ -570,11 +555,24 @@ function managerCell(className: string, text: string): HTMLSpanElement {
   return cell;
 }
 
+function setProductSymbol(element: HTMLElement, product: Product): void {
+  element.textContent = product.symbol;
+  element.classList.toggle("is-long-symbol", product.symbol.length > 6);
+  element.classList.toggle("is-very-long-symbol", product.symbol.length > 8);
+}
+
+function managerSymbol(product: Product): HTMLSpanElement {
+  const cell = managerCell("manager-symbol", "");
+  setProductSymbol(cell, product);
+  return cell;
+}
+
 function renderSelectedProduct(product: Product, index: number): void {
   const row = document.createElement("div");
   row.className = "manager-row";
-  row.appendChild(managerCell("manager-symbol", product.symbol));
-  row.appendChild(managerCell("manager-name", product.name));
+  row.appendChild(createProductIcon(product));
+  row.appendChild(managerSymbol(product));
+  row.appendChild(managerCell("manager-name", productManagerDescription(product)));
 
   if (product.fixed) {
     const fixed = managerCell("manager-action is-fixed", "•");
@@ -603,9 +601,10 @@ function renderSearchProduct(product: Product): void {
   const row = document.createElement("button");
   row.type = "button";
   row.className = "manager-row";
-  row.setAttribute("aria-label", `添加 ${product.name} ${product.symbol}`);
-  row.appendChild(managerCell("manager-symbol", product.symbol));
-  row.appendChild(managerCell("manager-name", product.name));
+  row.setAttribute("aria-label", `添加 ${product.name} ${product.symbol}，${productQuoteCurrency(product)} ${productMarketDescription(product)}`);
+  row.appendChild(createProductIcon(product));
+  row.appendChild(managerSymbol(product));
+  row.appendChild(managerCell("manager-name", productManagerDescription(product)));
 
   const action = managerCell("manager-action", "+");
   action.setAttribute("aria-hidden", "true");
@@ -732,7 +731,7 @@ function sourceCoverageSignature(products: Product[]): string {
   return products.map((product) => (
     `${product.id}\u0000${product.krakenSymbol || ""}\u0000${product.bitstampSymbol || ""}`
       + `\u0000${product.bitfinexSymbol || ""}\u0000${product.bybitSymbol || ""}`
-      + `\u0000${product.gateSymbol || ""}`
+      + `\u0000${product.gateSymbol || ""}\u0000${product.okxSymbol || ""}`
   )).join("\u0001");
 }
 
