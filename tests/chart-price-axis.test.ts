@@ -1,7 +1,75 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { chartPriceTicks } from "../src/chart-price-axis.ts";
+import { chartPriceTicks, formatAxisPrice } from "../src/chart-price-axis.ts";
+import { autoPriceRange, panPriceRange, priceToY, yToPrice, zoomPriceRange } from "../src/chart-price-scale.ts";
+
+const plot = { top: 10, height: 600 };
+
+function near(value: number, expected: number): void {
+  assert.ok(Math.abs(value - expected) <= 1e-10 * Math.max(1, Math.abs(expected)), `${value} should equal ${expected}`);
+}
+
+test("log scale preserves price ratios, round trips and the geometric zoom center", () => {
+  const range = { low: 1, high: 10_000, mode: "log" } as const;
+  for (const [price, y] of [[1, 610], [10, 460], [100, 310], [1_000, 160], [10_000, 10]]) {
+    near(priceToY(price, plot, range), y);
+    near(yToPrice(y, plot, range), price);
+  }
+  const narrower = zoomPriceRange(range, 0.5);
+  near(narrower.low, 10);
+  near(narrower.high, 1_000);
+  near(priceToY(100, plot, narrower), 310);
+  const moved = panPriceRange(range, 150, 600);
+  near(priceToY(100, plot, moved), priceToY(100, plot, range) + 150);
+  near(moved.high / moved.low, range.high / range.low);
+});
+
+test("linear drag zoom keeps the midpoint and both linear gestures respect zero", () => {
+  const range = { low: 100, high: 200, mode: "linear" } as const;
+  assert.deepEqual(zoomPriceRange(range, 0.5), { low: 125, high: 175, mode: "linear" });
+  assert.deepEqual(zoomPriceRange(range, 4), { low: 0, high: 400, mode: "linear" });
+  assert.deepEqual(panPriceRange(range, -2_000, 600), { low: 0, high: 100, mode: "linear" });
+  assert.deepEqual(panPriceRange(range, 600, 600), { low: 200, high: 300, mode: "linear" });
+});
+
+test("automatic range pads in active scale units, including flat and tiny prices", () => {
+  assert.deepEqual(autoPriceRange(100, 200, "linear"), { low: 94, high: 206, mode: "linear" });
+  const padded = autoPriceRange(0.01, 100_000, "log");
+  near(priceToY(100_000, plot, padded) - plot.top, plot.top + plot.height - priceToY(0.01, plot, padded));
+  for (const price of [0.000000000001, 1, 10_000, Number.MIN_VALUE, Number.MAX_VALUE]) {
+    for (const mode of ["linear", "log"] as const) {
+      const { low, high } = autoPriceRange(price, price, mode);
+      assert.ok(Number.isFinite(low) && Number.isFinite(high) && low < high && low <= price && high >= price);
+      if (mode === "log") assert.ok(low > 0);
+    }
+  }
+});
+
+test("log grid prices are bounded, readable, and spaced in screen pixels across decades", () => {
+  assert.deepEqual(chartPriceTicks(1, 100_000, 320, "log"), [100000, 10000, 1000, 100, 10, 1]);
+  assert.ok(chartPriceTicks(100, 210, 640, "log").length >= 5);
+  assert.deepEqual(chartPriceTicks(0, 100, 320, "log"), []);
+  for (const [low, high] of [[0.1, 0.19], [7, 700], [1e-20, 5e19], [Number.MIN_VALUE, Number.MAX_VALUE]]) {
+    const range = { low, high, mode: "log" } as const;
+    const ticks = chartPriceTicks(low, high, plot.height, "log");
+    assert.ok(ticks.length > 0);
+    assertVisibleTicks(ticks, low, high);
+    for (let i = 1; i < ticks.length; i++) {
+      assert.ok(priceToY(ticks[i], plot, range) - priceToY(ticks[i - 1], plot, range) > 45);
+    }
+  }
+});
+
+test("narrow logarithmic and linear windows retain distinct neighboring price labels", () => {
+  assert.equal(formatAxisPrice(0), "0.00");
+  for (const mode of ["linear", "log"] as const) {
+    const range = { low: 1000, high: 1000.00001, mode };
+    const ticks = chartPriceTicks(range.low, range.high, 640, mode);
+    assert.ok(ticks.length > 2);
+    assert.equal(new Set(ticks.map(tick => formatAxisPrice(tick, range, 640))).size, ticks.length);
+  }
+});
 
 function assertVisibleTicks(ticks: readonly number[], low: number, high: number): void {
   assert.ok(ticks.length <= 12, "price labels stay bounded on arbitrarily tall plots");

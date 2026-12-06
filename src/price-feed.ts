@@ -1,6 +1,9 @@
-import { DEFAULT_PRODUCTS, getOkxSymbol, type Product } from "./watchlist.js";
+import {
+  DEFAULT_PRODUCTS, MARKET_VENUES, getOkxSymbol, isMarketVenue, productKey, venueInstrument,
+  type MarketVenue, type Product,
+} from "./watchlist.js";
 
-export type MarketSource = "coinbase" | "kraken" | "bitstamp" | "bitfinex" | "bybit" | "gate" | "okx";
+export type MarketSource = MarketVenue;
 export type RestQuoteSource = "coinbaseRest" | "bybitRest" | "gateRest" | "okxRest";
 export type QuoteSource = MarketSource | RestQuoteSource;
 export type QuoteTransport = "ws" | "rest";
@@ -184,17 +187,8 @@ const BITSTAMP_API_ROOT = "https://www.bitstamp.net/api/v2";
 const BYBIT_API_ROOT = "https://api.bybit.com/v5/market";
 const GATE_API_ROOT = "https://api.gateio.ws/api/v4/futures/usdt";
 const OKX_API_ROOT = "https://www.okx.com/api/v5/market";
-const SOURCE_IDS: MarketSource[] = [
-  "coinbase",
-  "kraken",
-  "bitstamp",
-  "bitfinex",
-  "bybit",
-  "gate",
-  "okx",
-];
 const REST_QUOTE_SOURCE_IDS: RestQuoteSource[] = ["coinbaseRest", "bybitRest", "gateRest", "okxRest"];
-const QUOTE_SOURCE_IDS: QuoteSource[] = (SOURCE_IDS as QuoteSource[]).concat(REST_QUOTE_SOURCE_IDS);
+const QUOTE_SOURCE_IDS: QuoteSource[] = [...MARKET_VENUES, ...REST_QUOTE_SOURCE_IDS];
 const REST_CONCURRENCY = 3;
 const SOURCE_PRIORITY = new Map(QUOTE_SOURCE_IDS.map((source, index) => [source, index]));
 
@@ -285,7 +279,7 @@ function normalizeProduct(raw: Record<string, unknown> | null | undefined): Prod
   if (!raw || typeof raw !== "object") return null;
   const rawId = raw.id || raw.coinbaseProductId || raw.productId;
   const id = typeof rawId === "string" ? rawId.trim().toUpperCase() : "";
-  if (!id) return null;
+  if (!id || (raw.venue !== undefined && !isMarketVenue(raw.venue))) return null;
 
   const perpetualMatch = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-(?:(CRYPTO|COMMODITY|FOREX|BOND)-)?PERP$/.exec(id);
   const usdtSpotMatch = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT$/.exec(id);
@@ -314,7 +308,9 @@ function normalizeProduct(raw: Record<string, unknown> | null | undefined): Prod
     && raw.assetClass === assetClass ? expectedOkx : null;
   const inactiveOkx = raw.okxSymbol === null && raw.quoteCurrency === quoteCurrency
     && raw.marketType === marketType && raw.assetClass === assetClass;
-  if (((isPerpetual && !bybitSymbol && !gateSymbol && !okxSymbol) || (usdtSpotMatch && !okxSymbol)) && !inactiveOkx) {
+  const unavailableVenue = isMarketVenue(raw.venue) && raw.venueUnavailable === true;
+  if (((isPerpetual && !bybitSymbol && !gateSymbol && !okxSymbol) || (usdtSpotMatch && !okxSymbol))
+    && !inactiveOkx && !unavailableVenue) {
     return null;
   }
 
@@ -351,17 +347,18 @@ function normalizeProduct(raw: Record<string, unknown> | null | undefined): Prod
     quoteCurrency,
     marketType,
     assetClass,
-    fixed: raw.fixed === true,
+    fixed: false,
   };
 }
 
 function normalizeProducts(products: unknown): Product[] {
+  if (Array.isArray(products) && products.length === 0) return [];
   const normalized: Product[] = [];
   const seen = new Set<string>();
   for (const raw of Array.isArray(products) ? products : []) {
     const product = normalizeProduct(raw as Record<string, unknown> | null | undefined);
-    if (!product || seen.has(product.id)) continue;
-    seen.add(product.id);
+    if (!product || seen.has(productKey(product))) continue;
+    seen.add(productKey(product));
     normalized.push(product);
   }
 
@@ -369,32 +366,27 @@ function normalizeProducts(products: unknown): Product[] {
   return normalizeProducts(DEFAULT_PRODUCTS);
 }
 
-function sourceSupportsProduct(source: MarketSource, product: Product): boolean {
-  if (source === "coinbase") return product.marketType !== "perpetual" && product.id.endsWith("-USD");
-  if (source === "kraken") return Boolean(product.krakenSymbol);
-  if (source === "bitstamp") return Boolean(product.bitstampSymbol);
-  if (source === "bitfinex") return Boolean(product.bitfinexSymbol);
-  if (source === "bybit") return Boolean(product.bybitSymbol);
-  if (source === "gate") return Boolean(product.gateSymbol);
-  if (source === "okx") return getOkxSymbol(product) !== null;
-  return false;
+// One subscription per exchange and canonical product, shared by automatic and pinned rows.
+type Subscriptions = Record<MarketSource, Map<string, Product>>;
+
+function collectSubscriptions(products: readonly Product[]): Subscriptions {
+  return Object.fromEntries(MARKET_VENUES.map((source) => {
+    const subscriptions = new Map<string, Product>();
+    for (const product of products) {
+      if (!venueInstrument(product, source)) continue;
+      // A saved automatic row can temporarily have older directory metadata.
+      if (!subscriptions.has(product.id) || product.venue === source) subscriptions.set(product.id, product);
+    }
+    return [source, subscriptions];
+  })) as Subscriptions;
 }
 
-function sourceSymbol(source: MarketSource, product: Product): string | null {
-  if (source === "coinbase") return sourceSupportsProduct(source, product) ? product.id : null;
-  if (source === "kraken") return product.krakenSymbol;
-  if (source === "bitstamp") return product.bitstampSymbol;
-  if (source === "bitfinex") return product.bitfinexSymbol;
-  if (source === "bybit") return product.bybitSymbol || null;
-  if (source === "gate") return product.gateSymbol || null;
-  if (source === "okx") return getOkxSymbol(product);
-  return null;
-}
-
-function sourceProductIds(source: MarketSource, products: readonly Product[]): string[] {
-  return products
-    .filter((product) => sourceSupportsProduct(source, product))
-    .map((product) => product.id);
+function sameSubscriptions(a: Subscriptions, b: Subscriptions): boolean {
+  return MARKET_VENUES.every((source) => a[source].size === b[source].size
+    && Array.from(a[source]).every(([id, product]) => {
+      const next = b[source].get(id);
+      return next && venueInstrument(product, source) === venueInstrument(next, source);
+    }));
 }
 
 export function parseCoinbaseMessage(
@@ -1208,7 +1200,7 @@ class ResilientSocket {
           return;
         }
         // Custom products can legitimately go many seconds without a trade.
-        // Only the always-present BTC/ETH sentinels may declare a shared ticker
+        // Only subscribed BTC/ETH sentinels may declare a shared ticker
         // subscription unhealthy; individual custom products become stale and
         // use the REST fallback without disrupting every other product.
         if (this.hasExpiredSentinelQuotes()) {
@@ -1304,37 +1296,35 @@ class ResilientSocket {
   }
 }
 
-function buildSourceConfigs(products: readonly Product[]): SourceConfig[] {
-  const coinbaseProducts = products.filter((product) => sourceSupportsProduct("coinbase", product));
+function buildSourceConfigs(subscriptions: Subscriptions): SourceConfig[] {
+  const coinbaseProducts = Array.from(subscriptions.coinbase.values());
   const coinbaseMapping = new Map(coinbaseProducts.map((product) => [product.id, product.id]));
-  const krakenProducts = products.filter((product) => product.krakenSymbol) as Array<
+  const krakenProducts = Array.from(subscriptions.kraken.values()) as Array<
     Product & { krakenSymbol: string }
   >;
   const krakenMapping = new Map(
     krakenProducts.map((product) => [product.krakenSymbol, product.id]),
   );
-  const sentinelIds = products
-    .filter((product) => product.symbol === "BTC" || product.symbol === "ETH")
-    .map((product) => product.id);
-  const bitstampProducts = products.filter((product) => product.bitstampSymbol) as Array<
+  const sentinelIds = ["BTC-USD", "ETH-USD"];
+  const bitstampProducts = Array.from(subscriptions.bitstamp.values()) as Array<
     Product & { bitstampSymbol: string }
   >;
   const bitstampMapping = new Map(
     bitstampProducts.map((product) => [product.bitstampSymbol, product.id]),
   );
-  const bitfinexProducts = products.filter((product) => product.bitfinexSymbol) as Array<
+  const bitfinexProducts = Array.from(subscriptions.bitfinex.values()) as Array<
     Product & { bitfinexSymbol: string }
   >;
   const bitfinexMapping = new Map(
     bitfinexProducts.map((product) => [product.bitfinexSymbol, product.id]),
   );
-  const bybitProducts = products.filter((product) => product.bybitSymbol) as Array<
+  const bybitProducts = Array.from(subscriptions.bybit.values()) as Array<
     Product & { bybitSymbol: string }
   >;
   const bybitMapping = new Map(
     bybitProducts.map((product) => [product.bybitSymbol, product.id]),
   );
-  const gateProducts = products.filter((product) => product.gateSymbol) as Array<
+  const gateProducts = Array.from(subscriptions.gate.values()) as Array<
     Product & { gateSymbol: string }
   >;
   const gateMapping = new Map(
@@ -1366,7 +1356,7 @@ function buildSourceConfigs(products: readonly Product[]): SourceConfig[] {
 
   const configs: SourceConfig[] = [];
 
-  const okxProducts = products.filter((product) => sourceSupportsProduct("okx", product));
+  const okxProducts = Array.from(subscriptions.okx.values());
   // Batch arguments within one connection: do not burst past OKX's per-IP
   // connection limit when restoring a long watchlist.
   if (okxProducts.length > 0) {
@@ -1556,8 +1546,8 @@ export function createExactPriceSocket({
   }
   if (!WebSocketImpl) throw new Error("WebSocket is not available in this runtime");
   // Building configurations is side-effect free; only this source gets a socket.
-  // Do not normalize an empty product list, which intentionally restores defaults.
-  const config = buildSourceConfigs([frozen]).find((entry) => entry.id === marketSource)!;
+  const config = buildSourceConfigs(collectSubscriptions([frozen])).find((entry) => entry.id === marketSource);
+  if (!config) throw new TypeError("Product is unavailable on this exchange");
   const connection = new ResilientSocket(config, WebSocketImpl, {
     onQuotes: (quotes) => onQuotes(quotes.filter((quote): quote is Quote => (
       quote.kind !== "utcOpen" && quote.asset === frozen.id && quote.marketSource === marketSource
@@ -1591,7 +1581,8 @@ export class PriceFeed {
   declare utcOpenRetryTimers: Record<MarketSource, TimerHandle | null>;
   declare utcOpenRetryTimerAt: Record<MarketSource, number>;
   declare products: Product[];
-  declare productById: Map<string, Product>;
+  declare subscriptions: Subscriptions;
+  declare rowTransports: Map<Product, QuoteSource[]>;
   declare productIdBySymbol: Map<string, string>;
   declare quotes: Record<string, SourceQuotes>;
   declare utcOpens: Record<MarketSource, Record<string, UtcOpenRecord | null>>;
@@ -1627,42 +1618,42 @@ export class PriceFeed {
       QUOTE_SOURCE_IDS.map((source) => [source, "idle"]),
     ) as Record<QuoteSource, SourceConnectionStatus>;
     this.utcOpenDay = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, null]),
+      MARKET_VENUES.map((source) => [source, null]),
     ) as Record<MarketSource, number | null>;
     this.utcOpenRequests = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, null]),
+      MARKET_VENUES.map((source) => [source, null]),
     ) as Record<MarketSource, Promise<void> | null>;
     this.utcOpenControllers = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, null]),
+      MARKET_VENUES.map((source) => [source, null]),
     ) as Record<MarketSource, AbortController | null>;
     this.utcOpenPending = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, new Set()]),
+      MARKET_VENUES.map((source) => [source, new Set()]),
     ) as Record<MarketSource, Set<string>>;
     this.utcOpenRetryTimers = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, null]),
+      MARKET_VENUES.map((source) => [source, null]),
     ) as Record<MarketSource, TimerHandle | null>;
     this.utcOpenRetryTimerAt = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, 0]),
+      MARKET_VENUES.map((source) => [source, 0]),
     ) as Record<MarketSource, number>;
     this.products = [];
-    this.productById = new Map();
+    this.subscriptions = collectSubscriptions([]);
     this.productIdBySymbol = new Map();
     this.quotes = {};
     this.utcOpens = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, {}]),
+      MARKET_VENUES.map((source) => [source, {}]),
     ) as Record<MarketSource, Record<string, UtcOpenRecord | null>>;
     this.utcOpenRetryAt = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, {}]),
+      MARKET_VENUES.map((source) => [source, {}]),
     ) as Record<MarketSource, Record<string, number>>;
     this.utcOpenRetryAttempt = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, {}]),
+      MARKET_VENUES.map((source) => [source, {}]),
     ) as Record<MarketSource, Record<string, number>>;
     this.applyProducts(normalizeProducts(products), false);
     this.connections = this.createConnections();
   }
 
   createConnections(): ResilientSocket[] {
-    return buildSourceConfigs(this.products).map((source) => new ResilientSocket(
+    return buildSourceConfigs(this.subscriptions).map((source) => new ResilientSocket(
       source,
       this.WebSocketImpl,
       {
@@ -1673,15 +1664,22 @@ export class PriceFeed {
     ));
   }
 
-  applyProducts(products: Product[], preserve: boolean): void {
-    const previousProducts = this.productById;
+  applyProducts(products: Product[], preserve: boolean, subscriptions = collectSubscriptions(products)): void {
+    const previous = this.subscriptions;
     const previousQuotes = this.quotes;
     const previousOpens = this.utcOpens;
     const previousRetryAt = this.utcOpenRetryAt;
     const previousRetryAttempt = this.utcOpenRetryAttempt;
 
     this.products = products;
-    this.productById = new Map(products.map((product) => [product.id, product]));
+    this.subscriptions = subscriptions;
+    this.rowTransports = new Map(products.map((product) => {
+      const markets = MARKET_VENUES.filter((source) => {
+        const subscription = subscriptions[source].get(product.id);
+        return subscription && venueInstrument(product, source) === venueInstrument(subscription, source);
+      });
+      return [product, QUOTE_SOURCE_IDS.filter((transport) => markets.includes(marketSourceForQuoteSource(transport)))];
+    }));
     this.productIdBySymbol = new Map();
     for (const product of products) {
       if (!this.productIdBySymbol.has(product.symbol)) {
@@ -1691,44 +1689,40 @@ export class PriceFeed {
 
     this.quotes = {};
     this.utcOpens = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, {}]),
+      MARKET_VENUES.map((source) => [source, {}]),
     ) as Record<MarketSource, Record<string, UtcOpenRecord | null>>;
     this.utcOpenRetryAt = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, {}]),
+      MARKET_VENUES.map((source) => [source, {}]),
     ) as Record<MarketSource, Record<string, number>>;
     this.utcOpenRetryAttempt = Object.fromEntries(
-      SOURCE_IDS.map((source) => [source, {}]),
+      MARKET_VENUES.map((source) => [source, {}]),
     ) as Record<MarketSource, Record<string, number>>;
 
-    for (const product of products) {
-      const oldProduct = previousProducts && previousProducts.get(product.id);
-      const oldQuotes = preserve && previousQuotes ? previousQuotes[product.id] : null;
-      const sameSourcePair = Object.fromEntries(SOURCE_IDS.map((source) => [
+    for (const id of new Set(products.map((product) => product.id))) {
+      const oldQuotes = preserve ? previousQuotes[id] : null;
+      const sameSourcePair = Object.fromEntries(MARKET_VENUES.map((source) => [
         source,
-        Boolean(
-          oldProduct
-          && sourceSymbol(source, oldProduct)
-          && sourceSymbol(source, oldProduct) === sourceSymbol(source, product),
-        ),
+        previous[source].has(id) && subscriptions[source].has(id)
+          && venueInstrument(previous[source].get(id)!, source) === venueInstrument(subscriptions[source].get(id)!, source),
       ]));
-      this.quotes[product.id] = Object.fromEntries(QUOTE_SOURCE_IDS.map((source) => {
+      this.quotes[id] = Object.fromEntries(QUOTE_SOURCE_IDS.map((source) => {
         const marketSource = marketSourceForQuoteSource(source);
         const mayPreserve = sameSourcePair[marketSource];
         return [source, oldQuotes && mayPreserve ? oldQuotes[source] || null : null];
       }));
 
-      for (const source of SOURCE_IDS) {
+      for (const source of MARKET_VENUES) {
         const mayPreserve = sameSourcePair[source];
-        this.utcOpens[source][product.id] = preserve && mayPreserve && previousOpens[source]
-          ? previousOpens[source][product.id] || null
+        this.utcOpens[source][id] = preserve && mayPreserve && previousOpens[source]
+          ? previousOpens[source][id] || null
           : null;
-        this.utcOpenRetryAt[source][product.id] = preserve && mayPreserve && previousRetryAt[source]
-          ? previousRetryAt[source][product.id] || 0
+        this.utcOpenRetryAt[source][id] = preserve && mayPreserve && previousRetryAt[source]
+          ? previousRetryAt[source][id] || 0
           : 0;
-        this.utcOpenRetryAttempt[source][product.id] = preserve
+        this.utcOpenRetryAttempt[source][id] = preserve
           && mayPreserve
           && previousRetryAttempt[source]
-          ? previousRetryAttempt[source][product.id] || 0
+          ? previousRetryAttempt[source][id] || 0
           : 0;
       }
     }
@@ -1743,6 +1737,7 @@ export class PriceFeed {
   start(): void {
     if (this.started) return;
     this.started = true;
+    if (this.connections.length === 0) return;
     for (const connection of this.connections) connection.start();
     this.staleTimer = setInterval(() => this.emit(), 1_000);
     this.restTimer = setInterval(() => void this.pollRestFallback(), REST_FALLBACK_INTERVAL_MS);
@@ -1764,7 +1759,7 @@ export class PriceFeed {
   abortRequests(): void {
     if (this.restRequest) this.restRequest.abort();
     this.restRequest = null;
-    for (const source of SOURCE_IDS) {
+    for (const source of MARKET_VENUES) {
       if (this.utcOpenControllers[source]) this.utcOpenControllers[source].abort();
       clearTimeout(this.utcOpenRetryTimers[source] as TimerHandle);
       this.utcOpenControllers[source] = null;
@@ -1777,35 +1772,21 @@ export class PriceFeed {
 
   setProducts(products: readonly Product[]): void {
     const nextProducts = normalizeProducts(products);
-    const currentSignature = this.products
-      .map((product) => SOURCE_IDS
-        .map((source) => sourceSymbol(source, product) || "")
-        .join("\u0000"))
-      .join("\u0001");
-    const nextSignature = nextProducts
-      .map((product) => SOURCE_IDS
-        .map((source) => sourceSymbol(source, product) || "")
-        .join("\u0000"))
-      .join("\u0001");
-
-    if (currentSignature === nextSignature) {
-      this.applyProducts(nextProducts, true);
+    const subscriptions = collectSubscriptions(nextProducts);
+    if (sameSubscriptions(this.subscriptions, subscriptions)) {
+      this.applyProducts(nextProducts, true, subscriptions);
       this.emit();
       return;
     }
 
     const wasStarted = this.started;
-    this.revision += 1;
-    this.abortRequests();
-    for (const connection of this.connections) connection.stop();
+    // Closing sockets emits status synchronously. Publish those updates against the new rows.
+    this.applyProducts(nextProducts, true, subscriptions);
+    this.stop();
     for (const source of REST_QUOTE_SOURCE_IDS) this.sourceStatus[source] = "idle";
-    this.applyProducts(nextProducts, true);
     this.connections = this.createConnections();
 
-    if (wasStarted) {
-      for (const connection of this.connections) connection.start();
-      void this.pollRestFallback();
-    }
+    if (wasStarted) this.start();
     this.emit();
   }
 
@@ -1818,39 +1799,28 @@ export class PriceFeed {
     if (!this.started || !this.fetchImpl || this.restRequest) return;
 
     const now = this.now();
-    const neededProducts = this.products.filter((product) => {
-      const sourceQuotes = this.quotes[product.id];
-      return !SOURCE_IDS.map((source) => sourceQuotes[source]).some((quote) => (
-        quote && now - quote.receivedAt <= STALE_AFTER_MS
-      ));
-    });
-    if (neededProducts.length === 0) {
+    const requests = new Map<string, { source: RestQuoteSource; product: Product }>();
+    for (const product of this.products) {
+      const transports = this.rowTransports.get(product)!;
+      const freshSocket = transports.some((source) => {
+        const quote = this.quotes[product.id][source];
+        return !isRestQuoteSource(source) && quote && now - quote.receivedAt <= STALE_AFTER_MS;
+      });
+      if (freshSocket) continue;
+      for (const source of transports) {
+        if (isRestQuoteSource(source)) requests.set(source + ":" + product.id, { source, product });
+      }
+    }
+    if (requests.size === 0) {
       for (const source of REST_QUOTE_SOURCE_IDS) this.sourceStatus[source] = "idle";
       this.emit();
       return;
     }
-
-    const requests: Array<{ source: RestQuoteSource; product: Product }> = [];
-    for (const product of neededProducts) {
-      if (sourceSupportsProduct("coinbase", product)) {
-        requests.push({ source: "coinbaseRest", product });
-      }
-      if (sourceSupportsProduct("bybit", product)) {
-        requests.push({ source: "bybitRest", product });
-      }
-      if (sourceSupportsProduct("gate", product)) {
-        requests.push({ source: "gateRest", product });
-      }
-      if (sourceSupportsProduct("okx", product)) {
-        requests.push({ source: "okxRest", product });
-      }
-    }
-    if (requests.length === 0) return;
-
     const controller = new AbortController();
     const revision = this.revision;
     this.restRequest = controller;
-    const attemptedSources = new Set(requests.map((request) => request.source));
+    const work = Array.from(requests.values());
+    const attemptedSources = new Set(work.map((request) => request.source));
     for (const source of REST_QUOTE_SOURCE_IDS) {
       this.sourceStatus[source] = attemptedSources.has(source) ? "connecting" : "idle";
     }
@@ -1859,7 +1829,7 @@ export class PriceFeed {
 
     try {
       const fetchedAt = this.now();
-      const results = await mapWithConcurrency(requests, REST_CONCURRENCY, async ({ source, product }) => {
+      const results = await mapWithConcurrency(work, REST_CONCURRENCY, async ({ source, product }) => {
         try {
           let url: string;
           if (source === "coinbaseRest") {
@@ -1934,11 +1904,18 @@ export class PriceFeed {
     this.ensureUtcOpens([quote]);
   }
 
+  quotesForRow(product: Product): SourceQuotes {
+    const quotes: SourceQuotes = {};
+    const cached = this.quotes[product.id];
+    for (const source of this.rowTransports.get(product)!) quotes[source] = cached[source];
+    return quotes;
+  }
+
   ensureSelectedUtcOpens(): void {
     const now = this.now();
     const selected = [];
     for (const product of this.products) {
-      const quote = selectQuote(this.quotes[product.id], now);
+      const quote = selectQuote(this.quotesForRow(product), now);
       if (quote) selected.push(quote);
     }
     this.ensureUtcOpens(selected);
@@ -1951,12 +1928,9 @@ export class PriceFeed {
 
     for (const quote of quotes) {
       const productId = this.resolveProductId(quote.asset);
-      const product = productId ? this.productById.get(productId) : null;
       const source = utcOpenSource(quote);
       if (
-        !product
-        || !SOURCE_IDS.includes(source)
-        || !sourceSupportsProduct(source, product)
+        !productId || !isMarketVenue(source) || !this.subscriptions[source].has(productId)
       ) continue;
 
       const dayStart = utcDayStart(quote.exchangeAt);
@@ -1972,9 +1946,9 @@ export class PriceFeed {
         continue;
       }
 
-      const record = this.utcOpens[source][productId as string];
+      const record = this.utcOpens[source][productId];
       if (!record || record.dayStart !== dayStart) {
-        this.utcOpenPending[source].add(productId as string);
+        this.utcOpenPending[source].add(productId);
         touchedSources.add(source);
       }
     }
@@ -1997,11 +1971,10 @@ export class PriceFeed {
 
     let nextRetryAt = Number.POSITIVE_INFINITY;
     for (const productId of Array.from(this.utcOpenPending[source])) {
-      const product = this.productById.get(productId);
+      const product = this.subscriptions[source].get(productId);
       const record = this.utcOpens[source][productId];
       if (
         !product
-        || !sourceSupportsProduct(source, product)
         || (record && record.dayStart === dayStart)
       ) {
         this.utcOpenPending[source].delete(productId);
@@ -2043,11 +2016,10 @@ export class PriceFeed {
     const now = this.now();
     const productIds: string[] = [];
     for (const productId of this.utcOpenPending[source]) {
-      const product = this.productById.get(productId);
+      const product = this.subscriptions[source].get(productId);
       const record = this.utcOpens[source][productId];
       if (
         product
-        && sourceSupportsProduct(source, product)
         && (!record || record.dayStart !== dayStart)
         && now >= (this.utcOpenRetryAt[source][productId] || 0)
       ) productIds.push(productId);
@@ -2059,7 +2031,7 @@ export class PriceFeed {
     }
 
     const requestedProducts = productIds
-      .map((id) => this.productById.get(id))
+      .map((id) => this.subscriptions[source].get(id))
       .filter(Boolean) as Product[];
     const controller = new AbortController();
     const revision = this.revision;
@@ -2232,7 +2204,7 @@ export class PriceFeed {
 
     const missing: string[] = [];
     for (const productId of productIds) {
-      if (!this.productById.has(productId)) continue;
+      if (!this.subscriptions[source].has(productId)) continue;
       const price = positivePrice(opens && opens[productId]);
       if (price !== null) {
         this.utcOpens[source][productId] = { dayStart, price };
@@ -2259,9 +2231,9 @@ export class PriceFeed {
       || revision !== this.revision
       || this.utcOpenDay[source] !== dayStart
     ) return;
-    const targets = productIds || sourceProductIds(source, this.products);
+    const targets = productIds || this.subscriptions[source].keys();
     for (const productId of targets) {
-      if (!this.productById.has(productId)) continue;
+      if (!this.subscriptions[source].has(productId)) continue;
       const attempt = this.utcOpenRetryAttempt[source][productId] || 0;
       this.utcOpenRetryAttempt[source][productId] = attempt + 1;
       this.utcOpenRetryAt[source][productId] = this.now() + this.utcOpenRetryDelay(attempt);
@@ -2271,20 +2243,17 @@ export class PriceFeed {
   }
 
   resolveProductId(asset: unknown): string | null {
-    if (this.productById.has(asset as string)) return asset as string;
+    if (typeof asset === "string" && hasOwn(this.quotes, asset)) return asset as string;
     return this.productIdBySymbol.get(asset as string) || null;
   }
 
   handleStreamUtcOpen(rawEvent: UtcOpenEvent): boolean {
     const productId = this.resolveProductId(rawEvent.asset);
-    const product = productId ? this.productById.get(productId) : null;
     const source = utcOpenSource(rawEvent);
     const dayStart = utcDayStart(rawEvent.candleAt);
     const openPrice = positivePrice(rawEvent.openPrice);
     if (
-      !product
-      || !SOURCE_IDS.includes(source)
-      || !sourceSupportsProduct(source, product)
+      !productId || !isMarketVenue(source) || !this.subscriptions[source].has(productId)
       || dayStart === null
       || rawEvent.candleAt !== dayStart
       || dayStart !== utcDayStart(this.now())
@@ -2297,10 +2266,10 @@ export class PriceFeed {
     } else if (dayStart < trackedDay) {
       return false;
     }
-    this.utcOpens[source][productId as string] = { dayStart, price: openPrice };
-    this.utcOpenRetryAttempt[source][productId as string] = 0;
-    this.utcOpenRetryAt[source][productId as string] = 0;
-    this.utcOpenPending[source].delete(productId as string);
+    this.utcOpens[source][productId] = { dayStart, price: openPrice };
+    this.utcOpenRetryAttempt[source][productId] = 0;
+    this.utcOpenRetryAt[source][productId] = 0;
+    this.utcOpenPending[source].delete(productId);
     return true;
   }
 
@@ -2313,13 +2282,13 @@ export class PriceFeed {
       }
       const incoming = rawQuote as IncomingQuote;
       const productId = this.resolveProductId(incoming.asset);
-      const product = productId ? this.productById.get(productId) : null;
-      if (!product) continue;
+      if (!productId) continue;
       const marketSource = utcOpenSource(incoming);
-      if (!SOURCE_IDS.includes(marketSource) || !sourceSupportsProduct(marketSource, product)) continue;
-      if (!hasOwn(this.quotes[productId as string], incoming.source)) continue;
-      const quote: Quote = { ...incoming, asset: productId as string, marketSource };
-      this.quotes[productId as string][quote.source] = quote;
+      if (!isMarketVenue(marketSource) || marketSourceForQuoteSource(incoming.source) !== marketSource
+        || !this.subscriptions[marketSource].has(productId)) continue;
+      if (!hasOwn(this.quotes[productId], incoming.source)) continue;
+      const quote: Quote = { ...incoming, asset: productId, marketSource };
+      this.quotes[productId][quote.source] = quote;
       accepted.push(quote);
     }
     if (accepted.length > 0) this.ensureSelectedUtcOpens();
@@ -2336,15 +2305,15 @@ export class PriceFeed {
     const currentDayStart = utcDayStart(now);
     const prices = Object.fromEntries(
       this.products.map((product) => {
-        const quote = selectQuote(this.quotes[product.id], now);
-        if (!quote) return [product.id, null];
+        const quote = selectQuote(this.quotesForRow(product), now);
+        if (!quote) return [productKey(product), null];
         const source = utcOpenSource(quote);
         const dayStart = utcDayStart(quote.exchangeAt);
         const record = this.utcOpens[source] && this.utcOpens[source][product.id];
         const changeUtc = dayStart === currentDayStart && record && record.dayStart === dayStart
           ? calculateUtcChange(quote.price, record.price)
           : null;
-        return [product.id, { ...quote, changeUtc }];
+        return [productKey(product), { ...quote, changeUtc }];
       }),
     ) as Record<string, DisplayQuote | null>;
     const current = Object.values(prices).filter(Boolean) as DisplayQuote[];

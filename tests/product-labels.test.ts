@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { productQuoteCurrency, productMarketBadge, productMarketDescription, productManagerDescription } from "../src/product-labels.js";
-import { DEFAULT_PRODUCTS, type Product } from "../src/watchlist.js";
+import { productDisplaySymbol, productQuoteCurrency, productMarketBadge, productMarketDescription } from "../src/product-labels.js";
+import { DEFAULT_PRODUCTS, inferProduct, type Product } from "../src/watchlist.js";
+
+test("display pairs distinguish real USD, USDT spot, perpetuals and exact Bybit aliases", () => {
+  assert.equal(productDisplaySymbol(inferProduct("ETH-USD")!), "ETHUSD");
+  assert.equal(productDisplaySymbol(inferProduct("ETH-USDT")!), "ETHUSDT");
+  assert.equal(productDisplaySymbol(inferProduct("ETH-USDT-CRYPTO-PERP")!), "ETHUSDT.P");
+  const aliased: Product = { ...inferProduct("AMD-USDT-PERP")!, bybitSymbol: "AMDSTOCKUSDT", venue: "bybit" };
+  assert.equal(productDisplaySymbol(aliased), "AMDSTOCKUSDT.P");
+  assert.equal(productDisplaySymbol(aliased, "gate"), "AMDUSDT.P");
+});
 
 test("OKX market labels distinguish USD, USDT spot and every perpetual class", () => {
   assert.equal(productMarketBadge(DEFAULT_PRODUCTS[0]), "USD现货");
@@ -13,6 +22,5 @@ test("OKX market labels distinguish USD, USDT spot and every perpetual class", (
     const product: Product = { ...spot, marketType: "perpetual", assetClass: assetClass as Product["assetClass"] };
     assert.equal(productMarketBadge(product), "USDT永续");
     assert.equal(productMarketDescription(product), `${expected}永续合约`);
-    assert.ok(productManagerDescription(product).startsWith(`${expected}永续 · `));
   }
 });

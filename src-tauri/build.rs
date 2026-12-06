@@ -21,11 +21,14 @@ fn main() {
             "show_chart_window",
             "get_chart_selection",
             "close_chart_window",
-            "minimize_chart_window",
             "get_autostart_enabled",
             "set_autostart_enabled",
             "get_system_metrics",
             "get_temperature_status",
+            "get_drawing_sync_config",
+            "set_drawing_sync_enabled",
+            "pull_drawing_cloud",
+            "push_drawing_cloud",
         ])),
     )
     .expect("failed to configure the Tauri build");

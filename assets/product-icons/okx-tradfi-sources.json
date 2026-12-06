@@ -1,0 +1,458 @@
+{
+  "observedAt": "2026-11-25",
+  "identitySource": "https://www.okx.com/priapi/v5/public/coins",
+  "instrumentSource": "https://www.okx.com/api/v5/public/instruments?instType=SWAP",
+  "resolution": "Each official swap instrument matches the exact symbol in the TRADFI asset domain. The named instrument, issuer, or commodity image is the original PNG supplied for that asset. Identical files are shared.",
+  "sources": [
+    {
+      "id": "AGPU-USDT-PERP",
+      "name": "Axe Compute Inc.",
+      "assetClass": "equity",
+      "instrument": "AGPU-USDT-SWAP",
+      "okxCurrencyId": "3888",
+      "file": "okx-tradfi-agpu.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/agpu1795422866089.png",
+      "sha256": "f330a07389715c2784146e2c3c1459d5fef602d1c41ccc387796f84075d992cf"
+    },
+    {
+      "id": "BOT-USDT-PERP",
+      "name": "RoboStrategy, Inc.",
+      "assetClass": "equity",
+      "instrument": "BOT-USDT-SWAP",
+      "okxCurrencyId": "3558",
+      "file": "okx-tradfi-bot.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bot20260702121115.png",
+      "sha256": "e9d6f5b7791896fc9748a111b624582c0b3270296a772b5617fc374623e162d0"
+    },
+    {
+      "id": "BSP-USDT-PERP",
+      "name": "Bending Spoons S.P.A",
+      "assetClass": "equity",
+      "instrument": "BSP-USDT-SWAP",
+      "okxCurrencyId": "3559",
+      "file": "okx-tradfi-bsp.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bsp20260706100557.png",
+      "sha256": "914b838ac2f87608584f72d004ad9293c1a73035707041a019114e3a7119540a"
+    },
+    {
+      "id": "BWET-USDT-PERP",
+      "name": "Breakwave Tanker Shipping ETF",
+      "assetClass": "equity",
+      "instrument": "BWET-USDT-SWAP",
+      "okxCurrencyId": "3737",
+      "file": "okx-tradfi-bwet.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/bwet1790914893399.png",
+      "sha256": "a2c70bb501d42778ceab2e78f068d148a5ab1f135beff32e0a91a4549a4ae3e5"
+    },
+    {
+      "id": "BZ-USDT-COMMODITY-PERP",
+      "name": "Brent Oil",
+      "assetClass": "commodity",
+      "instrument": "BZ-USDT-SWAP",
+      "okxCurrencyId": "2422",
+      "file": "okx-tradfi-bz.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bz20260324164205.png",
+      "sha256": "4b2cac893b7acaa4a36557153ac5c0504c10a40ba4ebf145aa39d3a41dd3d40b"
+    },
+    {
+      "id": "CL-USDT-COMMODITY-PERP",
+      "name": "WTI Crude Oil (CL)",
+      "assetClass": "commodity",
+      "instrument": "CL-USDT-SWAP",
+      "okxCurrencyId": "3411",
+      "file": "okx-tradfi-cl.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cl20260304170342.png",
+      "sha256": "d4c711602270f58873b632759b4f8524741c62e304ecd0632bc2c80ed2ab89e7"
+    },
+    {
+      "id": "CSOPSAMSUNG2L-USDT-PERP",
+      "name": "CSOP Samsung Electronics Daily Max (2x)",
+      "assetClass": "equity",
+      "instrument": "CSOPSAMSUNG2L-USDT-SWAP",
+      "okxCurrencyId": "3707",
+      "file": "okx-tradfi-csop.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/csopsamsung2l1788322383833.png",
+      "sha256": "4bc1ce8801741917e8f56a8919a4e7af40bc69b48bc694db976dfc81f87ec8f8"
+    },
+    {
+      "id": "CSOPSKHYNIX2L-USDT-PERP",
+      "name": "CSOP SK Hynix Daily Max (2x) Leveraged Product ETF",
+      "assetClass": "equity",
+      "instrument": "CSOPSKHYNIX2L-USDT-SWAP",
+      "okxCurrencyId": "3706",
+      "file": "okx-tradfi-csop.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/csopskhynix2l1788322356856.png",
+      "sha256": "4bc1ce8801741917e8f56a8919a4e7af40bc69b48bc694db976dfc81f87ec8f8"
+    },
+    {
+      "id": "CXMT-USDT-PERP",
+      "name": "CXMT Corporation",
+      "assetClass": "equity",
+      "instrument": "CXMT-USDT-SWAP",
+      "okxCurrencyId": "3686",
+      "file": "okx-tradfi-cxmt.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/cxmt1787299622626.png",
+      "sha256": "196c3d48a3712453a8021433c946c383b19dcf74fc63e196bc446537ff0be04e"
+    },
+    {
+      "id": "CYPH-USDT-PERP",
+      "name": "Cypherpunk Technologies Inc.",
+      "assetClass": "equity",
+      "instrument": "CYPH-USDT-SWAP",
+      "okxCurrencyId": "3729",
+      "file": "okx-tradfi-cyph.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/cyph1790132151916.png",
+      "sha256": "0f2365a069aeb4ea3dc9592b5278dea6e7de7a345bd2996a4ee6388c43080a88"
+    },
+    {
+      "id": "DRAM-USDT-PERP",
+      "name": "Roundhill Memory ETF",
+      "assetClass": "equity",
+      "instrument": "DRAM-USDT-SWAP",
+      "okxCurrencyId": "3447",
+      "file": "okx-tradfi-dram.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/dram20260508140528.png",
+      "sha256": "2898710c20e379973d6d322a3873eaaa1cfe25a11de9334a2f30c931b8fbed45"
+    },
+    {
+      "id": "FLY-USDT-PERP",
+      "name": "Firefly Aerospace Inc.",
+      "assetClass": "equity",
+      "instrument": "FLY-USDT-SWAP",
+      "okxCurrencyId": "3601",
+      "file": "okx-tradfi-fly.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/fly20260727104721.png",
+      "sha256": "06f74764a10c719da42bfce90ad66d5ae6263bcab83902bf1cc14380b60ae1ce"
+    },
+    {
+      "id": "FWDI-USDT-PERP",
+      "name": "Forward Industries Inc.",
+      "assetClass": "equity",
+      "instrument": "FWDI-USDT-SWAP",
+      "okxCurrencyId": "3599",
+      "file": "okx-tradfi-fwdi.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/fwdi20260727104601.png",
+      "sha256": "769dfd0d8178e347748180e0a1fe7cee5a7c5cf987b3b736cf89eeebbea1f462"
+    },
+    {
+      "id": "GIGADEV-USDT-PERP",
+      "name": "GigaDevice Semiconductor Inc. Class H",
+      "assetClass": "equity",
+      "instrument": "GIGADEV-USDT-SWAP",
+      "okxCurrencyId": "3839",
+      "file": "okx-tradfi-gigadev.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/gigadev1793330156544.png",
+      "sha256": "47a7b369c1e4a1492e170d23b4e87a4903f20a5edbe1e780b1256c5f80601d3e"
+    },
+    {
+      "id": "H100-USDT-COMMODITY-PERP",
+      "name": "ORNN OCPI H100",
+      "assetClass": "commodity",
+      "instrument": "H100-USDT-SWAP",
+      "okxCurrencyId": "3721",
+      "file": "okx-tradfi-h100.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/h1001790914965302.png",
+      "sha256": "9b667c88c10daca795e33d89417534677dcf8288b797443c499833830f571903"
+    },
+    {
+      "id": "HANMI-USDT-PERP",
+      "name": "Hanmi Semiconductor Co., Ltd.",
+      "assetClass": "equity",
+      "instrument": "HANMI-USDT-SWAP",
+      "okxCurrencyId": "3728",
+      "file": "okx-tradfi-hanmi.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/hanmi1789528320383.png",
+      "sha256": "474de0d815b58edd0e583c60fa467b1f0f78baff467cebd63d8298386bedbf6e"
+    },
+    {
+      "id": "INFQ-USDT-PERP",
+      "name": "Infleqtion, Inc.",
+      "assetClass": "equity",
+      "instrument": "INFQ-USDT-SWAP",
+      "okxCurrencyId": "3469",
+      "file": "okx-tradfi-infq.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/infq20260526144550.png",
+      "sha256": "abf709587955ec92f0cc7f61feb2134c7d97eefead0db6ab367b62438a7cef17"
+    },
+    {
+      "id": "INTW-USDT-PERP",
+      "name": "GraniteShares 2x Long INTC Daily ETF",
+      "assetClass": "equity",
+      "instrument": "INTW-USDT-SWAP",
+      "okxCurrencyId": "3619",
+      "file": "okx-tradfi-graniteshares.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/intw20260730103501.png",
+      "sha256": "00ecdf7dc1be1223e687167f0207ab4c52e60f9db97b349ffa4f610c47b2e293"
+    },
+    {
+      "id": "LYTE-USDT-PERP",
+      "name": "Roundhill Photonics & Optics ETF",
+      "assetClass": "equity",
+      "instrument": "LYTE-USDT-SWAP",
+      "okxCurrencyId": "3685",
+      "file": "okx-tradfi-lyte.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/lyte20260817150318.png",
+      "sha256": "e7d1a8797841b7f77af4d5a48cec60a56c5932ac4d170db9050d49b8afc107bf"
+    },
+    {
+      "id": "MSTU-USDT-PERP",
+      "name": "T-Rex 2X Long MSTR Daily Target ETF",
+      "assetClass": "equity",
+      "instrument": "MSTU-USDT-SWAP",
+      "okxCurrencyId": "3694",
+      "file": "okx-tradfi-mstu.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/mstu1790132105357.png",
+      "sha256": "ba34dbfe4b49113ceed1e050f0394792dcb247d52be486cb986f72f460cd7b03"
+    },
+    {
+      "id": "MU-USDT-PERP",
+      "name": "Micron Technology, Inc.",
+      "assetClass": "equity",
+      "instrument": "MU-USDT-SWAP",
+      "okxCurrencyId": "3401",
+      "file": "okx-tradfi-mu.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mu20260302142605.png",
+      "sha256": "24cc4f1680242c9971f035a41dee3ba9065f6420fff09a73ece25804f2bbada4"
+    },
+    {
+      "id": "MURATA-USDT-PERP",
+      "name": "Murata Manufacturing Co., Ltd.",
+      "assetClass": "equity",
+      "instrument": "MURATA-USDT-SWAP",
+      "okxCurrencyId": "3833",
+      "file": "okx-tradfi-murata.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/murata1793763458238.png",
+      "sha256": "01968c0ebd099d6d7412e526c5fa3a972f0d2e4f51152406026cf3addb701c05"
+    },
+    {
+      "id": "NG-USDT-COMMODITY-PERP",
+      "name": "Natural Gas (NG)",
+      "assetClass": "commodity",
+      "instrument": "NG-USDT-SWAP",
+      "okxCurrencyId": "3410",
+      "file": "okx-tradfi-ng.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ng20260304165442.png",
+      "sha256": "a428fcf4482871bdc96ffbc9dc2ac43ba8aa52730072d09e15ee105a485e0a1d"
+    },
+    {
+      "id": "OSCR-USDT-PERP",
+      "name": "Oscar Health, Inc.",
+      "assetClass": "equity",
+      "instrument": "OSCR-USDT-SWAP",
+      "okxCurrencyId": "3563",
+      "file": "okx-tradfi-oscr.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/oscr20260706100834.png",
+      "sha256": "0873cfe1c4461c05e70b1e9a95f779efafe8ce248332051e8eabb354ba7c20df"
+    },
+    {
+      "id": "PURR-USDT-PERP",
+      "name": "Hyperliquid Strategies Inc",
+      "assetClass": "equity",
+      "instrument": "PURR-USDT-SWAP",
+      "okxCurrencyId": "3690",
+      "file": "okx-tradfi-purr.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/purr1787283648277.png",
+      "sha256": "f3f8cc0bf05826506a7fb5c4ec2464cd904d1c9b1e692863244db262aaa6bbd9"
+    },
+    {
+      "id": "QNT-USDT-PERP",
+      "name": "Quantinuum INC",
+      "assetClass": "equity",
+      "instrument": "QNT-USDT-SWAP",
+      "okxCurrencyId": "3489",
+      "file": "okx-tradfi-qnt.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/qnt20260605175715.png",
+      "sha256": "0e12317ea06cadbc4e0ce032a6d7da47f3e70b9ffac0991a0990fa1ff9137818"
+    },
+    {
+      "id": "RAM-USDT-PERP",
+      "name": "Roundhill T-REX 2X Long DRAM",
+      "assetClass": "equity",
+      "instrument": "RAM-USDT-SWAP",
+      "okxCurrencyId": "3555",
+      "file": "okx-tradfi-ram.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ram20260702121042.png",
+      "sha256": "47fc9d9b7e5cb4d772c8adf8385b77af8841c863ee365af4b5aaa8fdcc2d822b"
+    },
+    {
+      "id": "SECZ-USDT-PERP",
+      "name": "Securitize Corp.",
+      "assetClass": "equity",
+      "instrument": "SECZ-USDT-SWAP",
+      "okxCurrencyId": "3742",
+      "file": "okx-tradfi-secz.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/secz1790915130646.png",
+      "sha256": "5b24e42452fe24214728dbdb403547ef507076bac7ac49dc2e541da2a3df48b7"
+    },
+    {
+      "id": "SHAZ-USDT-PERP",
+      "name": "SharonAI Holdings Inc.",
+      "assetClass": "equity",
+      "instrument": "SHAZ-USDT-SWAP",
+      "okxCurrencyId": "3568",
+      "file": "okx-tradfi-shaz.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/shaz20260710104356.png",
+      "sha256": "cbd33035bd0417bb6fdf9f3fe4a2f084277cff44cfe0576550d7a9b32c50facc"
+    },
+    {
+      "id": "SIMO-USDT-PERP",
+      "name": "Silicon Motion Technology Corp",
+      "assetClass": "equity",
+      "instrument": "SIMO-USDT-SWAP",
+      "okxCurrencyId": "3562",
+      "file": "okx-tradfi-simo.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/simo20260706100745.png",
+      "sha256": "582be0d5bb82c835f1f4a0fdb1be36fffa777bbb9fbc7518826b1e4fb06eb0e8"
+    },
+    {
+      "id": "SKDD-USDT-PERP",
+      "name": "GraniteShares 2x Short SK Hynix Daily ETF",
+      "assetClass": "equity",
+      "instrument": "SKDD-USDT-SWAP",
+      "okxCurrencyId": "3622",
+      "file": "okx-tradfi-graniteshares.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/skdd20260810125116.png",
+      "sha256": "00ecdf7dc1be1223e687167f0207ab4c52e60f9db97b349ffa4f610c47b2e293"
+    },
+    {
+      "id": "SKUU-USDT-PERP",
+      "name": "GraniteShares 2x Long SK Hynix Daily ETF",
+      "assetClass": "equity",
+      "instrument": "SKUU-USDT-SWAP",
+      "okxCurrencyId": "3623",
+      "file": "okx-tradfi-graniteshares.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/skuu20260810125040.png",
+      "sha256": "00ecdf7dc1be1223e687167f0207ab4c52e60f9db97b349ffa4f610c47b2e293"
+    },
+    {
+      "id": "SNXX-USDT-PERP",
+      "name": "Tradr 2X Long SNDK Daily ETF",
+      "assetClass": "equity",
+      "instrument": "SNXX-USDT-SWAP",
+      "okxCurrencyId": "3576",
+      "file": "okx-tradfi-snxx.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/snxx20260714165821.png",
+      "sha256": "22d03964594a42dfd6fbfd0359d6357cf97bec34d92fb0d22b910ffc5da28489"
+    },
+    {
+      "id": "SPCH-USDT-PERP",
+      "name": "Leverage Shares 2X Long SPCX Daily ETF",
+      "assetClass": "equity",
+      "instrument": "SPCH-USDT-SWAP",
+      "okxCurrencyId": "3693",
+      "file": "okx-tradfi-leverageshares.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/spch1788322283011.png",
+      "sha256": "c0d8bca91c46245652fb7c1c0937382f4e3d3d087a7bac14784efbd6d68a127c"
+    },
+    {
+      "id": "SSPC-USDT-PERP",
+      "name": "Leverage Shares 2X Short SPCX Daily ETF",
+      "assetClass": "equity",
+      "instrument": "SSPC-USDT-SWAP",
+      "okxCurrencyId": "3887",
+      "file": "okx-tradfi-leverageshares.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/sspc1794986390892.png",
+      "sha256": "c0d8bca91c46245652fb7c1c0937382f4e3d3d087a7bac14784efbd6d68a127c"
+    },
+    {
+      "id": "USAR-USDT-PERP",
+      "name": "USA Rare Earth LLC",
+      "assetClass": "equity",
+      "instrument": "USAR-USDT-SWAP",
+      "okxCurrencyId": "3432",
+      "file": "okx-tradfi-usar.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/usar20260721134205.png",
+      "sha256": "1973415c366d5327b47eed6d2ee68698f9c02fa262119114c62e1d96da296534"
+    },
+    {
+      "id": "USO-USDT-PERP",
+      "name": "United States Oil Fund",
+      "assetClass": "equity",
+      "instrument": "USO-USDT-SWAP",
+      "okxCurrencyId": "3450",
+      "file": "okx-tradfi-uso.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/uso20260511160230.png",
+      "sha256": "142795960df2fa57e15bc3f161ada2e4c2052901649deaccd3197e7ee460413a"
+    },
+    {
+      "id": "WUXIBIO-USDT-PERP",
+      "name": "Wuxi Biologics (Cayman) Inc.",
+      "assetClass": "equity",
+      "instrument": "WUXIBIO-USDT-SWAP",
+      "okxCurrencyId": "3840",
+      "file": "okx-tradfi-wuxibio.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/wuxibio1793329907762.png",
+      "sha256": "5c186ae6a54a59608df77e7b3f6ec4a6cd30a4747fa08575f0dcc40507c401f2"
+    },
+    {
+      "id": "XAG-USDT-COMMODITY-PERP",
+      "name": "Silver (XAG)",
+      "assetClass": "commodity",
+      "instrument": "XAG-USDT-SWAP",
+      "okxCurrencyId": "3374",
+      "file": "okx-tradfi-xag.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/xag20260425211337.png",
+      "sha256": "88d07bf592604cb42758a82224391010d344d72021d527b72d9a0e582ef87fb6"
+    },
+    {
+      "id": "XAU-USDT-COMMODITY-PERP",
+      "name": "Gold (XAU)",
+      "assetClass": "commodity",
+      "instrument": "XAU-USDT-SWAP",
+      "okxCurrencyId": "3370",
+      "file": "okx-tradfi-xau.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/xau20260425211417.png",
+      "sha256": "4a78a6dcb158a3c7fabf4c54ab0c8952a9ee3dd79438b98a6c844dbd6a8d743e"
+    },
+    {
+      "id": "XCU-USDT-COMMODITY-PERP",
+      "name": "Copper (XCU)",
+      "assetClass": "commodity",
+      "instrument": "XCU-USDT-SWAP",
+      "okxCurrencyId": "3409",
+      "file": "okx-tradfi-xcu.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/xcu20260302143128.png",
+      "sha256": "e275cc27ebc507970cfce4b6bb2c3ed0337570715a475e2862701fc371214320"
+    },
+    {
+      "id": "XPD-USDT-COMMODITY-PERP",
+      "name": "Palladium (XPD)",
+      "assetClass": "commodity",
+      "instrument": "XPD-USDT-SWAP",
+      "okxCurrencyId": "3390",
+      "file": "okx-tradfi-xpd.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/xpd20260425211447.png",
+      "sha256": "b8cb06d8c2c8f835936109e3ad5851ef6b7783dce4caf2dcd9d228ecf5b7bd76"
+    },
+    {
+      "id": "XPT-USDT-COMMODITY-PERP",
+      "name": "Platinum (XPT)",
+      "assetClass": "commodity",
+      "instrument": "XPT-USDT-SWAP",
+      "okxCurrencyId": "3391",
+      "file": "okx-tradfi-xpt.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/xpt20260425211518.png",
+      "sha256": "68237f4a381705b7ecd12d86aa46fe4f87d0577743eb0b464804550df845d500"
+    },
+    {
+      "id": "ZHIPU-USDT-PERP",
+      "name": "Knowledge Atlas Technology",
+      "assetClass": "equity",
+      "instrument": "ZHIPU-USDT-SWAP",
+      "okxCurrencyId": "3525",
+      "file": "okx-tradfi-zhipu.png",
+      "source": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zhipu20260624143956.png",
+      "sha256": "f457f2e0e731b5040cd9745a4a3cc94fd2681f1c77f7c5b105e7692ce8811f3c"
+    },
+    {
+      "id": "ZHONGJI-USDT-PERP",
+      "name": "Zhongji Innolight Co., Ltd. Class H",
+      "assetClass": "equity",
+      "instrument": "ZHONGJI-USDT-SWAP",
+      "okxCurrencyId": "3716",
+      "file": "okx-tradfi-zhongji.png",
+      "source": "https://static.coinall.ltd/cdn/okx/asset/currency/zhongji1788922281493.png",
+      "sha256": "cd0b0cea048cd5603971231afd462a8065d91da6d0060e89ff52de8cccb2a5be"
+    }
+  ]
+}

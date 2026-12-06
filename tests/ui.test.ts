@@ -131,7 +131,7 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.match(html, /id="watchlist-button"/);
   assert.match(html, /id="watchlist-manager"/);
   assert.match(html, /id="coin-search"[\s\S]*?type="search"/);
-  assert.match(html, /placeholder="搜索币种 \/ TradFi"/);
+  assert.match(html, /placeholder="搜索交易对、名称或交易所"/);
   assert.match(html, /id="quote-row-template"/);
   assert.match(html, /id="quotes"[\s\S]*?role="list"/);
   assert.match(html, /id="reorder-instructions"/);
@@ -158,14 +158,26 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.doesNotMatch(typescript, /nativeQuoteRowLimit|Math\.min\(selectedProducts\.length/);
   assert.match(
     typescript,
-    /remove\.addEventListener\("click", \(\) => removeProduct\(product\.id, index\)\)/,
+    /remove\.addEventListener\("click", \(\) => removeProduct\(productKey\(product\), index\)\)/,
   );
-  assert.match(typescript, /previousRemovableIndex[\s\S]*?filter\(\(entry\) => !entry\.fixed\)[\s\S]*?Math\.min\(previousRemovableIndex, buttons\.length - 1\)/);
-  assert.match(typescript, /product\.symbol\.length > 6/);
-  assert.doesNotMatch(typescript, /product\.symbol\.length > 5/);
+  assert.doesNotMatch(typescript, /product\.fixed|entry\.fixed|固定币种/);
+  assert.match(typescript, /Math\.min\(previousIndex, buttons\.length - 1\)/);
+  assert.match(html, /id="empty-watchlist"[^>]*>＋ 添加自选/);
+  assert.match(typescript, /elements\.emptyWatchlist\.addEventListener\("click", openManager\)/);
+  assert.match(html, /id="clear-watchlist"[\s\S]*?id="cancel-clear"[\s\S]*?id="confirm-clear"/);
+  assert.match(typescript, /elements\.confirmClear\.addEventListener\("click"[\s\S]*?updateSelection\(\[\]\)/);
+  assert.match(typescript, /row\.dataset\.productKey = productKey\(product\)/);
+  assert.match(typescript, /const quote = product\.venueUnavailable \? null : state\.prices\[productKey\(product\)\]/);
+  assert.match(typescript, /visibleSearchResults = searchProducts\(catalogListings,/);
+  assert.match(typescript, /catalogListings = searchableMarketListings\(catalog, backupSourceMappings\)/);
+  assert.match(html, /class="quote-venue"/);
+  assert.match(css, /\.pair-suffix\s*\{\s*flex: none/);
   assert.match(typescript, /row\.draggable = true/);
-  assert.match(typescript, /aria-keyshortcuts", "Enter Space Alt\+ArrowUp Alt\+ArrowDown"/);
-  assert.match(typescript, /aria-describedby", "reorder-instructions"/);
+  assert.match(typescript, /aria-keyshortcuts", "Enter Space Alt\+ArrowUp Alt\+ArrowDown Alt\+Enter Shift\+F10 ContextMenu"/);
+  assert.match(typescript, /aria-describedby", `\$\{flagButton\.id\} reorder-instructions`/);
+  assert.match(html, /id="quote-flag-menu" role="menu"[^>]*hidden/);
+  assert.match(html, /class="quote-flag"[^>]*aria-pressed="false"/);
+  assert.match(typescript, /elements\.quotes\.addEventListener\("contextmenu"[\s\S]*?event\.preventDefault\(\);[\s\S]*?flagMenu\.open\(row, point\)/);
   for (const eventName of ["dragstart", "dragover", "dragleave", "drop", "dragend"]) {
     assert.match(typescript, new RegExp(`addEventListener\\("${eventName}"`));
   }
@@ -175,7 +187,7 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.match(typescript, /event\.altKey[\s\S]*?event\.key === "ArrowDown"[\s\S]*?event\.key === "ArrowUp"/);
   assert.match(
     typescript,
-    /function openProductChart[\s\S]*?quote\?\.marketSource \|\| null[\s\S]*?serializeChartSelection[\s\S]*?tauriInvoke\("show_chart_window"/,
+    /function openProductChart[\s\S]*?product\.venue \?\? quote\?\.marketSource \?\? null[\s\S]*?serializeChartSelection[\s\S]*?tauriInvoke\("show_chart_window"/,
   );
   assert.match(typescript, /elements\.quotes\.addEventListener\("click"[\s\S]*?openProductChart\(productId\)/);
   assert.match(typescript, /event\.key === "Enter"[\s\S]*?event\.key === " "[\s\S]*?openProductChart\(productId\)/);
@@ -199,7 +211,11 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.match(typescript, /USD\/USDT/);
   assert.match(typescript, /scrollHeight > elements\.quotes\.clientHeight/);
   assert.match(typescript, /tauriInvoke\("resize_monitor_height"/);
-  assert.match(css, /grid-template-columns:\s*54px minmax\(0, 1fr\) 40px/);
+  assert.match(typescript, /function addProduct\b[^}]+?updateSelection\([^;]+;\s*fitOnNextQuoteLayout = true;/);
+  assert.match(typescript, /if \(!requestedLayout\.managementOpen && fitOnNextQuoteLayout\) \{\s*requestedLayout\.fitToContents = true;\s*fitOnNextQuoteLayout = false;/);
+  assert.match(css, /\.quote-row\s*\{[^}]*height: 33px;[^}]*grid-template-columns:\s*minmax\(0, 1fr\) max-content minmax\(48px, max-content\);[^}]*grid-template-rows:\s*1fr/);
+  assert.match(css, /\.price\s*\{[^}]*grid-column: 2;/);
+  assert.match(css, /\.change\s*\{[^}]*grid-column: 3;/);
   assert.match(css, /\.resize-handle\s*\{[\s\S]*?cursor:\s*ns-resize/);
   assert.match(css, /\.quote-row\[draggable="true"\][\s\S]*?cursor:\s*grab[\s\S]*?-webkit-app-region:\s*no-drag/);
   assert.match(css, /\.quotes\.is-reordering \.quote-row[\s\S]*?cursor:\s*grabbing/);
@@ -251,6 +267,7 @@ test("provides one switchable candlestick window with native controls and a comp
   const chartHtml = readProjectFile("src/chart.html");
   const chartCss = readProjectFile("src/chart.css");
   const chartTypescript = readProjectFile("src/chart.ts");
+  const chartRenderer = readProjectFile("src/chart-canvas.ts");
   const chartViewport = readProjectFile("src/chart-viewport.ts");
   const candleHistory = readProjectFile("src/candle-history.ts");
   const frontendBuild = readProjectFile("scripts/frontend.ts");
@@ -293,36 +310,72 @@ test("provides one switchable candlestick window with native controls and a comp
   for (const interval of ["1m", "5m", "15m", "1h", "1d"]) {
     assert.match(chartHtml, new RegExp(`data-interval="${interval}"`));
   }
-  assert.match(chartHtml, /id="close-chart"[\s\S]*?aria-label="关闭 K 线图并返回行情窗口"/);
-  assert.match(chartHtml, /id="minimize-chart"[\s\S]*?aria-label="最小化 K 线图"/);
-  assert.match(chartTypescript, /invokeTauri<void>\("minimize_chart_window"\)/);
+  assert.match(chartHtml, /id="interval-menu-toggle"[^>]*aria-controls="interval-options"/);
+  assert.match(chartHtml, /id="interval-options"[^>]*hidden/);
+  for (const tool of ["trend", "horizontal", "vertical", "rectangle", "fibonacci"]) {
+    assert.match(chartHtml, new RegExp(`data-drawing-tool="${tool}" aria-label="[^"]+"`));
+  }
+  assert.match(chartHtml, /id="more-drawing-tools"[^>]*aria-expanded="false"[^>]*aria-controls="drawing-tool-options"/);
+  const moreDrawings = chartHtml.match(/<div id="drawing-tool-options"[^>]+hidden>([\s\S]*?)<\/button>\s*<\/div>/)?.[1] ?? "";
+  for (const tool of ["trend", "horizontal", "vertical", "horizontal-ray", "ray", "extended", "channel"]) {
+    assert.match(moreDrawings, new RegExp(`data-drawing-tool="${tool}" aria-label="[^"]+"`));
+  }
+  assert.match(chartHtml, /id="delete-drawing"[^>]+aria-label=/);
+  assert.match(chartHtml, /id="drawing-canvas" aria-hidden="true"/);
+  assert.doesNotMatch(chartHtml, /id="(?:close|minimize)-chart"|chart-window-controls/);
+  assert.doesNotMatch(chartTypescript, /minimize_chart_window/);
   assert.match(chartHtml, /id="state-message"[\s\S]*?aria-live="polite"/);
   assert.match(chartHtml, /id="retry-button"/);
-  assert.match(chartHtml, /class="view-toolbar"[\s\S]*?id="zoom-out"[\s\S]*?id="reset-view"[\s\S]*?id="zoom-in"/);
+  const navigationTools = chartHtml.match(/<div class="view-toolbar"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? "";
+  for (const control of ["zoom-out", "zoom-in", "pan-left", "pan-right", "reset-view"]) {
+    assert.match(navigationTools, new RegExp(`<button[^>]*id="${control}"[^>]*aria-label="[^"]+"`));
+  }
   assert.match(chartHtml, /id="view-caption"/);
-  assert.match(chartHtml, /滚轮缩放 · 拖拽平移 · 双击重置/);
+  assert.match(chartHtml, /<footer class="chart-footer">[\s\S]*?<time id="chart-clock" role="timer"[\s\S]*?<select id="chart-timezone" aria-label="选择图表时区"/);
+  const footer = chartHtml.match(/<footer class="chart-footer">[\s\S]*?<\/footer>/)?.[0] ?? "";
+  assert.match(footer, /id="go-to-start"[\s\S]*?id="go-to-latest"[\s\S]*?id="chart-timezone"/);
+  for (const range of ["1D", "5D", "1M", "3M", "6M", "1Y"]) {
+    assert.match(footer, new RegExp(`data-chart-range="${range}"`));
+  }
+  for (const id of ["sidebar-data-toggle", "sidebar-objects-toggle", "sidebar-object-list", "sidebar-delete-selected"]) {
+    assert.match(chartHtml, new RegExp(`id="${id}"`));
+  }
+  const topToolbar = chartHtml.match(/<header class="chart-header"[^>]*>[\s\S]*?<\/header>/)?.[0] ?? "";
+  assert.match(topToolbar, /id="chart-symbol"[\s\S]*?id="interval-toolbar"[\s\S]*?id="toggle-grid"/);
+  const toolRail = chartHtml.match(/<nav class="chart-tool-rail"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
+  assert.match(toolRail, /id="toggle-crosshair"[\s\S]*?data-drawing-tool="trend"[\s\S]*?id="delete-drawing"/);
+  const plotPane = chartHtml.match(/<section class="chart-stage"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.match(plotPane, /id="candle-canvas"[\s\S]*?id="legend-product-icon"[\s\S]*?id="legend-values"/);
+  assert.match(plotPane, /id="price-axis-drag"[^>]*tabindex="0"[^>]*aria-controls="price-scale-menu"/);
+  assert.match(plotPane, /id="price-scale-auto"[^>]*aria-pressed="true">A<\/button>/);
+  assert.match(plotPane, /id="price-scale-log"[^>]*aria-pressed="false">L<\/button>/);
+  assert.match(plotPane, /id="price-scale-menu" role="menu"[^>]*hidden/);
+  assert.match(plotPane, /id="price-menu-auto" role="menuitemcheckbox"/);
+  assert.match(plotPane, /id="price-menu-linear" role="menuitemradio"/);
+  assert.match(plotPane, /id="price-menu-log" role="menuitemradio"/);
+  assert.match(chartCss, /#price-axis-drag\s*\{[^}]*width:\s*var\(--price-axis-width\);[^}]*cursor:\s*ns-resize;[^}]*touch-action:\s*none;/);
+  assert.match(chartHtml, /在图表上滚轮或使用加减键缩放/);
   assert.match(chartHtml, /按 Home 查看最早已加载数据，按 End 查看最新数据，按 0 或双击重置视图/);
   assert.match(chartHtml, /<script type="module" src="\.\/chart\.js"><\/script>/);
-  assert.match(chartCss, /\.chart-shell\s*\{[\s\S]*?width:\s*100vw;[\s\S]*?height:\s*100vh;/);
+  assert.match(chartCss, /\.chart-shell\s*\{[^}]*height:\s*100%;/);
   assert.match(chartCss, /#candle-canvas\s*\{[\s\S]*?width:\s*100%;[\s\S]*?height:\s*100%;/);
-  assert.match(chartCss, /#candle-canvas\s*\{[\s\S]*?overscroll-behavior:\s*none;[\s\S]*?touch-action:\s*none;/);
+  assert.match(chartCss, /#candle-canvas\s*\{[^}]*touch-action:\s*none;/);
+  assert.match(chartCss, /#candle-canvas\s*\{[^}]*overscroll-behavior:\s*none;/);
   assert.match(chartCss, /#candle-canvas\s*\{[\s\S]*?cursor:\s*crosshair/);
   assert.doesNotMatch(chartCss, /cursor:\s*grabb?ing|cursor:\s*grab\b/);
   assert.match(chartHtml, /<canvas id="crosshair-canvas" aria-hidden="true"><\/canvas>/);
   assert.match(chartHtml, /id="history-start-marker" role="img" aria-label="已确认的历史起点" hidden/);
   assert.match(chartHtml, /id="current-price-canvas" aria-hidden="true"/);
   assert.match(chartHtml, /id="current-price-marker" role="img" aria-label="当前价格" hidden/);
-  assert.match(chartCss, /#current-price-marker\s*\{[\s\S]*?pointer-events:\s*none;/);
+  assert.match(chartCss, /#current-price-marker,\s*#history-start-marker,\s*\.crosshair-marker\s*\{[^}]*pointer-events:\s*none;/);
   assert.match(chartHtml, /确认已到达历史起点后，日期轴才会显示起点旗标/);
-  assert.match(chartCss, /#history-start-marker\s*\{[\s\S]*?pointer-events:\s*none;/);
-  assert.match(chartTypescript, /layoutChartTimeAxis\(viewport, candles\.length/);
+  assert.match(chartRenderer, /layoutChartTimeAxis\(viewport, candles\.length/);
   assert.doesNotMatch(chartTypescript, /isCandleViewportFull/);
   assert.match(chartCss, /#crosshair-canvas\s*\{[\s\S]*?pointer-events:\s*none;/);
   assert.match(chartCss, /#candle-canvas:focus-visible/);
-  assert.match(chartCss, /@media \(min-width: 960px\)[\s\S]*?padding-right: max\(248px, env\(safe-area-inset-right\)\)/);
 
   assert.match(chartTypescript, /createCandleHistoryLoader\(\{/);
-  assert.match(chartTypescript, /devicePixelRatio/);
+  assert.match(chartRenderer, /devicePixelRatio/);
   assert.match(chartTypescript, /new ResizeObserver\(scheduleDraw\)/);
   assert.match(chartTypescript, /listen<string>\("chart-selection-changed"/);
   assert.match(chartTypescript, /invokeTauri<unknown>\("get_chart_selection"\)/);
@@ -334,11 +387,11 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.match(chartTypescript, /viewport = createCandleViewport\(candles\.length\)/);
   assert.match(chartTypescript, /navigation\?\.zoom\(scale, anchor\)/);
   assert.match(chartTypescript, /candleViewportBounds\(viewport, candles\.length\)/);
-  assert.match(chartTypescript, /candleBarGeometry\(plot\.width, viewport\.count\)/);
+  assert.match(chartRenderer, /candleBarGeometry\(plot\.width, viewport\.count\)/);
   assert.match(chartHtml, /id="history-message"[\s\S]*?aria-live="polite"/);
   assert.match(chartHtml, /id="load-older"[\s\S]*?aria-label="继续加载更早的同源 K 线"/);
-  assert.match(chartTypescript, /index \+ 0\.5 - viewport\.start/);
-  assert.match(chartTypescript, /context\.rect\(plot\.left, plot\.top, plot\.width, plot\.height\)[\s\S]*?context\.clip\(\)/);
+  assert.match(chartRenderer, /index \+ 0\.5 - viewport\.start/);
+  assert.match(chartRenderer, /context\.rect\(plot\.left, plot\.top, plot\.width, plot\.height\)[\s\S]*?context\.clip\(\)/);
   assert.match(chartTypescript, /addEventListener\("wheel", handleCanvasWheel, \{ passive: false \}\)/);
   assert.match(chartTypescript, /event\.preventDefault\(\)[\s\S]*?zoomViewport\(Math\.exp/);
   for (const pointerEvent of ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"]) {
@@ -366,7 +419,6 @@ test("provides one switchable candlestick window with native controls and a comp
     "core:event:allow-unlisten",
     "allow-get-chart-selection",
     "allow-close-chart-window",
-    "allow-minimize-chart-window",
   ]);
   assert.doesNotMatch(
     JSON.stringify(chartCapability),
@@ -374,16 +426,13 @@ test("provides one switchable candlestick window with native controls and a comp
   );
   assert.match(tauriBuild, /"show_chart_window"/);
   assert.match(tauriBuild, /"get_chart_selection"/);
-  assert.match(tauriBuild, /"minimize_chart_window"/);
+  assert.doesNotMatch(tauriBuild, /"minimize_chart_window"/);
   assert.match(tauriBuild, /"close_chart_window"/);
   assert.match(rust, /const CHART_SELECTION_EVENT: &str = "chart-selection-changed"/);
   assert.match(rust, /fn show_chart_window[\s\S]*?chart\.show\(\)[\s\S]*?chart\.maximize\(\)/);
   assert.match(rust, /fn close_chart_window[\s\S]*?validate_chart_window\(window\.label\(\)\)\?;\s*hide_chart_window\(&app\)/);
   assert.match(rust, /fn hide_chart_window[\s\S]*?\.hide\(\)[\s\S]*?store\(false[\s\S]*?ActivationPolicy::Accessory[\s\S]*?show_main_window\(app\)/);
-  const minimizeChartFunction = rust.match(/fn minimize_chart_window[\s\S]*?\r?\n}/)?.[0];
-  assert.ok(minimizeChartFunction);
-  assert.match(minimizeChartFunction, /validate_chart_window\(window\.label\(\)\)\?;\s*window\.minimize\(\)/);
-  assert.doesNotMatch(minimizeChartFunction, /\.hide\(|store\(false/);
+  assert.doesNotMatch(rust, /fn minimize_chart_window/);
   assert.match(rust, /ActivationPolicy::Regular/);
   assert.match(rust, /RunEvent::Reopen[\s\S]*?ChartWindowState[\s\S]*?chart\.unminimize\(\)[\s\S]*?chart\.show\(\)[\s\S]*?chart\.set_focus\(\)/);
   assert.match(rust, /hides_on_close[\s\S]*?label == CHART_WINDOW_LABEL/);
@@ -392,7 +441,14 @@ test("provides one switchable candlestick window with native controls and a comp
     /fn show_chart_window[\s\S]*?\r?\n}\r?\n\r?\n#\[tauri::command\]\r?\nfn get_chart_selection/,
   )?.[0];
   assert.ok(showChartFunction);
-  assert.match(showChartFunction, /if !was_open \{\s*chart\.maximize\(\)/);
+  assert.match(showChartFunction, /chart\.unminimize\(\)[^;]*;\s*let restore_maximized\s*=\s*place_chart_on_primary_monitor\(&chart, was_open\)[^;]*;\s*chart\.show\(\)/);
+  assert.match(showChartFunction, /if !was_open \|\| restore_maximized \{[\s\S]*?chart\.maximize\(\)/);
+  const placement = rust.match(/fn place_chart_on_primary_monitor\b[\s\S]*?\r?\n}/)?.[0];
+  assert.ok(placement);
+  assert.match(placement, /chart\.primary_monitor\(\)\?[\s\S]*?if was_open\s*&& chart\s*\.current_monitor\(\)\?[\s\S]*?current\.position\(\) == primary\.position\(\)[\s\S]*?return Ok\(false\)/);
+  assert.match(placement, /let was_maximized = chart\.is_maximized\(\)\?;\s*if was_maximized \{\s*chart\.unmaximize\(\)\?;\s*}\s*let position = primary\.work_area\(\)\.position;/);
+  assert.match(placement, /position\.to_logical::<f64>\(primary\.scale_factor\(\)\)[\s\S]*?chart\.set_position\(position\)\?;\s*Ok\(was_maximized\)/);
+  assert.doesNotMatch(placement, /main_window|MAIN_WINDOW_LABEL/);
   assert.doesNotMatch(showChartFunction, /main\.(?:hide|close)\(|hide_main_window/);
 });
 
@@ -451,7 +507,7 @@ test("provides a compact single-instance About window with a scoped repository l
     /<button[\s\S]*?id="repository-link"[\s\S]*?aria-label="在 GitHub 上打开 Crypto Top 仓库"/,
   );
   assert.match(aboutHtml, /<svg[\s\S]*?aria-hidden="true"/);
-  assert.doesNotMatch(aboutHtml, /https:\/\/github\.com\/ArchLinuxStudio\/btc-price-monitor/);
+  assert.doesNotMatch(aboutHtml, /https:\/\/github\.com\//);
   assert.match(aboutHtml, /GNU GPL v3\.0/);
   assert.match(aboutHtml, /GPL-3\.0-only/);
   assert.doesNotMatch(aboutHtml, /<details\b|\{\{GPL_LICENSE_TEXT\}\}|class="license-text"/);
@@ -461,10 +517,9 @@ test("provides a compact single-instance About window with a scoped repository l
   );
   assert.match(aboutCss, /\.github-link:focus-visible/);
 
-  assert.match(
-    aboutTypescript,
-    /const repositoryUrl = "https:\/\/github\.com\/ArchLinuxStudio\/btc-price-monitor"/,
-  );
+  const repositoryUrl = aboutTypescript.match(/const repositoryUrl = "([^"]+)"/)?.[1];
+  assert.ok(repositoryUrl);
+  assert.match(repositoryUrl, /^https:\/\/github\.com\/[a-z\d-]+\/btc-price-monitor$/i);
   assert.match(aboutTypescript, /\.openUrl\(repositoryUrl\)/);
   assert.doesNotMatch(aboutTypescript, /location\.(?:assign|replace)|window\.open/);
 
@@ -486,7 +541,7 @@ test("provides a compact single-instance About window with a scoped repository l
   assert.deepEqual(aboutCapability.permissions, [
     {
       identifier: "opener:allow-open-url",
-      allow: [{ url: "https://github.com/ArchLinuxStudio/btc-price-monitor" }],
+      allow: [{ url: repositoryUrl }],
     },
   ]);
   assert.deepEqual(tauriConfig.app.security.capabilities, [
@@ -524,7 +579,14 @@ test("isolates the tray settings window and its autostart permissions", () => {
     permissions: string[];
   };
   assert.deepEqual(capability.windows, ["settings"]);
-  assert.deepEqual(capability.permissions, ["allow-get-autostart-enabled", "allow-set-autostart-enabled", "allow-get-temperature-status"]);
+  assert.deepEqual(capability.permissions, ["allow-get-autostart-enabled", "allow-set-autostart-enabled", "allow-get-temperature-status",
+    "allow-get-drawing-sync-config", "allow-set-drawing-sync-enabled"]);
+  const main = JSON.parse(readProjectFile("src-tauri/capabilities/main.json")) as {permissions: string[]};
+  assert.ok(main.permissions.includes("allow-pull-drawing-cloud") && main.permissions.includes("allow-push-drawing-cloud"));
+  assert.ok(!main.permissions.includes("allow-set-drawing-sync-enabled"));
+  for (const window of ["chart", "about"]) {
+    assert.doesNotMatch(readProjectFile(`src-tauri/capabilities/${window}.json`), /drawing-sync|drawing-cloud/);
+  }
   for (const window of ["main", "about", "chart"]) {
     assert.doesNotMatch(readProjectFile(`src-tauri/capabilities/${window}.json`), /autostart/);
     assert.doesNotMatch(readProjectFile(`src-tauri/capabilities/${window}.json`), /temperature/);
@@ -532,6 +594,8 @@ test("isolates the tray settings window and its autostart permissions", () => {
 
   const html = readProjectFile("src/settings.html");
   const typescript = readProjectFile("src/settings.ts");
+  assert.match(html, /id="drawing-auth-help"/);
+  assert.match(html, /gh auth login --hostname github\.com --web/);
   assert.match(html, /开机自动启动/);
   assert.match(html, /type="checkbox"/);
   assert.match(html, /aria-live="polite"/);

@@ -2,26 +2,34 @@ import {
   CANDLE_INTERVALS,
   CandleHistoryError,
   candleIntervalLabel,
+  candleIntervalDurationMs,
+  supportedCandleIntervals,
   candleSourceLabel,
   createCandleHistoryLoader,
   fetchRecentCandleHistory,
 } from "./candle-history.js";
 import type { Candle, CandleInterval } from "./candle-history.js";
 import { parseChartSelection, serializeChartSelection } from "./chart-selection.js";
-import { productQuoteCurrency, productMarketBadge, productMarketDescription } from "./product-labels.js";
+import { marketSourceNames, productDisplaySymbol, productQuoteCurrency, productMarketBadge, productMarketDescription } from "./product-labels.js";
 import type { ChartSelection } from "./chart-selection.js";
 import { ChartNavigation } from "./chart-navigation.js";
+import { dateRangeViewport, isChartDateRange, rangeInterval, type ChartDateRange } from "./chart-date-range.js";
+import { createChartSidebar } from "./chart-sidebar.js";
 import { projectChartCrosshair } from "./chart-crosshair.js";
-import type { ChartPlot } from "./chart-crosshair.js";
-import { layoutChartTimeAxis } from "./chart-time-axis.js";
+import { AXIS_FONT, CHART_COLORS, chartPlot, paintCandleFrame, prepareChartCanvas, type ChartScale } from "./chart-canvas.js";
+import { createChartClock } from "./chart-clock.js";
+import { ChartDrawingController } from "./chart-drawing-controller.js";
+import { createDrawingPicker } from "./chart-drawing-picker.js";
+import { createChartToolbar } from "./chart-toolbar.js";
 import { ChartCurrentPrice } from "./chart-current-price.js";
 import type { ChartCurrentPriceState } from "./chart-current-price.js";
 import { ChartLiveCandles } from "./chart-live-candles.js";
 import { projectChartPriceLine } from "./chart-price-line.js";
-import { chartPriceTicks } from "./chart-price-axis.js";
+import { ChartPriceControls } from "./chart-price-controls.js";
+import { formatAxisPrice } from "./chart-price-axis.js";
+import { panPriceRange, type ChartPriceRange } from "./chart-price-scale.js";
 import {
   MIN_VISIBLE_CANDLES,
-  candleBarGeometry,
   candleViewportBounds,
   createCandleViewport,
   isCandleViewportReset,
@@ -29,7 +37,7 @@ import {
 } from "./chart-viewport.js";
 import type { CandleViewport } from "./chart-viewport.js";
 import { formatUsdPrice } from "./price-format.js";
-import type { MarketSource } from "./price-feed.js";
+import { createProductIcon } from "./product-icons.js";
 
 interface TauriEvent<T> {
   payload: T;
@@ -53,6 +61,8 @@ type ChartStateKind = "loading" | "empty" | "error" | "ready";
 interface PanState {
   readonly pointerId: number;
   readonly startClientX: number;
+  readonly startClientY: number;
+  readonly startPriceRange: ChartPriceRange | null;
   readonly startViewport: CandleViewport;
 }
 
@@ -72,18 +82,18 @@ const elements = {
   stateMessage: document.querySelector<HTMLParagraphElement>("#state-message")!,
   stateSpinner: document.querySelector<HTMLSpanElement>("#state-spinner")!,
   retry: document.querySelector<HTMLButtonElement>("#retry-button")!,
-  minimize: document.querySelector<HTMLButtonElement>("#minimize-chart")!,
-  close: document.querySelector<HTMLButtonElement>("#close-chart")!,
   intervalToolbar: document.querySelector<HTMLElement>("#interval-toolbar")!,
   intervalButtons: Array.from(
     document.querySelectorAll<HTMLButtonElement>("#interval-toolbar [data-interval]"),
   ),
-  intervalCaption: document.querySelector<HTMLSpanElement>("#interval-caption")!,
   viewCaption: document.querySelector<HTMLSpanElement>("#view-caption")!,
+  dateRanges: document.querySelectorAll<HTMLButtonElement>("[data-chart-range]"),
   zoomOut: document.querySelector<HTMLButtonElement>("#zoom-out")!,
   zoomIn: document.querySelector<HTMLButtonElement>("#zoom-in")!,
+  panLeft: document.querySelector<HTMLButtonElement>("#pan-left")!,
+  panRight: document.querySelector<HTMLButtonElement>("#pan-right")!,
   resetView: document.querySelector<HTMLButtonElement>("#reset-view")!,
-  symbol: document.querySelector<HTMLHeadingElement>("#chart-symbol")!,
+  symbol: document.querySelector<HTMLSpanElement>("#chart-symbol")!,
   productName: document.querySelector<HTMLElement>("#product-name")!,
   marketBadge: document.querySelector<HTMLSpanElement>("#market-badge")!,
   sourceName: document.querySelector<HTMLSpanElement>("#source-name")!,
@@ -91,12 +101,15 @@ const elements = {
   historyMessage: document.querySelector<HTMLSpanElement>("#history-message")!,
   loadOlder: document.querySelector<HTMLButtonElement>("#load-older")!,
   legend: document.querySelector<HTMLElement>("#chart-legend")!,
+  legendProductIcon: document.querySelector<HTMLElement>("#legend-product-icon")!,
   legendInterval: document.querySelector<HTMLElement>("#legend-interval")!,
   legendValues: document.querySelector<HTMLElement>("#legend-values")!,
   legendOpen: document.querySelector<HTMLElement>("#legend-open")!,
   legendHigh: document.querySelector<HTMLElement>("#legend-high")!,
   legendLow: document.querySelector<HTMLElement>("#legend-low")!,
   legendClose: document.querySelector<HTMLElement>("#legend-close")!,
+  feedIndicator: document.querySelector<HTMLElement>("#feed-indicator")!,
+  legendChange: document.querySelector<HTMLElement>("#legend-change")!,
   legendTime: document.querySelector<HTMLElement>("#legend-time")!,
   axisCurrency: document.querySelector<HTMLElement>("#axis-currency")!,
   toggleCrosshair: document.querySelector<HTMLButtonElement>("#toggle-crosshair")!,
@@ -106,47 +119,10 @@ const elements = {
 };
 
 const intervalValues = new Set<CandleInterval>(CANDLE_INTERVALS.map(({ value }) => value));
-const AXIS_FONT = '600 12px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-const CHART_COLORS = Object.freeze({
-  grid: "#242832", border: "#2a2e39", text: "#b2b5be",
-  up: "#26a69a", down: "#ef5350", muted: "#787b86", crosshair: "#9598a1",
-});
-const marketSourceNames: Readonly<Record<MarketSource, string>> = Object.freeze({
-  coinbase: "Coinbase",
-  kraken: "Kraken",
-  bitstamp: "Bitstamp",
-  bitfinex: "Bitfinex",
-  bybit: "Bybit",
-  gate: "Gate",
-  okx: "OKX",
-});
-const utcIntradayFormatter = new Intl.DateTimeFormat("zh-CN", {
-  timeZone: "UTC",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-const utcDailyFormatter = new Intl.DateTimeFormat("zh-CN", {
-  timeZone: "UTC",
-  year: "2-digit",
-  month: "2-digit",
-  day: "2-digit",
-});
-const utcSummaryFormatter = new Intl.DateTimeFormat("zh-CN", {
-  timeZone: "UTC",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 let selection: ChartSelection | null = null;
 let selectionKey: string | null = null;
 let selectedInterval: CandleInterval = "1h";
+let dateRange: ChartDateRange | null = null;
 let candles: Candle[] = [];
 let viewport = createCandleViewport(0);
 let navigation: ChartNavigation | null = null;
@@ -161,18 +137,32 @@ let currentPriceKey: string | null = null;
 let currentPriceState: ChartCurrentPriceState = { quote: null, stale: true };
 let liveCandles: ChartLiveCandles | null = null;
 let crosshairPointer: { readonly clientX: number; readonly clientY: number } | null = null;
-let crosshairScale: { readonly plot: ChartPlot; readonly low: number; readonly high: number } | null = null;
+let crosshairScale: ChartScale | null = null;
 let removeSelectionListener: (() => void) | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let crosshairEnabled = true;
 let gridEnabled = true;
+let chartStyle: "candles" | "line" = "candles";
+const chartClock = createChartClock(scheduleDraw);
+const drawingPicker = createDrawingPicker();
+const chartToolbar = createChartToolbar(selectInterval, style => {
+  chartStyle = style;
+  scheduleDraw();
+});
+const priceControls = new ChartPriceControls(() => crosshairScale, scheduleDraw);
+const drawingController = new ChartDrawingController(elements.canvas, () => {
+  if (!crosshairScale || !candles.length || !elements.state.hidden) return null;
+  const { plot, low, high, mode } = crosshairScale;
+  return { plot, low, high, mode, candles, viewport, intervalMs: candleIntervalDurationMs(selectedInterval) };
+});
+const sidebar = createChartSidebar(drawingController);
 
 function tauriApi(): TauriApi | null {
   const tauri = (globalThis as TauriGlobal).__TAURI__;
   return tauri && tauri.core && typeof tauri.core.invoke === "function" ? tauri : null;
 }
 
-function invokeTauri<T>(command: "get_chart_selection" | "minimize_chart_window" | "close_chart_window"): Promise<T> {
+function invokeTauri<T>(command: "get_chart_selection" | "close_chart_window"): Promise<T> {
   const invoke = tauriApi()?.core?.invoke;
   if (!invoke) return Promise.reject(new Error("Tauri API is unavailable"));
   return invoke<T>(command);
@@ -187,43 +177,59 @@ function intervalLabel(interval: CandleInterval): string {
 }
 
 function updateIntervalUi(): void {
+  const supported = supportedCandleIntervals(selection?.marketSource);
+  if (!supported.some(({ value }) => value === selectedInterval)) selectedInterval = "1h";
   const label = intervalLabel(selectedInterval);
-  elements.intervalCaption.textContent = `每根 ${label}`;
   elements.legendInterval.textContent = label;
   for (const button of elements.intervalButtons) {
     const interval = button.dataset.interval;
+    button.disabled = !supported.some(({ value }) => value === interval);
     const selected = interval === selectedInterval;
     button.setAttribute("aria-pressed", String(selected));
     if (isCandleInterval(interval)) {
       button.setAttribute("aria-label", `每根 K 线 ${intervalLabel(interval)}`);
     }
   }
+  chartToolbar.setIntervals(supported, selectedInterval);
 }
 
 function updateInstrumentUi(nextSelection: ChartSelection | null): void {
+  dateRange = null;
+  updateIntervalUi();
+  elements.axisCurrency.hidden = !nextSelection;
+  const source = nextSelection?.marketSource;
+  if (nextSelection && source && candleSourceLabel(source)) {
+    drawingController.setMarket(nextSelection.product.id, source);
+  } else {
+    drawingController.setMarket(null, null);
+  }
   if (!nextSelection) {
+    elements.legendProductIcon.replaceChildren();
     elements.symbol.textContent = "K线图";
     elements.productName.textContent = "等待主界面选择标的";
     elements.marketBadge.textContent = "行情";
+    elements.marketBadge.removeAttribute("aria-label");
     elements.sourceName.textContent = "—";
-    elements.axisCurrency.textContent = "USD";
     return;
   }
 
   const { product, marketSource } = nextSelection;
-  const perpetual = product.marketType === "perpetual";
-  elements.symbol.textContent = perpetual || product.quoteCurrency === "USDT" ? product.symbol : `${product.symbol}USD`;
+  elements.legendProductIcon.replaceChildren(createProductIcon(product));
+  elements.symbol.textContent = productDisplaySymbol(product, marketSource ?? product.venue);
   elements.productName.textContent = product.name;
   elements.marketBadge.textContent = productMarketBadge(product);
   elements.marketBadge.setAttribute("aria-label", `${productQuoteCurrency(product)} ${productMarketDescription(product)}`);
   elements.axisCurrency.textContent = productQuoteCurrency(product);
   const supportedSource = candleSourceLabel(marketSource);
+  const venue = marketSource ?? product.venue;
   elements.sourceName.textContent = supportedSource
-    ?? (marketSource ? `${marketSourceNames[marketSource]} · 暂无K线` : "等待行情源");
+    ?? (venue ? `${marketSourceNames[venue]} · 暂无K线` : "等待行情源");
 }
 
 function setChartState(kind: ChartStateKind, message: string): void {
   const ready = kind === "ready";
+  priceControls.setAvailable(ready);
+  drawingPicker.setEnabled(ready);
   elements.stage.setAttribute("aria-busy", String(kind === "loading"));
   elements.state.hidden = ready;
   elements.stateMessage.textContent = message;
@@ -232,6 +238,8 @@ function setChartState(kind: ChartStateKind, message: string): void {
 }
 
 function abortHistoryRequest(): void {
+  priceControls.cancel();
+  drawingController.cancelInteraction();
   liveCandles?.stop();
   liveCandles = null;
   clearCrosshair();
@@ -276,23 +284,9 @@ function ensureCurrentPrice(): void {
   }
 }
 
-function chartPlot(width: number, height: number): ChartPlot {
-  const left = 8;
-  const top = 76;
-  const right = width < 520 ? 96 : 104;
-  const bottom = 40;
-  return {
-    left,
-    top,
-    width: Math.max(1, width - left - right),
-    height: Math.max(1, height - top - bottom),
-  };
-}
-
 function cancelPan(releaseCapture = true): void {
   const activePan = panState;
   panState = null;
-  elements.canvas.classList.remove("is-panning");
   if (!activePan || !releaseCapture || !elements.canvas.hasPointerCapture(activePan.pointerId)) {
     return;
   }
@@ -314,13 +308,16 @@ function updateViewportControls(): void {
   elements.zoomIn.disabled = total === 0 || viewport.count <= minimum + tolerance;
   elements.zoomOut.disabled = total === 0
     || viewport.count >= (navigation?.maximumViewportCount ?? 0) - tolerance;
-  elements.resetView.disabled = total === 0 || (reset && !navigation?.needsOlder);
+  elements.resetView.disabled = total === 0 || (reset && !navigation?.needsOlder && !priceControls.manualRange);
   elements.goToStart.disabled = total === 0;
   elements.goToLatest.disabled = total === 0;
-  elements.canvas.classList.toggle("is-pannable", total > 0);
-  elements.viewCaption.textContent = total === 0
-    ? "显示 0 / 0 根 · UTC+0"
-    : `显示 ${bounds.endIndex - bounds.startIndex} / ${total} 根 · UTC+0`;
+  for (const button of elements.dateRanges) {
+    button.disabled = total === 0;
+    button.setAttribute("aria-pressed", String(button.dataset.chartRange === dateRange));
+  }
+  elements.panLeft.disabled = total === 0;
+  elements.panRight.disabled = total === 0;
+  elements.viewCaption.textContent = `显示 ${bounds.endIndex - bounds.startIndex} / ${total} 根`;
   elements.historyMessage.textContent = navigation?.historyMessage ?? "";
   elements.loadOlder.hidden = !navigation?.canLoadOlder
     || (!navigation.needsOlder && total > 0);
@@ -334,17 +331,19 @@ function updateReadySummary(): void {
   const first = candles[bounds.startIndex];
   const last = candles[bounds.endIndex - 1];
   const visibleCount = bounds.endIndex - bounds.startIndex;
-  const summary = `${selection.product.symbol}，${currentSourceLabel()}，每根 ${intervalLabel(selectedInterval)}，`
+  const timeRange = `${chartClock.formatter.detail(first.openTime)} 至 ${chartClock.formatter.detail(last.openTime)}`;
+  const symbol = productDisplaySymbol(selection.product, selection.marketSource ?? selection.product.venue);
+  const summary = `${symbol}，${currentSourceLabel()}，每根 ${intervalLabel(selectedInterval)}，`
     + `已加载 ${candles.length} 根；当前显示第 ${bounds.startIndex + 1} 至 ${bounds.endIndex} 根，`
-    + `从 ${utcSummaryFormatter.format(first.openTime)} 到 ${utcSummaryFormatter.format(last.openTime)} UTC；`
+    + `${timeRange}；`
     + `视图末根开盘 ${formatUsdPrice(last.open)}，最高 ${formatUsdPrice(last.high)}，`
     + `最低 ${formatUsdPrice(last.low)}，收盘 ${formatUsdPrice(last.close)}`;
   elements.summary.textContent = summary;
   elements.canvas.setAttribute(
     "aria-label",
-    `${selection.product.symbol} 每根 ${intervalLabel(selectedInterval)} K 线图，`
+    `${symbol}，${currentSourceLabel()}，每根 ${intervalLabel(selectedInterval)} K 线图，`
       + `当前显示 ${visibleCount} / ${candles.length} 根，`
-      + `${utcSummaryFormatter.format(first.openTime)} 至 ${utcSummaryFormatter.format(last.openTime)} UTC`,
+      + timeRange,
   );
 }
 
@@ -353,10 +352,17 @@ function updateViewportPresentation(updateAccessibility = true): void {
   if (updateAccessibility) updateReadySummary();
 }
 
+function fitSelectedDateRange(): void {
+  if (!dateRange || !navigation || !candles.length) return;
+  const target = dateRangeViewport(candles, dateRange);
+  if (target.start !== viewport.start || target.count !== viewport.count) navigation.setViewport(target);
+}
+
 function syncNavigation(prepended: number): void {
   if (!navigation) return;
   candles = navigation.candles;
   viewport = navigation.viewport;
+  fitSelectedDateRange();
   if (panState && prepended !== 0) {
     panState = {
       ...panState,
@@ -375,7 +381,9 @@ function syncNavigation(prepended: number): void {
 }
 
 function resetViewport(): void {
+  dateRange = null;
   cancelPan();
+  priceControls.reset();
   navigation?.reset();
   viewport = createCandleViewport(candles.length);
   updateViewportControls();
@@ -423,13 +431,22 @@ async function loadHistory(): Promise<void> {
   }
   if (document.visibilityState === "hidden") return;
 
+  if (selection.product.venueUnavailable && selection.product.venue) {
+    stopCurrentPrice();
+    const message = `${marketSourceNames[selection.product.venue]} 当前目录中没有这个交易对`;
+    clearChart(message);
+    setChartState("empty", message);
+    return;
+  }
+
   const revision = requestRevision;
   const controller = new AbortController();
   requestController = controller;
-  clearChart(`${selection.product.symbol} K 线正在加载`);
+  const symbol = productDisplaySymbol(selection.product, selection.marketSource ?? selection.product.venue);
+  clearChart(`${symbol} K 线正在加载`);
   setChartState(
     "loading",
-    `正在加载 ${selection.product.symbol} 的每根 ${intervalLabel(selectedInterval)} K 线…`,
+    `正在加载 ${symbol} 的每根 ${intervalLabel(selectedInterval)} K 线…`,
   );
 
   try {
@@ -471,7 +488,7 @@ async function loadHistory(): Promise<void> {
     navigation.startPrefetch();
     if (candles.length === 0) {
       updateViewportControls();
-      elements.summary.textContent = `${selection.product.symbol} 当前范围暂无 K 线数据`;
+      elements.summary.textContent = `${symbol} 当前范围暂无 K 线数据`;
       setChartState("empty", navigation.canLoadOlder
         ? "当前查询范围暂无 K 线，可继续查询更早历史"
         : "该数据源暂无可查询的历史 K 线");
@@ -479,6 +496,7 @@ async function loadHistory(): Promise<void> {
     }
 
     viewport = createCandleViewport(candles.length);
+    fitSelectedDateRange();
     updateViewportPresentation();
     setChartState("ready", "");
     scheduleDraw();
@@ -486,7 +504,7 @@ async function loadHistory(): Promise<void> {
     if (revision !== requestRevision || isAbortError(error)) return;
     requestController = null;
     stopCurrentPrice();
-    clearChart(`${selection.product.symbol} K 线加载失败`);
+    clearChart(`${symbol} K 线加载失败`);
     setChartState("error", historyErrorMessage(error));
   }
 }
@@ -506,10 +524,13 @@ function acceptSelection(value: unknown, reloadUnchanged: boolean): void {
 
   const nextKey = serializeChartSelection(parsed);
   const changed = nextKey !== selectionKey;
-  if (changed) stopCurrentPrice();
+  if (changed) {
+    stopCurrentPrice();
+    priceControls.reset();
+  }
   selection = parsed;
   selectionKey = nextKey;
-  updateInstrumentUi(parsed);
+  if (changed) updateInstrumentUi(parsed);
   if (changed || reloadUnchanged) void loadHistory();
 }
 
@@ -535,14 +556,6 @@ async function refreshSelectionFromNative(reloadUnchanged: boolean): Promise<voi
   }
 }
 
-async function minimizeChart(): Promise<void> {
-  try {
-    await invokeTauri<void>("minimize_chart_window");
-  } catch {
-    setChartState("error", "无法最小化 K 线窗口，请稍后重试");
-  }
-}
-
 async function closeChart(): Promise<void> {
   stopCurrentPrice();
   abortHistoryRequest();
@@ -555,22 +568,27 @@ async function closeChart(): Promise<void> {
 }
 
 function drawTimeLabel(candle: Candle): string {
-  return (selectedInterval === "1d" ? utcDailyFormatter : utcIntradayFormatter)
-    .format(candle.openTime)
-    .replace(/\//g, "-");
+  return chartClock.formatter.axis(candle.openTime, /[dw]$/.test(selectedInterval));
 }
 
 /** Shows real OHLC for the inspected candle, or the latest bar when not inspecting. */
 function updateLegend(index: number | null = candles.length - 1, inspecting = false): void {
-  elements.legend.hidden = candles.length === 0;
+  elements.legend.hidden = selection === null;
+  elements.legendValues.hidden = candles.length === 0;
+  elements.legendTime.hidden = !inspecting;
   const candle = index === null ? undefined : candles[index];
+  const previous = index !== null && index > 0 ? candles[index - 1] : undefined;
+  sidebar.update(selection, intervalLabel(selectedInterval), candle, candle ? chartClock.formatter.detail(candle.openTime) : "—", inspecting, previous?.close);
+  const change = candle && previous ? (candle.close / previous.close - 1) * 100 : null;
+  elements.legendChange.textContent = change === null ? "" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`;
+  elements.legendChange.dataset.direction = change === null || change === 0 ? "flat" : change > 0 ? "up" : "down";
   elements.legendValues.dataset.direction = !candle ? "none" : candle.close >= candle.open ? "up" : "down";
   elements.legendOpen.textContent = candle ? formatUsdPrice(candle.open) : "—";
   elements.legendHigh.textContent = candle ? formatUsdPrice(candle.high) : "—";
   elements.legendLow.textContent = candle ? formatUsdPrice(candle.low) : "—";
   elements.legendClose.textContent = candle ? formatUsdPrice(candle.close) : "—";
   elements.legendTime.textContent = inspecting
-    ? candle ? `${drawTimeLabel(candle)} UTC` : "空白区域"
+    ? candle ? chartClock.formatter.detail(candle.openTime) : "空白区域"
     : "最新 K 线";
 }
 
@@ -579,131 +597,27 @@ function drawCandles(): void {
   crosshairScale = null;
   elements.historyStart.hidden = true;
   const bounds = elements.canvas.getBoundingClientRect();
-  const width = Math.floor(bounds.width);
-  const height = Math.floor(bounds.height);
-  const pixelRatio = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1));
-  const backingWidth = Math.max(1, Math.round(bounds.width * pixelRatio));
-  const backingHeight = Math.max(1, Math.round(bounds.height * pixelRatio));
-  if (elements.canvas.width !== backingWidth || elements.canvas.height !== backingHeight) {
-    elements.canvas.width = backingWidth;
-    elements.canvas.height = backingHeight;
-  }
-
-  const context = elements.canvas.getContext("2d");
-  if (!context) return;
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  context.clearRect(0, 0, bounds.width, bounds.height);
-  drawCurrentPrice();
-  drawCrosshair();
-  if (candles.length === 0) {
-    updateViewportControls();
-    return;
-  }
+  const context = prepareChartCanvas(elements.canvas, bounds);
   updateViewportPresentation(panState === null);
-  if (width < 160 || height < 120) return;
+  if (!context || !candles.length || bounds.width < 160 || bounds.height < 120) return;
 
-  viewport = normalizeCandleViewport(viewport, candles.length);
-  const visibleBounds = candleViewportBounds(viewport, candles.length);
   const plot = chartPlot(bounds.width, bounds.height);
-  let lowest = Number.POSITIVE_INFINITY;
-  let highest = Number.NEGATIVE_INFINITY;
-  for (let index = visibleBounds.startIndex; index < visibleBounds.endIndex; index += 1) {
-    const candle = candles[index];
-    lowest = Math.min(lowest, candle.low);
-    highest = Math.max(highest, candle.high);
-  }
-  const rawRange = highest - lowest;
-  const padding = rawRange > 0 ? rawRange * 0.06 : Math.max(highest * 0.006, 0.00000001);
-  const priceLow = Math.max(0, lowest - padding);
-  const priceHigh = highest + padding;
-  const priceRange = priceHigh - priceLow;
-  crosshairScale = { plot, low: priceLow, high: priceHigh };
-  const priceY = (price: number): number => (
-    plot.top + ((priceHigh - price) / priceRange) * plot.height
-  );
-
-  context.font = AXIS_FONT;
-  context.textBaseline = "middle";
-  context.lineWidth = 1;
-  const startLabel = `历史起点 · ${drawTimeLabel(candles[0])}`;
-  const axis = layoutChartTimeAxis(viewport, candles.length, plot,
-    (index) => context.measureText(drawTimeLabel(candles[index])).width,
-    navigation?.historyStartReached ? Math.ceil(context.measureText(startLabel).width) + 30 : null);
-  if (gridEnabled) {
-    context.strokeStyle = CHART_COLORS.grid;
-    context.beginPath();
-    for (const tick of axis.ticks) {
-      const x = Math.round(plot.left + (tick.index + 0.5 - viewport.start) / viewport.count * plot.width) + 0.5;
-      context.moveTo(x, plot.top);
-      context.lineTo(x, plot.top + plot.height);
-    }
-    context.stroke();
-  }
-  for (const price of chartPriceTicks(priceLow, priceHigh, plot.height)) {
-    const y = priceY(price);
-    if (gridEnabled) {
-      context.beginPath();
-      context.strokeStyle = CHART_COLORS.grid;
-      context.moveTo(plot.left, Math.round(y) + 0.5);
-      context.lineTo(plot.left + plot.width, Math.round(y) + 0.5);
-      context.stroke();
-    }
-    context.fillStyle = CHART_COLORS.text;
-    context.textAlign = "left";
-    context.fillText(formatUsdPrice(price), plot.left + plot.width + 9, y);
-  }
-  context.strokeStyle = CHART_COLORS.border;
-  context.beginPath();
-  context.moveTo(plot.left + plot.width + 0.5, 0);
-  context.lineTo(plot.left + plot.width + 0.5, plot.top + plot.height + 0.5);
-  context.lineTo(0, plot.top + plot.height + 0.5);
-  context.stroke();
-
-  const { spacing: slotWidth, bodyWidth } = candleBarGeometry(plot.width, viewport.count);
-  context.lineWidth = Math.min(1, bodyWidth);
-  context.save();
-  context.beginPath();
-  context.rect(plot.left, plot.top, plot.width, plot.height);
-  context.clip();
-  for (let index = visibleBounds.startIndex; index < visibleBounds.endIndex; index += 1) {
-    const candle = candles[index];
-    const x = plot.left + (index + 0.5 - viewport.start) * slotWidth;
-    const openY = priceY(candle.open);
-    const closeY = priceY(candle.close);
-    const highY = priceY(candle.high);
-    const lowY = priceY(candle.low);
-    const color = candle.close >= candle.open ? CHART_COLORS.up : CHART_COLORS.down;
-
-    context.strokeStyle = color;
-    context.fillStyle = color;
-    context.beginPath();
-    context.moveTo(x, highY);
-    context.lineTo(x, lowY);
-    context.stroke();
-    const bodyTop = Math.min(openY, closeY);
-    const bodyHeight = Math.max(1, Math.abs(closeY - openY));
-    context.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
-  }
-  context.restore();
-
-  if (axis.startMarker) {
-    const marker = axis.startMarker;
+  const startLabel = navigation?.historyStartReached ? `历史起点 · ${drawTimeLabel(candles[0])}` : null;
+  const { scale, startMarker: marker } = paintCandleFrame(context, {
+    candles, viewport, plot, gridEnabled, chartStyle, startLabel,
+    tickLabel: (time, previous) => chartClock.formatter.tick(time, previous, /[dw]$/.test(selectedInterval)),
+    priceMode: priceControls.mode, manualRange: priceControls.manualRange,
+  });
+  crosshairScale = scale;
+  if (marker && startLabel) {
     elements.historyStartLabel.textContent = startLabel;
-    elements.historyStart.setAttribute("aria-label", `已确认到达该数据源的历史起点，${utcSummaryFormatter.format(candles[0].openTime)} UTC`);
+    elements.historyStart.setAttribute("aria-label", `已确认到达该数据源的历史起点，${chartClock.formatter.detail(candles[0].openTime)}`);
     elements.historyStart.style.left = `${marker.left}px`;
     elements.historyStart.style.top = `${plot.top + plot.height + 7}px`;
     elements.historyStart.style.width = `${marker.width}px`;
     elements.historyStart.style.setProperty("--start-anchor", `${marker.x - marker.left}px`);
     elements.historyStart.hidden = false;
   }
-  context.fillStyle = CHART_COLORS.text;
-  context.textBaseline = "top";
-  for (const tick of axis.ticks) {
-    context.textAlign = "center";
-    context.fillText(drawTimeLabel(candles[tick.index]), tick.x, plot.top + plot.height + 11);
-  }
-  drawCurrentPrice();
-  drawCrosshair();
 }
 
 function drawCurrentPrice(): void {
@@ -711,22 +625,30 @@ function drawCurrentPrice(): void {
   priceLineFrame = null;
   elements.currentPrice.hidden = true;
   const bounds = elements.canvas.getBoundingClientRect();
-  const pixelRatio = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1));
-  const width = Math.max(1, Math.round(bounds.width * pixelRatio));
-  const height = Math.max(1, Math.round(bounds.height * pixelRatio));
-  if (elements.priceLine.width !== width || elements.priceLine.height !== height) {
-    elements.priceLine.width = width;
-    elements.priceLine.height = height;
-  }
-  const context = elements.priceLine.getContext("2d");
+  const context = prepareChartCanvas(elements.priceLine, bounds);
   if (!context) return;
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  context.clearRect(0, 0, bounds.width, bounds.height);
   const { price, stale, syncing } = liveCandles?.state ?? { price: null, stale: true, syncing: false };
-  if (price === null || !crosshairScale || candles.length === 0) return;
-  const { plot } = crosshairScale;
-  const position = projectChartPriceLine(price, plot, crosshairScale);
-  if (!position) return;
+  elements.feedIndicator.hidden = price === null;
+  elements.feedIndicator.dataset.stale = String(stale || syncing);
+  elements.feedIndicator.setAttribute("aria-label", stale ? "报价滞后" : syncing ? "正在同步 K 线" : "实时行情");
+  if (!crosshairScale || candles.length === 0) return;
+  const { plot, ticks } = crosshairScale;
+  const position = price === null ? null : projectChartPriceLine(price, plot, crosshairScale);
+  const statusText = stale ? "报价滞后" : syncing ? "同步 K 线…" : "";
+  const markerHeight = statusText ? 40 : 24;
+  const markerTop = position
+    ? Math.max(plot.top - 12, Math.min(plot.top + plot.height - markerHeight, position.labelY - 12))
+    : Infinity;
+  // Redraw scale text with the live tag so a moving or stale tag never cuts a numeral in half.
+  context.font = AXIS_FONT;
+  context.fillStyle = CHART_COLORS.text;
+  context.textBaseline = "middle";
+  for (const { y, label } of ticks) {
+    if (y + 7 < markerTop || y - 7 > markerTop + markerHeight) {
+      context.fillText(label, plot.left + plot.width + 9, y);
+    }
+  }
+  if (!position || price === null) return;
   const rising = price >= candles[candles.length - 1].open;
   const color = stale || syncing ? CHART_COLORS.muted : rising ? CHART_COLORS.up : CHART_COLORS.down;
   if (position.lineY !== null) {
@@ -739,9 +661,7 @@ function drawCurrentPrice(): void {
     context.stroke();
   }
   const prefix = position.edge === "above" ? "↑ " : position.edge === "below" ? "↓ " : "";
-  const priceLabel = `${prefix}${formatUsdPrice(price)}`;
-  const statusText = stale ? "报价滞后" : syncing ? "同步 K 线…" : "";
-  context.font = AXIS_FONT;
+  const priceLabel = `${prefix}${formatAxisPrice(price, crosshairScale, plot.height)}`;
   const markerWidth = Math.min(bounds.width - plot.left - plot.width,
     Math.max(Math.ceil(context.measureText(priceLabel).width) + 16, statusText ? 84 : 0));
   elements.currentPriceValue.textContent = priceLabel;
@@ -751,7 +671,7 @@ function drawCurrentPrice(): void {
   elements.currentPrice.dataset.syncing = String(syncing);
   elements.currentPrice.dataset.edge = position.edge ?? "none";
   elements.currentPrice.style.left = `${plot.left + plot.width}px`;
-  elements.currentPrice.style.top = `${Math.max(0, Math.min(bounds.height - (statusText ? 40 : 24), position.labelY - 12))}px`;
+  elements.currentPrice.style.top = `${markerTop}px`;
   elements.currentPrice.style.width = `${markerWidth}px`;
   const outside = position.edge === "above" ? "，高于当前可视价格范围"
     : position.edge === "below" ? "，低于当前可视价格范围" : "";
@@ -769,28 +689,23 @@ function schedulePriceLine(): void {
 function drawCrosshair(): void {
   if (crosshairFrame !== null) cancelAnimationFrame(crosshairFrame);
   crosshairFrame = null;
-  updateLegend();
   const bounds = elements.canvas.getBoundingClientRect();
-  const pixelRatio = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1));
-  const backingWidth = Math.max(1, Math.round(bounds.width * pixelRatio));
-  const backingHeight = Math.max(1, Math.round(bounds.height * pixelRatio));
-  if (elements.crosshair.width !== backingWidth || elements.crosshair.height !== backingHeight) {
-    elements.crosshair.width = backingWidth;
-    elements.crosshair.height = backingHeight;
-  }
-  const context = elements.crosshair.getContext("2d");
+  const context = prepareChartCanvas(elements.crosshair, bounds);
   elements.crosshairPrice.hidden = true;
   elements.crosshairTime.hidden = true;
-  if (!context) return;
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  context.clearRect(0, 0, bounds.width, bounds.height);
-  if (!crosshairEnabled || !crosshairPointer || !crosshairScale || document.visibilityState === "hidden") return;
+  if (!context || !crosshairEnabled || !crosshairPointer || !crosshairScale || document.visibilityState === "hidden") {
+    updateLegend();
+    return;
+  }
   const { plot } = crosshairScale;
   const position = projectChartCrosshair({
     x: crosshairPointer.clientX - bounds.left,
     y: crosshairPointer.clientY - bounds.top,
   }, plot, viewport, candles.length, crosshairScale);
-  if (!position) return;
+  if (!position) {
+    updateLegend();
+    return;
+  }
   updateLegend(position.index, true);
 
   context.strokeStyle = CHART_COLORS.crosshair;
@@ -803,16 +718,16 @@ function drawCrosshair(): void {
   context.lineTo(plot.left + plot.width, position.y);
   context.stroke();
 
-  const priceLabel = position.price === 0 ? "0.00" : formatUsdPrice(position.price);
+  const priceLabel = formatAxisPrice(position.price, crosshairScale, plot.height);
   context.font = AXIS_FONT;
   const priceWidth = Math.min(bounds.width - plot.left - plot.width, Math.ceil(context.measureText(priceLabel).width) + 16);
   elements.crosshairPrice.textContent = priceLabel;
   elements.crosshairPrice.style.left = `${plot.left + plot.width}px`;
-  elements.crosshairPrice.style.top = `${Math.max(0, Math.min(bounds.height - 24, position.y - 12))}px`;
+  elements.crosshairPrice.style.top = `${Math.max(0, Math.min(plot.top + plot.height - 24, position.y - 12))}px`;
   elements.crosshairPrice.style.width = `${priceWidth}px`;
   elements.crosshairPrice.hidden = false;
   if (position.index !== null) {
-    const timeLabel = utcSummaryFormatter.format(candles[position.index].openTime).replace(/\//g, "-");
+    const timeLabel = chartClock.formatter.detail(candles[position.index].openTime);
     const timeWidth = Math.min(bounds.width, Math.ceil(context.measureText(timeLabel).width) + 16);
     elements.crosshairTime.textContent = timeLabel;
     elements.crosshairTime.style.left = `${Math.max(0, Math.min(bounds.width - timeWidth, position.x - timeWidth / 2))}px`;
@@ -840,19 +755,36 @@ function trackCrosshair(event: PointerEvent): void {
 
 function scheduleDraw(): void {
   if (drawFrame !== null) return;
-  drawFrame = requestAnimationFrame(drawCandles);
+  drawFrame = requestAnimationFrame(() => {
+    drawCandles();
+    drawingController.render();
+    drawCurrentPrice();
+    drawCrosshair();
+  });
 }
 
 function zoomViewport(scale: number, anchor?: number): void {
   if (candles.length === 0) return;
+  dateRange = null;
   cancelPan();
   navigation?.zoom(scale, anchor);
 }
 
 function panViewport(delta: number): void {
   if (candles.length === 0) return;
+  dateRange = null;
   cancelPan();
   navigation?.pan(delta);
+}
+
+function stepViewport(direction: -1 | 1): void {
+  panViewport(direction * Math.max(1, viewport.count * 0.1));
+}
+
+function goToStart(): void {
+  dateRange = null;
+  cancelPan();
+  navigation?.setViewport({ start: 0, count: viewport.count });
 }
 
 function wheelDeltaPixels(event: WheelEvent, pageHeight: number): number {
@@ -909,9 +841,10 @@ function handlePointerDown(event: PointerEvent): void {
   panState = {
     pointerId: event.pointerId,
     startClientX: event.clientX,
+    startClientY: event.clientY,
+    startPriceRange: priceControls.manualRange,
     startViewport: viewport,
   };
-  elements.canvas.classList.add("is-panning");
   elements.canvas.focus({ preventScroll: true });
   event.preventDefault();
 }
@@ -925,13 +858,17 @@ function handlePointerMove(event: PointerEvent): void {
     (panState.startClientX - event.clientX) * panState.startViewport.count / plot.width
   );
   const requestedStart = panState.startViewport.start + delta;
+  if (delta !== 0) dateRange = null;
+  if (panState.startPriceRange && panState.startPriceRange.mode === priceControls.manualRange?.mode) {
+    priceControls.setManualRange(panPriceRange(panState.startPriceRange, event.clientY - panState.startClientY, plot.height));
+  }
   navigation?.setViewport({
     start: requestedStart,
     count: panState.startViewport.count,
   });
   if (Math.abs(viewport.start - requestedStart) > 1e-8) {
     // Discard movement beyond the edge so reversing a held drag responds at once.
-    panState = { pointerId: event.pointerId, startClientX: event.clientX, startViewport: viewport };
+    panState = { ...panState, startClientX: event.clientX, startViewport: viewport };
   }
   event.preventDefault();
 }
@@ -945,7 +882,6 @@ function finishPointerPan(event: PointerEvent): void {
 
 function handleCanvasKeydown(event: KeyboardEvent): void {
   if (candles.length === 0 || event.ctrlKey || event.metaKey || event.altKey) return;
-  const panStep = Math.max(1, viewport.count * 0.1);
   let handled = true;
   switch (event.key) {
     case "+":
@@ -957,14 +893,13 @@ function handleCanvasKeydown(event: KeyboardEvent): void {
       zoomViewport(1 / 1.4);
       break;
     case "ArrowLeft":
-      panViewport(-panStep);
+      stepViewport(-1);
       break;
     case "ArrowRight":
-      panViewport(panStep);
+      stepViewport(1);
       break;
     case "Home":
-      cancelPan();
-      navigation?.setViewport({ start: 0, count: viewport.count });
+      goToStart();
       break;
     case "End":
       panViewport(Number.POSITIVE_INFINITY);
@@ -978,10 +913,17 @@ function handleCanvasKeydown(event: KeyboardEvent): void {
   if (handled) event.preventDefault();
 }
 
-function selectInterval(interval: CandleInterval): void {
-  if (interval === selectedInterval) return;
-  abortHistoryRequest();
+function selectInterval(interval: CandleInterval, range: ChartDateRange | null = null): void {
+  dateRange = range;
+  if (interval === selectedInterval) {
+    fitSelectedDateRange();
+    updateViewportControls();
+    return;
+  }
+  if (!supportedCandleIntervals(selection?.marketSource)
+    .some(({ value }) => value === interval)) return;
   selectedInterval = interval;
+  priceControls.reset();
   updateIntervalUi();
   void loadHistory();
 }
@@ -997,25 +939,36 @@ elements.intervalToolbar.addEventListener("click", (event) => {
 
 elements.intervalToolbar.addEventListener("keydown", (event) => {
   if (!(event.target instanceof HTMLButtonElement)) return;
-  const index = elements.intervalButtons.indexOf(event.target);
+  if (event.defaultPrevented) return;
+  const controls = Array.from(elements.intervalToolbar.querySelectorAll<HTMLButtonElement>(":scope > button:enabled"))
+    .filter(button => button.getClientRects().length > 0);
+  const index = controls.indexOf(event.target);
   if (index < 0) return;
   let nextIndex: number | null = null;
   if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-    nextIndex = (index + 1) % elements.intervalButtons.length;
+    nextIndex = (index + 1) % controls.length;
   } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-    nextIndex = (index - 1 + elements.intervalButtons.length) % elements.intervalButtons.length;
+    nextIndex = (index - 1 + controls.length) % controls.length;
   } else if (event.key === "Home") {
     nextIndex = 0;
   } else if (event.key === "End") {
-    nextIndex = elements.intervalButtons.length - 1;
+    nextIndex = controls.length - 1;
   }
   if (nextIndex === null) return;
   event.preventDefault();
-  elements.intervalButtons[nextIndex].focus();
+  controls[nextIndex].focus();
 });
 
 elements.zoomOut.addEventListener("click", () => zoomViewport(1 / 1.4));
+for (const button of elements.dateRanges) {
+  button.addEventListener("click", () => {
+    const range = button.dataset.chartRange;
+    if (isChartDateRange(range)) selectInterval(rangeInterval(range), range);
+  });
+}
 elements.zoomIn.addEventListener("click", () => zoomViewport(1.4));
+elements.panLeft.addEventListener("click", () => stepViewport(-1));
+elements.panRight.addEventListener("click", () => stepViewport(1));
 elements.resetView.addEventListener("click", resetViewport);
 elements.toggleCrosshair.addEventListener("click", () => {
   crosshairEnabled = !crosshairEnabled;
@@ -1027,10 +980,7 @@ elements.toggleGrid.addEventListener("click", () => {
   elements.toggleGrid.setAttribute("aria-pressed", String(gridEnabled));
   scheduleDraw();
 });
-elements.goToStart.addEventListener("click", () => {
-  cancelPan();
-  navigation?.setViewport({ start: 0, count: viewport.count });
-});
+elements.goToStart.addEventListener("click", goToStart);
 elements.goToLatest.addEventListener("click", () => panViewport(Number.POSITIVE_INFINITY));
 elements.canvas.addEventListener("wheel", handleCanvasWheel, { passive: false });
 elements.canvas.addEventListener("pointerdown", handlePointerDown);
@@ -1046,17 +996,21 @@ elements.canvas.addEventListener("lostpointercapture", (event) => {
 });
 elements.canvas.addEventListener("dblclick", (event) => {
   if (candles.length === 0
-    || (isCandleViewportReset(viewport, candles.length) && !navigation?.needsOlder)) return;
+    || (isCandleViewportReset(viewport, candles.length) && !navigation?.needsOlder && !priceControls.manualRange)) return;
   event.preventDefault();
   resetViewport();
 });
 elements.canvas.addEventListener("keydown", handleCanvasKeydown);
 elements.retry.addEventListener("click", () => void refreshSelectionFromNative(true));
 elements.loadOlder.addEventListener("click", () => navigation?.continueLoading());
-elements.minimize.addEventListener("click", () => void minimizeChart());
-elements.close.addEventListener("click", () => void closeChart());
 
 document.addEventListener("keydown", (event) => {
+  if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === "KeyL"
+    && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) {
+    event.preventDefault();
+    if (!event.repeat) priceControls.toggleLog();
+    return;
+  }
   if (event.key !== "Escape") return;
   event.preventDefault();
   void closeChart();
@@ -1077,7 +1031,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 globalThis.addEventListener("focus", () => void refreshSelectionFromNative(false));
-globalThis.addEventListener("blur", clearCrosshair);
+globalThis.addEventListener("blur", () => {
+  priceControls.cancel();
+  cancelPan();
+  clearCrosshair();
+  drawingController.cancelInteraction();
+});
 globalThis.addEventListener("resize", scheduleDraw);
 globalThis.addEventListener("online", () => void refreshSelectionFromNative(true));
 globalThis.addEventListener("pagehide", () => {

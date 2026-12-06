@@ -1,0 +1,5024 @@
+{
+  "observedAt": "2026-11-25",
+  "currencyDirectory": "https://www.okx.com/priapi/v5/public/coins",
+  "instrumentDirectory": "https://www.okx.com/api/v5/public/instruments",
+  "imageProcessing": "WebP assets are EXIF-oriented, constrained to 64 by 64 pixels with LANCZOS resampling, and losslessly encoded. OKB keeps the original PNG. Reused artwork is recorded under its source product in crypto-sources.json.",
+  "assets": [
+    {
+      "symbol": "0G",
+      "coinId": "3343",
+      "name": "0G",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "0G-USDT-CRYPTO-PERP": "0G-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/0g20250922174902.png",
+      "file": "okx-3343.webp",
+      "sourceSha256": "4e7cf2a603a69141c5484e8a321b74c48a322687fc02e6020187bebbaa24de28",
+      "sha256": "b67dadfc774b6474733fdbf9b2733f131da7afcbbe48d46dfe9a48b6a5b369fe"
+    },
+    {
+      "symbol": "1INCH",
+      "coinId": "1633",
+      "name": "1INCH",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "1INCH-USDT-CRYPTO-PERP": "1INCH-USDT-SWAP",
+        "1INCH-USDT": "1INCH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/1inch20251015194321.png",
+      "file": "okx-1633.webp",
+      "sourceSha256": "e1dcc1d113eae0e7d9ec7589f54e9a41b18d31eb1b9fa754f96892a323cae8eb",
+      "sha256": "9bdce5126aebad9278de8339b4543eade53d199e33e2a624e026e7a9cebeaa7b"
+    },
+    {
+      "symbol": "2Z",
+      "coinId": "8253555",
+      "name": "DoubleZero",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "2Z-USDT-CRYPTO-PERP": "2Z-USDT-SWAP",
+        "2Z-USDT": "2Z-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/2z20251002151054.png",
+      "file": "okx-8253555.webp",
+      "sourceSha256": "54df5ed192f3d4843aee669af5b86c76e7a1e76242584d98b003270c2926e8fa",
+      "sha256": "55a2fed04d65a7c4bdeaa21cdfa82d4699f3fdc4dd6460aa6f4322a786f38631"
+    },
+    {
+      "symbol": "A",
+      "coinId": "18848540",
+      "name": "Vaulta",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "A-USDT-CRYPTO-PERP": "A-USDT-SWAP",
+        "A-USDT": "A-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/a20250520171159.png",
+      "file": "okx-18848540.webp",
+      "sourceSha256": "2ba779fcd7536d095edc482f87d163e37d5528c726e56a42a1dc7b97498727ca",
+      "sha256": "516c2e7233aac3a4628436884bc017d5f74c0b580679ff64972af1c2540309b6"
+    },
+    {
+      "symbol": "AAVE",
+      "coinId": "1579",
+      "name": "Aave Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AAVE-USDT-CRYPTO-PERP": "AAVE-USDT-SWAP",
+        "AAVE-USDT": "AAVE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/C7C799C98C90D285.png",
+      "file": "okx-1579.webp",
+      "sourceSha256": "fb2bd88ee53a73e2562aa278770ce47a144095345b63e835a8c7844996297579",
+      "sha256": "12dab798f96d85bd2e2e57d33dfe81de1a8312835fe9ddf686625cb0e8e6b730"
+    },
+    {
+      "symbol": "ACE",
+      "coinId": "2862",
+      "name": "ACE",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ACE-USDT": "ACE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ace20231213120541.png",
+      "file": "okx-2862.webp",
+      "sourceSha256": "87acd80d76c1c6b1ebb46d6607ff181612023fe7f1832fb97654fa46dca41067",
+      "sha256": "318083b1e6a7337415a855418e0fc1c13758a6687308463045553e85783ead51"
+    },
+    {
+      "symbol": "ACH",
+      "coinId": "11628",
+      "name": "Alchemy Pay",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ACH-USDT-CRYPTO-PERP": "ACH-USDT-SWAP",
+        "ACH-USDT": "ACH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ach20230421114238.png",
+      "file": "okx-11628.webp",
+      "sourceSha256": "b4c985203fef112dcd83890a0f84dba83abcfe3997185b80b17cadc503ac264b",
+      "sha256": "2ffc6ca3aefca5d706c354eb030241fc9fc4d1267745d5864a8268c1a781a8aa"
+    },
+    {
+      "symbol": "ACT",
+      "coinId": "5910299",
+      "name": "Act I: The AI Prophecy",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ACT-USDT-CRYPTO-PERP": "ACT-USDT-SWAP",
+        "ACT-USDT": "ACT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/act20241112204455.png",
+      "file": "okx-5910299.webp",
+      "sourceSha256": "1a71c85d46f0aeadd3a2fd68fbfa21c2ca8862c2c2623780e9c5cb57802f338e",
+      "sha256": "6809e56c8b7853c0b469bd8fd3383089144a8ba957a8c4fa81837a313da78f98"
+    },
+    {
+      "symbol": "ACU",
+      "coinId": "27324461",
+      "name": "Acurast",
+      "assetDomain": "OTHERS",
+      "products": {
+        "ACU-USDT-CRYPTO-PERP": "ACU-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/acu20260122113918.png",
+      "file": "okx-27324461.webp",
+      "sourceSha256": "89b5ca861400759a5e8a1ccdc0b19df9c70a2aeb8559ef010be5f295203a86b3",
+      "sha256": "3426f418dc19acd55d61930f4cb1bb7d50bfea7c8f30c4fb501025882cf7be49"
+    },
+    {
+      "symbol": "ADA",
+      "coinId": "66",
+      "name": "Cardano",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ADA-USDT-CRYPTO-PERP": "ADA-USDT-SWAP",
+        "ADA-USDT": "ADA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/5FFE6AFD21B40243.png",
+      "file": "okx-66.webp",
+      "sourceSha256": "b38fa3e4953cd7a3c4f882215c79a7fcb93b3bfb9b274579937b15527a9f2c9b",
+      "sha256": "7f69a59acaa03b0d2bf6748b4a92c513d69a79e21e672c25a2e453df8fe48e77"
+    },
+    {
+      "symbol": "AEON",
+      "coinId": "271868854",
+      "name": "Aeon",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AEON-USDT-CRYPTO-PERP": "AEON-USDT-SWAP",
+        "AEON-USDT": "AEON-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/654/2E1636298E7A47E6B863016443260DA0.png",
+      "file": "okx-271868854.webp",
+      "sourceSha256": "7505fa680406d3899b773802eed96d47d4c9087e2ee83062df28c9256f987127",
+      "sha256": "2b8c3f54e82e44a8b71e1e39b9d49fc8376a9768c87dfeb00f716121a3e1a7a8"
+    },
+    {
+      "symbol": "AERO",
+      "coinId": "564609",
+      "name": "",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AERO-USDT-CRYPTO-PERP": "AERO-USDT-SWAP",
+        "AERO-USDT": "AERO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/aero20250703105313.png",
+      "file": "okx-564609.webp",
+      "sourceSha256": "9d7a0ff461abbb3cbda4542261619a2260a5a3e987a0aaf3b057e24c78dfaeff",
+      "sha256": "c17778c636ee482af7662f641401e380029a315223a0b9ce8e4941c4b5192568"
+    },
+    {
+      "symbol": "AEVO",
+      "coinId": "1036425",
+      "name": "Aevo",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AEVO-USDT-CRYPTO-PERP": "AEVO-USDT-SWAP",
+        "AEVO-USDT": "AEVO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/aevo20240312104618.png",
+      "file": "okx-1036425.webp",
+      "sourceSha256": "2988d53ad7046699bdaa2466a76588410f5de84e6f7ef47b1c7969a435532497",
+      "sha256": "2c0a1b7939ba52ae653d10fe8c38648355766b221fe3b93c5698e9d3e0cb8d3d"
+    },
+    {
+      "symbol": "AGLD",
+      "coinId": "1845",
+      "name": "Adventure Gold",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AGLD-USDT-CRYPTO-PERP": "AGLD-USDT-SWAP",
+        "AGLD-USDT": "AGLD-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/agld.png",
+      "file": "okx-1845.webp",
+      "sourceSha256": "729423d8cd780259792f3bf585786d873f4b572658fc9a9af2b86b3a347f8138",
+      "sha256": "92520b9cb09cb58bf59931029b5299c182fb8a21eae8bd0bdcf4b5c3cf7d9d4f"
+    },
+    {
+      "symbol": "AI",
+      "coinId": "120760561",
+      "name": "Gensyn",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AI-USDT-CRYPTO-PERP": "AI-USDT-SWAP",
+        "AI-USDT": "AI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ai_8d4820260429140648.png",
+      "file": "okx-120760561.webp",
+      "sourceSha256": "86c0b96c43ce3fae6a672ab67c6dc4190855fcfb13d5179c0c0fc4c021ddcccd",
+      "sha256": "ac9ceefef34e8476c752176bd8e4516171c6ce3f84738614d27939111e6c4f35"
+    },
+    {
+      "symbol": "AIXBT",
+      "coinId": "6435231",
+      "name": "aixbt by Virtuals",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AIXBT-USDT-CRYPTO-PERP": "AIXBT-USDT-SWAP",
+        "AIXBT-USDT": "AIXBT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/aixbt20250103144527.png",
+      "file": "okx-6435231.webp",
+      "sourceSha256": "0e49f3915ccd606e66a52ed04b9a3e2875fe8d3c8272423b827ac356d3ecdcc4",
+      "sha256": "287c3068261ab5b2f1862cd24b40fe83057a62f06a43121baeef1daacb0e1704"
+    },
+    {
+      "symbol": "AKE",
+      "coinId": "23513981",
+      "name": "AKEDO",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AKE-USDT-CRYPTO-PERP": "AKE-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/ake1789533711946.png",
+      "file": "okx-23513981.webp",
+      "sourceSha256": "5c220f5ac7836e8dde212c7a47da0cc8394655e0db577b146b78005d78ca8dd7",
+      "sha256": "a89bf2dcbf29dbc7dfcb74b6b762afb92499d7cab92097309344c3395541de29"
+    },
+    {
+      "symbol": "ALGO",
+      "coinId": "1131",
+      "name": "Algorand",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ALGO-USDT-CRYPTO-PERP": "ALGO-USDT-SWAP",
+        "ALGO-USDT": "ALGO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/algo20240403142929.png",
+      "file": "okx-1131.webp",
+      "sourceSha256": "0dcaa54999827f437825a810902dcc735a5b1a504878921598103e871b60ab0b",
+      "sha256": "ba3c3ecaf1514cb1841b10554ca534bb287c0aae883cfa99060452e08a6a6deb"
+    },
+    {
+      "symbol": "ALLO",
+      "coinId": "26459764",
+      "name": "Allora",
+      "assetDomain": "OTHERS",
+      "products": {
+        "ALLO-USDT-CRYPTO-PERP": "ALLO-USDT-SWAP",
+        "ALLO-USDT": "ALLO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/allo20251027144908.png",
+      "file": "okx-26459764.webp",
+      "sourceSha256": "dfc8bcbd3683aa8b55ff5dd9ccdf1ff3a4f8959bea0748504dcd8b6f4aaa5e95",
+      "sha256": "557387af26dc6374d2c8887350e696ecc7bfe178521b522262d6a6b25716e065"
+    },
+    {
+      "symbol": "ANIME",
+      "coinId": "10346323",
+      "name": "Animecoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ANIME-USDT-CRYPTO-PERP": "ANIME-USDT-SWAP",
+        "ANIME-USDT": "ANIME-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/anime20250115225211.png",
+      "file": "okx-10346323.webp",
+      "sourceSha256": "7782f337b5f9e1b87e418ae7555e9bb99a6559078adff78d28b4ed6a7db90b7d",
+      "sha256": "b697a0ad4df15e120a1a5a8b57413da9938d44b61b10a6de47b33c0b4e83f9f5"
+    },
+    {
+      "symbol": "APE",
+      "coinId": "1995",
+      "name": "ApeCoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "APE-USDT-CRYPTO-PERP": "APE-USDT-SWAP",
+        "APE-USDT": "APE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ape20230627174849.png",
+      "file": "okx-1995.webp",
+      "sourceSha256": "afe9b2273e36b1dfa966423a3bd327c5008077fce5551431bcdf8b69958fda8e",
+      "sha256": "6897733639e78b84213a78b3bfb83a5a80f54bb313ad62ba9006cf1903f07f94"
+    },
+    {
+      "symbol": "API3",
+      "coinId": "1614",
+      "name": "API3",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "API3-USDT-CRYPTO-PERP": "API3-USDT-SWAP",
+        "API3-USDT": "API3-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/2012/43F6EED4A47A36ED.png",
+      "file": "okx-1614.webp",
+      "sourceSha256": "a8c9aac2a2bc2adc12a2c09446fedb1e82e4985fc291d60adb6ea7c41b2f9fb5",
+      "sha256": "b755759e8e35049b1da64024e48ff2fe004abbee082b8f706dc9a1c01c270f95"
+    },
+    {
+      "symbol": "APR",
+      "coinId": "25660674",
+      "name": "aPriori",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "APR-USDT-CRYPTO-PERP": "APR-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/apr20251024113849.png",
+      "file": "okx-25660674.webp",
+      "sourceSha256": "c02bde4efc98711ae4b8a2e475aec9c27b223a04ff0dc2f6cc37efbdde4858f4",
+      "sha256": "83b897d8808ed18b22a58ec074c357f9f66e4764672ea9dfa768f8068bfd2ff9"
+    },
+    {
+      "symbol": "APT",
+      "coinId": "2192",
+      "name": "Aptos",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "APT-USDT-CRYPTO-PERP": "APT-USDT-SWAP",
+        "APT-USDT": "APT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/apt20221018113825.png",
+      "file": "okx-2192.webp",
+      "sourceSha256": "5cda9d971469e4f150fd4fd2b0442b97e463c243a3999635fbb540ee295a67f6",
+      "sha256": "1b9689fd28e90e21302da6ca075f372b89c973ad10bc0d39159b494df3702359"
+    },
+    {
+      "symbol": "AR",
+      "coinId": "1589",
+      "name": "Arweave",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AR-USDT-CRYPTO-PERP": "AR-USDT-SWAP",
+        "AR-USDT": "AR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ar20231113105208.png",
+      "file": "okx-1589.webp",
+      "sourceSha256": "6fede403f0cc1782c5e5e74c49b97808f0788f468bdb6af6cd74fe92fbad870e",
+      "sha256": "b11ea63607d96aaa85458b029d8e0078d8721695c13a002fde0f37af352cdef0"
+    },
+    {
+      "symbol": "ARB",
+      "coinId": "311680",
+      "name": "Arbitrum",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ARB-USDT-CRYPTO-PERP": "ARB-USDT-SWAP",
+        "ARB-USDT": "ARB-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/arb20230322103209.png",
+      "file": "okx-311680.webp",
+      "sourceSha256": "26e250df1e9a848e2e4c9bf8efed5f11bd4ba2768b92abc13e41bb0bbed39ede",
+      "sha256": "372b57f3d84742fdf4dcebd0cd03e2075ee32394c6af721db32c7c8050f2b164"
+    },
+    {
+      "symbol": "ARG",
+      "coinId": "2302",
+      "name": "Argentine Football Association Fan Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ARG-USDT": "ARG-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/arg20220923143225.png",
+      "file": "okx-2302.webp",
+      "sourceSha256": "7182b89c4ed6f455875a34b9a4483635e7d8b3b93b92c2abaabe193cee286bed",
+      "sha256": "65906ccced83ea5d71a1685155659abe41b9fde602b93236cafe3f15fd9e462a"
+    },
+    {
+      "symbol": "ARKM",
+      "coinId": "490761",
+      "name": "Arkham",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ARKM-USDT-CRYPTO-PERP": "ARKM-USDT-SWAP",
+        "ARKM-USDT": "ARKM-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/arkm20240814211019.png",
+      "file": "okx-490761.webp",
+      "sourceSha256": "812ee73bf44f5efaa797771fcd57cdae12c6bacadeaa0f6bcfcdf9d26ce9b29b",
+      "sha256": "a04065f335419485c3519ef9ad2936eef5000a37dc3c88d3130cbcd798be940d"
+    },
+    {
+      "symbol": "ARX",
+      "coinId": "125582144",
+      "name": "Arcium",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ARX-USDT-CRYPTO-PERP": "ARX-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/arx20260622161743.png",
+      "file": "okx-125582144.webp",
+      "sourceSha256": "962d58ed035fe6c4705326450ca23958abefb71a1d8922bb1ef0bcc6a9e4755d",
+      "sha256": "f51439bf3840b7153aa937b5445693ca455767cf5815dc7f438f4c161ae09ecf"
+    },
+    {
+      "symbol": "ASP",
+      "coinId": "21937864",
+      "name": "ASPECTA",
+      "assetDomain": "OTHERS",
+      "products": {
+        "ASP-USDT": "ASP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/asp20250715104800.png",
+      "file": "okx-21937864.webp",
+      "sourceSha256": "b4efffc247b213ec312a1ef670493d43ab61d1cae87cd425787c441ab08c2207",
+      "sha256": "45f34a2d7dbefcd78445c34eef2b3ae9202922be8373d99983561381cf36374f"
+    },
+    {
+      "symbol": "ASTER",
+      "coinId": "24327799",
+      "name": "Aster",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ASTER-USDT-CRYPTO-PERP": "ASTER-USDT-SWAP",
+        "ASTER-USDT": "ASTER-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/aster20250922123241.png",
+      "file": "okx-24327799.webp",
+      "sourceSha256": "7e4a08f687bef784c427a535576acd4008e9cf1bda21b064ddeae65406f9bd63",
+      "sha256": "ad95b6a0764a15ae871ee96c121fb7bf710093eb9cdad12d2b30a1dc0b33faed"
+    },
+    {
+      "symbol": "ASTR",
+      "coinId": "1959",
+      "name": "Astar",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ASTR-USDT": "ASTR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/astr.png",
+      "file": "okx-1959.webp",
+      "sourceSha256": "472257f54dc4c42a8530e64419dec849f09ff4a847d57a013d7fad943e7deb7f",
+      "sha256": "a892a56e5851592c41004d49e47311239175ff54b206ff0c49ceefcdabfb76f3"
+    },
+    {
+      "symbol": "AT",
+      "coinId": "25426482",
+      "name": "Apro",
+      "assetDomain": "OTHERS",
+      "products": {
+        "AT-USDT-CRYPTO-PERP": "AT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/at20251024181454.png",
+      "file": "okx-25426482.webp",
+      "sourceSha256": "731fdef8dcd3d06f37dcf15130cd3fc778a512dc60b9a5c5cc7fb57beb6b8e2f",
+      "sha256": "7ae509976a404bbfd1fded6cd7bb0252101d636e90c2e6b47067124c12760fde"
+    },
+    {
+      "symbol": "ATH",
+      "coinId": "2433078",
+      "name": "Aethir",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ATH-USDT-CRYPTO-PERP": "ATH-USDT-SWAP",
+        "ATH-USDT": "ATH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ath20240607160951.png",
+      "file": "okx-2433078.webp",
+      "sourceSha256": "3f63917196ea49fbd7661b0c2e158c8cff70bc0b2c3819b7bffacbc38668cee5",
+      "sha256": "0b401da39e3528b70867ad866a268becdf1630919aa8a3ed86aaf22e21afc97d"
+    },
+    {
+      "symbol": "ATOM",
+      "coinId": "1044",
+      "name": "Cosmos",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ATOM-USDT-CRYPTO-PERP": "ATOM-USDT-SWAP",
+        "ATOM-USDT": "ATOM-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/atom20230419112659.png",
+      "file": "okx-1044.webp",
+      "sourceSha256": "7f63f8c52a4103fc0ee34350a320f3a4c1f6590a1a47b4491f8d925576c3fdaa",
+      "sha256": "b4eb00d417a4977cf321b7b42f19edd8c3d5548515077c5c030266ac11754f9e"
+    },
+    {
+      "symbol": "AUCTION",
+      "coinId": "1674",
+      "name": "AUCTION",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AUCTION-USDT-CRYPTO-PERP": "AUCTION-USDT-SWAP",
+        "AUCTION-USDT": "AUCTION-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/auction.png",
+      "file": "okx-1674.webp",
+      "sourceSha256": "79eaf5e96bb62debe7c66c7d443ede555f252c6028b0f0ba8ea45407fe159a20",
+      "sha256": "20a7c7e9a041fa0a4f5b479ddec54c3c7d5d98059b308105e650e4b3c794efb4"
+    },
+    {
+      "symbol": "AUDF",
+      "pricePageId": "1379",
+      "identityUrl": "https://www.okx.com/price/forte-aud-audf",
+      "name": "Forte AUD",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AUDF-USDT": "AUDF-USDT"
+      },
+      "sourceUrl": "https://www.okx.com/cdn/announce/20260420/17766657442015c9e0ce8-12aa-4f07-a3e7-000cc64b47e3.png",
+      "file": "okx-price-1379.webp",
+      "sourceSha256": "34dfd8b8bb371f2ed4e6d9f449062f166dad5ebd53f78c65f4d8ecf4a55464c6",
+      "sha256": "5d9914f7840be54da0aba5deb462917ca5089df649aea675dc377342f060b506"
+    },
+    {
+      "symbol": "AUDM",
+      "pricePageId": "1380",
+      "identityUrl": "https://www.okx.com/price/macropod-audm",
+      "name": "Macropod",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AUDM-USDT": "AUDM-USDT"
+      },
+      "sourceUrl": "https://www.okx.com/cdn/announce/20260420/1776665959649a8191913-e165-43bb-8134-5f2a6b2d9946.png",
+      "file": "okx-price-1380.webp",
+      "sourceSha256": "fef94c0dd603bbade72cbc3a4db84b828a4bae5ffb8b6fb28dac416c98e67b87",
+      "sha256": "8a31167060d9f1f9a84b8f2ed78102fca89151c62e95d40ff99656254c45240c"
+    },
+    {
+      "symbol": "AVAX",
+      "coinId": "1532",
+      "name": "AVAX",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AVAX-USDT-CRYPTO-PERP": "AVAX-USDT-SWAP",
+        "AVAX-USDT": "AVAX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/avax20230419112726.png",
+      "file": "okx-1532.webp",
+      "sourceSha256": "81b80525ed25567039253a252aba290ccc0997df4cfe80d6ec61e12bc822d633",
+      "sha256": "ede212fb4cd9f08c2ab7ff82418d9443e77d19859f11d712b0c3e16e221643f1"
+    },
+    {
+      "symbol": "AVNT",
+      "coinId": "24239867",
+      "name": "Veranta",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AVNT-USDT-CRYPTO-PERP": "AVNT-USDT-SWAP",
+        "AVNT-USDT": "AVNT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/avnt20250922230444.png",
+      "file": "okx-24239867.webp",
+      "sourceSha256": "6c5759a0abd062b857f4820cf82e49eea397460ada947dc1458c6e0a82eb4555",
+      "sha256": "d42c9d1675d685d09fc4758e628869a3d5b22b4db1a15161fff1a0127b0c19a5"
+    },
+    {
+      "symbol": "AXIS",
+      "coinId": "485632004",
+      "name": "Axis Robotics",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AXIS-USDT-CRYPTO-PERP": "AXIS-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/axis1792574229501.png",
+      "file": "okx-485632004.webp",
+      "sourceSha256": "22f92c8f9aa33a1dc724ec139ec8c5a9af1443249f604c1185aac738d008ab4f",
+      "sha256": "c49fc4faf7b8a2e173c5454a9c69391e49de9a2c957eb9edb53f48210ae32e6d"
+    },
+    {
+      "symbol": "AXS",
+      "coinId": "1807",
+      "name": "Axie Infinity",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AXS-USDT-CRYPTO-PERP": "AXS-USDT-SWAP",
+        "AXS-USDT": "AXS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/axs.png",
+      "file": "okx-1807.webp",
+      "sourceSha256": "0534a2f8517ffaa1e7801e32b685c38d3aa38ec4d2083ce16b43e09e13e4a00f",
+      "sha256": "86dc68c22977183ff704c7a6d161e912801a3d4ec2ad715ddf3d3188ce00461a"
+    },
+    {
+      "symbol": "AZTEC",
+      "coinId": "27394422",
+      "name": "Aztec",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "AZTEC-USDT-CRYPTO-PERP": "AZTEC-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/aztec20260211165701.png",
+      "file": "okx-27394422.webp",
+      "sourceSha256": "e83d1e09e4664752c568258665e651b9865c84326ea10b229fb3901e561d8fae",
+      "sha256": "64085e19a1089fecde9224abd3f955547e65cc93ef9d3c232c09413236a37f05"
+    },
+    {
+      "symbol": "BABY",
+      "coinId": "3274",
+      "name": "Babylon",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BABY-USDT-CRYPTO-PERP": "BABY-USDT-SWAP",
+        "BABY-USDT": "BABY-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/baby20250402195902.png",
+      "file": "okx-3274.webp",
+      "sourceSha256": "f1e6aef2288db6a86131ca08a72ee3be27d2c3929a7f038ab2c3de8efeb1923a",
+      "sha256": "f3f9b0c6663c50dbd89ba910e6fd1adaf332cc930becebf756bd3079c54033e9"
+    },
+    {
+      "symbol": "BABYDOGE",
+      "coinId": "1814",
+      "name": "Baby Doge Coin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BABYDOGE-USDT": "BABYDOGE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/babydoge20240523194056.png",
+      "file": "okx-1814.webp",
+      "sourceSha256": "b5114cc8ab29ca7d0dd7058b0309c2bb58a3e28ce15391e072d350d25213a863",
+      "sha256": "a2832477772b65de26249121b40935bccdbd1942a3ca3dbe0c1f508d78a9ab37"
+    },
+    {
+      "symbol": "BANANA",
+      "coinId": "589707",
+      "name": "Banana",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BANANA-USDT": "BANANA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/banana20241017161722.png",
+      "file": "okx-589707.webp",
+      "sourceSha256": "98699a3015b9b69a32e0e9940e9bf1af2f3e01be511dc05baec842e997aaab68",
+      "sha256": "c00a725ed21627e0e9fe6ca8a0554b7619f33f77ff014a8e2eeaa705410a553b"
+    },
+    {
+      "symbol": "BAND",
+      "coinId": "1502",
+      "name": "Band Protocol",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BAND-USDT-CRYPTO-PERP": "BAND-USDT-SWAP",
+        "BAND-USDT": "BAND-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/band20250804212513.png",
+      "file": "okx-1502.webp",
+      "sourceSha256": "1f41348ab0caa1e77fd2461eb28272888928ee74397937cdf252364ffe29b719",
+      "sha256": "38f23df261facf852700edc2a3042a73e3a3baa0c0964059445f407fda645ca0"
+    },
+    {
+      "symbol": "BARD",
+      "coinId": "24600056",
+      "name": "Lombard",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BARD-USDT-CRYPTO-PERP": "BARD-USDT-SWAP",
+        "BARD-USDT": "BARD-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bard20250915100401.png",
+      "file": "okx-24600056.webp",
+      "sourceSha256": "a857fa7b3d8d2dc02e8f10bbba0f41b44ab572699f59cf8e429605999125223a",
+      "sha256": "c8a55d383f49e3767e9728cd607a9f2cb50dae928cb29b8ab3117be8566dc613"
+    },
+    {
+      "symbol": "BASED",
+      "coinId": "120056642",
+      "name": "Based",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BASED-USDT-CRYPTO-PERP": "BASED-USDT-SWAP",
+        "BASED-USDT": "BASED-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/based20260327174033.png",
+      "file": "okx-120056642.webp",
+      "sourceSha256": "2d78c2475e702561112af6d1db5ccd1520593d7d4884028605533a63e5622dfe",
+      "sha256": "5c85f0d8dea05fffc7bea1d1b1d670c90db667cf9f4935849d2222d280a1ae25"
+    },
+    {
+      "symbol": "BAT",
+      "coinId": "178",
+      "name": "Basic Attention Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BAT-USDT-CRYPTO-PERP": "BAT-USDT-SWAP",
+        "BAT-USDT": "BAT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/2C318CA662EF4629.png",
+      "file": "okx-178.webp",
+      "sourceSha256": "a36c7155ecb667a2f245444cab528a1db196020b0013f4ca1e11338a11cd8aae",
+      "sha256": "2efea895c9fb0faab88e2210b0531a1f9802e5d1998c3931ebf4a8fdfa2397bc"
+    },
+    {
+      "symbol": "BCH",
+      "coinId": "301",
+      "name": "Bitcoin Cash",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BCH-USDT-CRYPTO-PERP": "BCH-USDT-SWAP",
+        "BCH-USDT": "BCH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/D4CDBF0B5880AE2A.png",
+      "file": "okx-301.webp",
+      "sourceSha256": "a0f7f3115f4148f8dae6f6d0489dce3693adee4d65c3f123f79174c502f0d5df",
+      "sha256": "a10aedd4ed1bee36ca3a44d1add3172c18591814fca03cef218d933123abfa0a"
+    },
+    {
+      "symbol": "BEAT",
+      "coinId": "18028747",
+      "name": "Audiera",
+      "assetDomain": "OTHERS",
+      "products": {
+        "BEAT-USDT-CRYPTO-PERP": "BEAT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/beat20251112233154.png",
+      "file": "okx-18028747.webp",
+      "sourceSha256": "9d616e377670f863c9ecb03473683384e9a02323aac0d37a82045352d57dac0f",
+      "sha256": "e1fd7946a43139a419754342ee7330b933ccee7264cc0ccf9c347fd16b598613"
+    },
+    {
+      "symbol": "BERA",
+      "coinId": "3197",
+      "name": "BERA",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BERA-USDT-CRYPTO-PERP": "BERA-USDT-SWAP",
+        "BERA-USDT": "BERA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bera20241111152051.png",
+      "file": "okx-3197.webp",
+      "sourceSha256": "ff64feff0b8bf5207e5d72a5abbbeba964f1cb0e3a9e24486d34d5d4d6a968b9",
+      "sha256": "ff2be8453e68f5a09daef8e1e32a5e352e60bf99e33f526a4420c4cb80a211dc"
+    },
+    {
+      "symbol": "BETH",
+      "coinId": "1620",
+      "name": "BETH",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BETH-USDT": "BETH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/2012/16DB1F08A7A68D1F.png",
+      "file": "okx-1620.webp",
+      "sourceSha256": "e59a9daa8de47ed71b3f5ef2be5da76f3eca32f3fc53742b35613b0cba569ed6",
+      "sha256": "6fc4c7ddecd3ad40bf03cc0e6dfae048d890dc0da02663f99d71c9abc85e3193"
+    },
+    {
+      "symbol": "BICO",
+      "coinId": "1918",
+      "name": "Biconomy Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BICO-USDT-CRYPTO-PERP": "BICO-USDT-SWAP",
+        "BICO-USDT": "BICO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bico.png",
+      "file": "okx-1918.webp",
+      "sourceSha256": "fd83d6a14d32a6fbd27ba88e192bb8e4abbded990865054079822886a62ad5f5",
+      "sha256": "680c8bc8b8c372638919cf6e77d0c5472118c4b80b959d48d8282f9a5deab3de"
+    },
+    {
+      "symbol": "BIGTIME",
+      "coinId": "607693",
+      "name": "Big Time",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BIGTIME-USDT-CRYPTO-PERP": "BIGTIME-USDT-SWAP",
+        "BIGTIME-USDT": "BIGTIME-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bigtime20231009170240.png",
+      "file": "okx-607693.webp",
+      "sourceSha256": "2f555e3761ac76f3dca2ecf5dc761073db69ae2e2903925a4393d7235c8a1197",
+      "sha256": "f6942a28562bc8f6abd134383d51dc5a4dbe540cc288fe71388414aecc42e0f6"
+    },
+    {
+      "symbol": "BILL",
+      "coinId": "115452058",
+      "name": "Billions Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BILL-USDT-CRYPTO-PERP": "BILL-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bill20260506112333.png",
+      "file": "okx-115452058.webp",
+      "sourceSha256": "6fbc47910b979b934150ca44166ae16f3df3ae3741c3fe096ec936ad854efd36",
+      "sha256": "2969a772bd751548b516b60025fca21400d07e1366021f65e6970d4edfba2206"
+    },
+    {
+      "symbol": "BIO",
+      "coinId": "2569191",
+      "name": "BIO",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BIO-USDT-CRYPTO-PERP": "BIO-USDT-SWAP",
+        "BIO-USDT": "BIO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bio20241223193633.png",
+      "file": "okx-2569191.webp",
+      "sourceSha256": "399b257e54f628982e6da90ed4400b8ad1115b1803ff0172327bcc280f57e2af",
+      "sha256": "bca858c4dc38a3c6262e3c6658b1cb37390869b1869a607fe5b376768310d84d"
+    },
+    {
+      "symbol": "BLEND",
+      "coinId": "119627783",
+      "name": "Fluent",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BLEND-USDT-CRYPTO-PERP": "BLEND-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/blend20260429135243.png",
+      "file": "okx-119627783.webp",
+      "sourceSha256": "c28b8311fa67c4115e49ca139669884b090098f5e070da46366f72a03128419b",
+      "sha256": "61109de6b2ce7337564c32525e28654e8683f5de71871c841381ef233653be56"
+    },
+    {
+      "symbol": "BLUR",
+      "coinId": "262574",
+      "name": "BLUR",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BLUR-USDT-CRYPTO-PERP": "BLUR-USDT-SWAP",
+        "BLUR-USDT": "BLUR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/blur20230213181424.png",
+      "file": "okx-262574.webp",
+      "sourceSha256": "fc34bf950bdc7ce5577b636b94f336a84f0cb978325e5dcddfe885a5af2b2086",
+      "sha256": "49313d7fde0b087a7772cde681b5696a777c6b9d8899755f9f8ef9a93cbe0977"
+    },
+    {
+      "symbol": "BNB",
+      "coinId": "1896",
+      "name": "BNB",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BNB-USDT-CRYPTO-PERP": "BNB-USDT-SWAP",
+        "BNB-USDT": "BNB-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bnb20221218121954.png",
+      "file": "okx-1896.webp",
+      "sourceSha256": "de46a171bcf7b9dc70b92f652e37e7406962988591de7aaf9e039937508ed1e2",
+      "sha256": "d347b538161821f9ea57f40d530b48f409efe41657277ef88f290eb759653066"
+    },
+    {
+      "symbol": "BNT",
+      "coinId": "52",
+      "name": "Bancor",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BNT-USDT": "BNT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/F90B0949A8CF713D.png",
+      "file": "okx-52.webp",
+      "sourceSha256": "835ccecae2749204fb98ff5702135e89b571cfb855ded3489ba74db01adafdb6",
+      "sha256": "95b6c42ce1bd8db7ba53c000fc5213fae576055261b28ad7ed72adf50b5dcebd"
+    },
+    {
+      "symbol": "BOME",
+      "coinId": "1246856",
+      "name": "BOOK OF MEME",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BOME-USDT-CRYPTO-PERP": "BOME-USDT-SWAP",
+        "BOME-USDT": "BOME-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bome20240814211248.png",
+      "file": "okx-1246856.webp",
+      "sourceSha256": "a3307cc75e78efe85e87b0385b89c447d822c9eb85549e8a15982a5a3e6db63b",
+      "sha256": "a2123948607bff23c09e5b7300393de2acf13da82d8fb4e0d671d05c1074a942"
+    },
+    {
+      "symbol": "BONK",
+      "coinId": "227603",
+      "name": "Bonk",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BONK-USDT-CRYPTO-PERP": "BONK-USDT-SWAP",
+        "BONK-USDT": "BONK-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bonk20240105161215.png",
+      "file": "okx-227603.webp",
+      "sourceSha256": "4ce8829b338ab9b510c8a5e08e72ade838a401433ad0a73c1398a66a29ed0c3e",
+      "sha256": "b6749e7adda0972d1dd3167b1f81c06f718464f55c9f377a0b492f0fe10256d8"
+    },
+    {
+      "symbol": "BRETT",
+      "coinId": "3145",
+      "name": "Brett",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BRETT-USDT-CRYPTO-PERP": "BRETT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/brett20250210174613.png",
+      "file": "okx-3145.webp",
+      "sourceSha256": "183e91ad1470e3f20860ffc5dd42c0ff17ed213a1df2669be114b2b06c3f11b6",
+      "sha256": "64eefa273cde2f5d580696e40b25f526a8d07770197feb46d9a142b58be31d65"
+    },
+    {
+      "symbol": "BREV",
+      "coinId": "110167984",
+      "name": "Brevis Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BREV-USDT-CRYPTO-PERP": "BREV-USDT-SWAP",
+        "BREV-USDT": "BREV-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/brev20260324223748.png",
+      "file": "okx-110167984.webp",
+      "sourceSha256": "fd42d69a7eceeac8d736c8437b9be3b0b32d4c574b664af6907750818b81b7a9",
+      "sha256": "7b9d90bcedd9520e27bfb29003d4d7651717cb31a3c1adfba442fcf03572e2d7"
+    },
+    {
+      "symbol": "BRL1",
+      "pricePageId": "1360",
+      "identityUrl": "https://www.okx.com/price/brl1-brl1",
+      "name": "BRL1",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BRL1-USDT": "BRL1-USDT"
+      },
+      "sourceUrl": "https://www.okx.com/cdn/announce/20260311/17732142966873ee60fc6-cb2c-46fc-8e5e-2f41da68756e.png",
+      "file": "okx-price-1360.webp",
+      "sourceSha256": "e6ce236de8c49817896ce2fdcb63727a69f7101298601f7fcd7cc8058612d878",
+      "sha256": "b44757c16538956c393900d82bfaafb6e02678a28224e70a4094427f240ae5cc"
+    },
+    {
+      "symbol": "BSB",
+      "coinId": "27081358",
+      "name": "Block Street",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BSB-USDT-CRYPTO-PERP": "BSB-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/bsb20260402173453.png",
+      "file": "okx-27081358.webp",
+      "sourceSha256": "0c1099ec289781d20806d9051d18f46567ddf723e0dd33c19b0e14a2f38b2057",
+      "sha256": "deac91203b5167a6eca246fe2efc926a975aace643c35afe356c7be12a7c5b32"
+    },
+    {
+      "symbol": "BTC",
+      "coinId": "0",
+      "name": "Bitcoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BTC-USDT": "BTC-USDT",
+        "BTC-USDT-CRYPTO-PERP": "BTC-USDT-SWAP"
+      },
+      "reusesProduct": "BTC-USD",
+      "file": "crypto-btc.png",
+      "sha256": "8022fd53c251f18cb39cefede445f1c78a3b265989232f0bb46b9c4622e55a9e"
+    },
+    {
+      "symbol": "BTW",
+      "coinId": "29909973",
+      "name": "Bitway",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "BTW-USDT-CRYPTO-PERP": "BTW-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/btw1792646691971.png",
+      "file": "okx-29909973.webp",
+      "sourceSha256": "54c3ad48f346a8873339da56e656dce591f12c468c46bc90542b444cacaf1127",
+      "sha256": "f05b160c296c229e7de598cc093ec50f174d40607f2ee87663fabdbcabb909df"
+    },
+    {
+      "symbol": "CAP",
+      "coinId": "123689282",
+      "name": "CAP",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CAP-USDT-CRYPTO-PERP": "CAP-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cap20260626200102.png",
+      "file": "okx-123689282.webp",
+      "sourceSha256": "31713d87a0763896509af7a4256f38d720b7b61f085d22a4c0e7d3d1ebad5900",
+      "sha256": "349800ff1d9814cbc76ae7d9f68ffaaef2acf2c9c4586635bcd10e4f9378509c"
+    },
+    {
+      "symbol": "CARDS",
+      "coinId": "24083605",
+      "name": "Collector Crypt",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CARDS-USDT": "CARDS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cards20260624203208.png",
+      "file": "okx-24083605.webp",
+      "sourceSha256": "c3c645ef24f50e835e0c000b50992ed805f85f22e450bb1ffed3ebc5c80a9434",
+      "sha256": "a9dd976fc19af6d1a56d2e33561f35a1a4917309f4ed7cdbd65f6e4ec1ac865e"
+    },
+    {
+      "symbol": "CASHCAT",
+      "coinId": "212794651",
+      "name": "Cash Cat",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CASHCAT-USDT-CRYPTO-PERP": "CASHCAT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/cashcat1788364671649.png",
+      "file": "okx-212794651.webp",
+      "sourceSha256": "a2a3d17e9643d0be68e31835c5146baf86e0fbf8596235e561cbc480a140a660",
+      "sha256": "ed1a18369a08069bfe2594099a7a7fad32556333deaf0f3ad31a92e3b1ab70af"
+    },
+    {
+      "symbol": "CAT",
+      "coinId": "3599080",
+      "name": "Simons Cat",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CAT-USDT": "CAT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cat20240905204732.png",
+      "file": "okx-3599080.webp",
+      "sourceSha256": "cc74c3055f3eaa602ae9c65fe0da1c5f8ea434923e5954ebb703c4daed237c3f",
+      "sha256": "6361ea3fc0b375895cc6311a2352ecb37a5f01132c8ebe82896b3d47878cc1bb"
+    },
+    {
+      "symbol": "CATI",
+      "coinId": "3148",
+      "name": "Catizen",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CATI-USDT": "CATI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cati20240904140035.png",
+      "file": "okx-3148.webp",
+      "sourceSha256": "ac329adcfab4e5c68236a5ef378a2bdeb9526fc146b83c16e916cee2ad3d6421",
+      "sha256": "8336913103666a36a3dede8f0047ade84d0bd8f3afe656259d5965550d4778d7"
+    },
+    {
+      "symbol": "CC",
+      "coinId": "3350",
+      "name": "Canton Coin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CC-USDT-CRYPTO-PERP": "CC-USDT-SWAP",
+        "CC-USDT": "CC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cc20251031203331.png",
+      "file": "okx-3350.webp",
+      "sourceSha256": "8e653483570e60ab87f27ad26073cb2323fd7650a76a5d4ab5c42ac261e7e033",
+      "sha256": "4807c853d57b36b22f4ec004f6af937dbc969964f3d2e537acef2d4abd83a4fc"
+    },
+    {
+      "symbol": "CELO",
+      "coinId": "1453",
+      "name": "Celo",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CELO-USDT-CRYPTO-PERP": "CELO-USDT-SWAP",
+        "CELO-USDT": "CELO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/celo20230125142007.png",
+      "file": "okx-1453.webp",
+      "sourceSha256": "9402c001b73746eba8afe3b1fb29d99bf0ac5444b22231e195648c21ebc2cda7",
+      "sha256": "90fa857b979705f3da96018799dac7408cdc9157b4e78d21ad16128982342b9d"
+    },
+    {
+      "symbol": "CELR",
+      "coinId": "1042",
+      "name": "Celer",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CELR-USDT": "CELR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/FC5FF19BBE5BECD4.png",
+      "file": "okx-1042.webp",
+      "sourceSha256": "fba7555c3fef45a524f5b58d3121673f5149558bcfada09906e0d64a0657b128",
+      "sha256": "894c416b9a2a37c4b8a8317ca398ee83a8dd3539316f6a7a0aa884142654f153"
+    },
+    {
+      "symbol": "CETUS",
+      "coinId": "363679",
+      "name": "Cetus",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CETUS-USDT": "CETUS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cetus20230509153102.png",
+      "file": "okx-363679.webp",
+      "sourceSha256": "d4fb78e7d5b3956e808e5f617258f85c63f7a4a2f128aaf7415aef9458a23aa9",
+      "sha256": "353db65654549621cb16858910506cf6bd79c77898075c579537d7ba9f522c2e"
+    },
+    {
+      "symbol": "CFG",
+      "coinId": "1801",
+      "name": "Centrifuge",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CFG-USDT": "CFG-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cfg.png",
+      "file": "okx-1801.webp",
+      "sourceSha256": "64201453a4a76538084b91b14bf0941f9a22194568a54af412733aefcbabacad",
+      "sha256": "e0cff86a971028ec819daa0d010209e785c42e7136cf4f48dffba3aee4eb2e72"
+    },
+    {
+      "symbol": "CFX",
+      "coinId": "1653",
+      "name": "Conflux Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CFX-USDT-CRYPTO-PERP": "CFX-USDT-SWAP",
+        "CFX-USDT": "CFX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cfx20230529110715.png",
+      "file": "okx-1653.webp",
+      "sourceSha256": "8809147da4155e19b2a346ba5edac1cabb6c66432207b749f55da4cbcdf624c6",
+      "sha256": "1a60d5268b592703bb172f6a3658c40b1755ad8898029d54b12b01ee55718c02"
+    },
+    {
+      "symbol": "CHIP",
+      "coinId": "121514125",
+      "name": "USD.AI",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CHIP-USDT-CRYPTO-PERP": "CHIP-USDT-SWAP",
+        "CHIP-USDT": "CHIP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/chip20260421165445.png",
+      "file": "okx-121514125.webp",
+      "sourceSha256": "0bb390bed7e5adbfd1b8c550e99a058d06e93766897e96781db5d91b5953d70a",
+      "sha256": "78afa5ef9e451b08e07aa0e223793efbd3c519f486c0ad1d07574a5086b930fd"
+    },
+    {
+      "symbol": "CHZ",
+      "coinId": "1670",
+      "name": "Chiliz",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CHZ-USDT-CRYPTO-PERP": "CHZ-USDT-SWAP",
+        "CHZ-USDT": "CHZ-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/chz20231101100335.png",
+      "file": "okx-1670.webp",
+      "sourceSha256": "319598b5fb32797083af006f42c82dc4b002eef3a78ee660366a4e2c09f6a156",
+      "sha256": "918c4252800bed09e49357e7ec7cb1f9a502b7114d1f0ebcac8a72f54387306d"
+    },
+    {
+      "symbol": "CITY",
+      "coinId": "2068",
+      "name": "Manchester City Fan Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CITY-USDT": "CITY-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/city20220926150257.png",
+      "file": "okx-2068.webp",
+      "sourceSha256": "3e451c9ca5ff16c3d79bf72d4c07d2423fe9556a560901d5314bdda20fb1d4ea",
+      "sha256": "c2f05b9903b3a44f2b0e18182f253ed165750027d51b830b3f5b593c8fb0f867"
+    },
+    {
+      "symbol": "CNPY",
+      "coinId": "656126140",
+      "name": "Canopy",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CNPY-USDT-CRYPTO-PERP": "CNPY-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/cnpy1788783820448.png",
+      "file": "okx-656126140.webp",
+      "sourceSha256": "2fdae89634a1ed254a000211f8691f394571628b6e13ceb481f197ca43e2199b",
+      "sha256": "1f1146eb8aff537fe8933994c648090b69c6be4f4e188869e6f761131f285af8"
+    },
+    {
+      "symbol": "COAI",
+      "coinId": "25073243",
+      "name": "ChainOpera AI",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "COAI-USDT-CRYPTO-PERP": "COAI-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/coai20251015210031.png",
+      "file": "okx-25073243.webp",
+      "sourceSha256": "2218ad65d37bc2d453fa3f315fcf5904c70af27cdcdb331bb9c364dc450ca02a",
+      "sha256": "adc7fc2755efa8f7400ea7f79d7442b03a7902554acbaa26bd08351673da48e8"
+    },
+    {
+      "symbol": "COMP",
+      "coinId": "1456",
+      "name": "Compound",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "COMP-USDT-CRYPTO-PERP": "COMP-USDT-SWAP",
+        "COMP-USDT": "COMP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/comp20251003091702.png",
+      "file": "okx-1456.webp",
+      "sourceSha256": "1fe95f4b7ad56979e7dce3f117b9fad76484f0c7176be511e1740b92dcfcf711",
+      "sha256": "5deca4a2a2280a0250d9c414844b050eeff5e690f25a8201a2f604b0539bdba9"
+    },
+    {
+      "symbol": "CORE",
+      "coinId": "2806",
+      "name": "Core",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CORE-USDT-CRYPTO-PERP": "CORE-USDT-SWAP",
+        "CORE-USDT": "CORE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/core20240118112840.png",
+      "file": "okx-2806.webp",
+      "sourceSha256": "7bb75c051a1541471bfee4b2cfa4d97a1c3e512ae6a44df2de9cd5a433ff8777",
+      "sha256": "232323505015464a4898ef616c8585641748c610aa9432fae52777587c6779b7"
+    },
+    {
+      "symbol": "CP",
+      "coinId": "438735879",
+      "name": "Cluster Protocol",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CP-USDT-CRYPTO-PERP": "CP-USDT-SWAP",
+        "CP-USDT": "CP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/cp1788318803442.png",
+      "file": "okx-438735879.webp",
+      "sourceSha256": "56457e45c7ec609ba6bd3c8e2be2763f2b746cb1617736789b1057d13c24fe92",
+      "sha256": "bac99aadc5e3e738db84a3a189e16aa1e51f3021c2ab97bb0cf6473a398add6a"
+    },
+    {
+      "symbol": "CRO",
+      "coinId": "1133",
+      "name": "Cronos",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CRO-USDT-CRYPTO-PERP": "CRO-USDT-SWAP",
+        "CRO-USDT": "CRO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/cro1794368971253.png",
+      "file": "okx-1133.webp",
+      "sourceSha256": "9c5b10963b740f63f08e3357e90efc975f1f5fd5125a4fdaaa752f86f67670ce",
+      "sha256": "f265a076e1b9ead8342d3dbac6924f1082a1b91b26b30f4b61f1693c6e7c29f3"
+    },
+    {
+      "symbol": "CRV",
+      "coinId": "1490",
+      "name": "Curve DAO Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CRV-USDT-CRYPTO-PERP": "CRV-USDT-SWAP",
+        "CRV-USDT": "CRV-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/crv20231229105840.png",
+      "file": "okx-1490.webp",
+      "sourceSha256": "47646441d81f1fc6fc7e740ae49613c27f8b88a980b7af4069ec415455a441dc",
+      "sha256": "a374a9aa2357a00b2f511c0543e25a6bc6aaf6e4d64cba353898a675c2006a22"
+    },
+    {
+      "symbol": "CSPR",
+      "coinId": "1716",
+      "name": "CasperLabs",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CSPR-USDT": "CSPR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cspr20240311162223.png",
+      "file": "okx-1716.webp",
+      "sourceSha256": "fc785ef8560817c7ff361c9b25bd7c86f22e420320d96ae0771d3ca2c4444dea",
+      "sha256": "609a3d449142df16e729434d4946a6142cf5374f9625c39eeb806983a30e3507"
+    },
+    {
+      "symbol": "CT",
+      "coinId": "850925093",
+      "name": "Concrete",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CT-USDT-CRYPTO-PERP": "CT-USDT-SWAP",
+        "CT-USDT": "CT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/ct1790739475091.png",
+      "file": "okx-850925093.webp",
+      "sourceSha256": "288a5dc9d497c4926b6a4b343b89a1f0e6dd6de6a905f8c69f297cd5e667d44d",
+      "sha256": "7fede36bca8fc0e44b39595a46c54d2d506c5cbeb242b6890dd4d2dec6c88ad4"
+    },
+    {
+      "symbol": "CTC",
+      "coinId": "1422",
+      "name": "Creditcoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CTC-USDT": "CTC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ctc20241216184107.png",
+      "file": "okx-1422.webp",
+      "sourceSha256": "a12bcce9bc115565ae2e95a5b40dbfde436d38136cf77c694074d03e7ea70113",
+      "sha256": "337d2d24cb8fc2fd980081083d1624adc9de4a880908155e5272ef057ef6549d"
+    },
+    {
+      "symbol": "CVC",
+      "coinId": "54",
+      "name": "Civic",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CVC-USDT": "CVC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/EB2E39029CBBE06F.png",
+      "file": "okx-54.webp",
+      "sourceSha256": "857ed6c19be06a79c3a4f2984004ed844d0ff7b41ae23594b5bf7d4b788734cf",
+      "sha256": "c7fa838521e6f325dbbe817a6da572073d5b2ba363563cd0ff0485451e7a26ab"
+    },
+    {
+      "symbol": "CVX",
+      "coinId": "1911",
+      "name": "Convex Finance",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "CVX-USDT-CRYPTO-PERP": "CVX-USDT-SWAP",
+        "CVX-USDT": "CVX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/cvx.png",
+      "file": "okx-1911.webp",
+      "sourceSha256": "181e7b777ad5bdd87dce5e8f5b8280753e45f729a2888b44d36726825246fa79",
+      "sha256": "8286849c6fe25e8292046c0a81a37cd2b890e085dd17791bc00807214a99624b"
+    },
+    {
+      "symbol": "DASH",
+      "coinId": "17",
+      "name": "Dash",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DASH-USDT-CRYPTO-PERP": "DASH-USDT-SWAP",
+        "DASH-USDT": "DASH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/0A442D8286A0DC0C.png",
+      "file": "okx-17.webp",
+      "sourceSha256": "b9aaa839cd110770217037182b2a66f4cb8fbfd9c227e34df6ff4c0a12ec42b3",
+      "sha256": "a6d410ab5da849269f1eafd70c1b90a9b8700b533a0c1826be376dffd4259e12"
+    },
+    {
+      "symbol": "DATA",
+      "coinId": "3261",
+      "name": "Data Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DATA-USDT-CRYPTO-PERP": "DATA-USDT-SWAP",
+        "DATA-USDT": "DATA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ip20260702171253.png",
+      "file": "okx-3261.webp",
+      "sourceSha256": "33654db46fc4f4cd71c1057c71acce5c325d12f22b0fc7aac5727e78d28895b8",
+      "sha256": "39824b0a8174b3681321bebf8b9b45ab40fb21d273b10e33bcc533dbbfb161db"
+    },
+    {
+      "symbol": "DEGEN",
+      "coinId": "916327",
+      "name": "Degen",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DEGEN-USDT": "DEGEN-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/degen20240621113726.png",
+      "file": "okx-916327.webp",
+      "sourceSha256": "f760b86e33a457eaf09fcd62229f65577b710bdfdc6534c6f9dcd3cedc4f3716",
+      "sha256": "9d59eea4a893677d1bec76ac72042e16f7b072580292851c717eb748774b6b96"
+    },
+    {
+      "symbol": "DGAI",
+      "coinId": "580317389",
+      "name": "DGrid AI",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DGAI-USDT-CRYPTO-PERP": "DGAI-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/dgai1788364131992.png",
+      "file": "okx-580317389.webp",
+      "sourceSha256": "c12363a5e0772aecbb4f3f474b50b7b9207dc58b9aa3d3cf43afd69d1eb25bfd",
+      "sha256": "6acd8bbf827cf493e14f3723c8b390179f694725e66a605de166fe8ba2970eca"
+    },
+    {
+      "symbol": "DGB",
+      "coinId": "90",
+      "name": "DigiByte",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DGB-USDT": "DGB-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/1F126959705E7E5C.png",
+      "file": "okx-90.webp",
+      "sourceSha256": "e9598765a8fbf3eca9925c377f1ef8d24d04592f722e554495d9bd9413dd138d",
+      "sha256": "a0fb6fc5a2ecdd96dbae9d2f34a7f49e5432530f09d4106c5ffd5a67c2894a48"
+    },
+    {
+      "symbol": "DNA",
+      "coinId": "829938339",
+      "name": "Neosoul",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DNA-USDT-CRYPTO-PERP": "DNA-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/dna1792149244260.png",
+      "file": "okx-829938339.webp",
+      "sourceSha256": "9fa96f77b43363c567ee1f998864fc878f2f48b60a1b218b3ab7ee105b76bba4",
+      "sha256": "f1fc91a195e858589fdb77ee6f29663726faa8c3340002482659ee50129b7e18"
+    },
+    {
+      "symbol": "DOGE",
+      "coinId": "1054",
+      "name": "Dogecoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DOGE-USDT-CRYPTO-PERP": "DOGE-USDT-SWAP",
+        "DOGE-USDT": "DOGE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/doge20230419112833.png",
+      "file": "okx-1054.webp",
+      "sourceSha256": "ce65303cc2f0a2d80774cd0c704f47d0d90f54013a4628ead468ad10ccdf9d79",
+      "sha256": "5b9b9d8b569ab0eb07eb2f38b9eb3f22bf14225af9d9a3f6312559ad1ff15a45"
+    },
+    {
+      "symbol": "DOGS",
+      "coinId": "3130",
+      "name": "DOGS",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DOGS-USDT": "DOGS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/dogs20240805102003.png",
+      "file": "okx-3130.webp",
+      "sourceSha256": "6a80178a70e97222b3326fddcc361b1f331838e12d62ec04d2990d76e635bc50",
+      "sha256": "e5efc6472d953ac45672aab4cebedcbca30f14503f52b840cc7bedf0e6abd3ba"
+    },
+    {
+      "symbol": "DOOD",
+      "coinId": "17720460",
+      "name": "Doodles",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DOOD-USDT-CRYPTO-PERP": "DOOD-USDT-SWAP",
+        "DOOD-USDT": "DOOD-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/dood20250512165403.png",
+      "file": "okx-17720460.webp",
+      "sourceSha256": "8f9b723ef6f444f1f353bbc44da2541b7ecabe9d77c278e93580ca6a716f79fa",
+      "sha256": "b003ef428f0567215485148b3cacc6dd33de2136dfd99bc34a688be94bea5715"
+    },
+    {
+      "symbol": "DOS",
+      "coinId": "443941472",
+      "name": "DappOS",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DOS-USDT-CRYPTO-PERP": "DOS-USDT-SWAP",
+        "DOS-USDT": "DOS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/dos20260810160424.png",
+      "file": "okx-443941472.webp",
+      "sourceSha256": "1247cf855dd146196578ffbfdf9b52a9f96b00420b50d95e7ce282f5968169ae",
+      "sha256": "a5f439001f5ef6fa3e460448d5dc6114c24db6a66dc1bf5c09c201a627500cbc"
+    },
+    {
+      "symbol": "DOT",
+      "coinId": "1486",
+      "name": "Polkadot",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DOT-USDT-CRYPTO-PERP": "DOT-USDT-SWAP",
+        "DOT-USDT": "DOT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/dot20221019162012.png",
+      "file": "okx-1486.webp",
+      "sourceSha256": "c6f923581327f4df87171653b70a1f983e38b5ca53fb09066701f542b444c509",
+      "sha256": "92d202eaf977a3b4f3de8ae423d63105cfdf6b6dac316e38f29ce40ca316b11f"
+    },
+    {
+      "symbol": "DYDX",
+      "coinId": "1842",
+      "name": "dYdX",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "DYDX-USDT-CRYPTO-PERP": "DYDX-USDT-SWAP",
+        "DYDX-USDT": "DYDX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/dydx.png",
+      "file": "okx-1842.webp",
+      "sourceSha256": "6985db4dc4ce7424837ec39f75b765125a13eae4e5b801f2bac3dd1c9b08cde6",
+      "sha256": "707b587d8d4ef7fabcbd960486899ddecece7d05fdb6b2a302f946ada63349b6"
+    },
+    {
+      "symbol": "EDEN",
+      "coinId": "24828687",
+      "name": "OpenEden",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "EDEN-USDT-CRYPTO-PERP": "EDEN-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/eden20250930175748.png",
+      "file": "okx-24828687.webp",
+      "sourceSha256": "39e93b36e002a266fc2825f8fb5f43752e58e030646d36ff7c282955dbddb760",
+      "sha256": "3b5fc7877ebd9e7bdd7eb5505a5de599bca0cea431147f839e9ecfb1bcfdd2c5"
+    },
+    {
+      "symbol": "EDGE",
+      "coinId": "120522471",
+      "name": "edgeX",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "EDGE-USDT-CRYPTO-PERP": "EDGE-USDT-SWAP",
+        "EDGE-USDT": "EDGE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/edge20260401210836.png",
+      "file": "okx-120522471.webp",
+      "sourceSha256": "0329d8963ccf2e16191a8362d355288de3145d8893e07353d21f998ff8095363",
+      "sha256": "320a843daeaed1b5063642b6319ef1c4e984ec230e60aa982fe7fdf0944c3963"
+    },
+    {
+      "symbol": "EGLD",
+      "coinId": "1535",
+      "name": "MultiversX",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "EGLD-USDT-CRYPTO-PERP": "EGLD-USDT-SWAP",
+        "EGLD-USDT": "EGLD-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/egld20251003091736.png",
+      "file": "okx-1535.webp",
+      "sourceSha256": "1b2f49f62986c75e43129224b76199d93151ef6b7e1d4e889ff23e2082531b06",
+      "sha256": "dfc8279d06e9a40ff028ca33cb02fcc531061acf9078cbc023445303feb76d32"
+    },
+    {
+      "symbol": "EIGEN",
+      "coinId": "3140",
+      "name": "EIGEN",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "EIGEN-USDT-CRYPTO-PERP": "EIGEN-USDT-SWAP",
+        "EIGEN-USDT": "EIGEN-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/eigen20240829133145.png",
+      "file": "okx-3140.webp",
+      "sourceSha256": "65ed9cc53245026af2060102bf186616d8d842887a869ce6b3775dae7d0e0bc3",
+      "sha256": "fc1df5663da95ec4c31d64641898490a2916e8aa5baa3d13c12b1968b5482a4c"
+    },
+    {
+      "symbol": "ENA",
+      "coinId": "1366440",
+      "name": "Ethena",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ENA-USDT-CRYPTO-PERP": "ENA-USDT-SWAP",
+        "ENA-USDT": "ENA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ena20250915200543.png",
+      "file": "okx-1366440.webp",
+      "sourceSha256": "8324afd389b411e1e8d8bbe3d093e0f06e7edef576d8e770b3d745d0c4675a22",
+      "sha256": "f8e00f570c3890ebc6aa2b0c692ac72c5b926626ec019b1f41262b6c6c5c830c"
+    },
+    {
+      "symbol": "ENJ",
+      "coinId": "2879",
+      "name": "ENJIN",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ENJ-USDT-CRYPTO-PERP": "ENJ-USDT-SWAP",
+        "ENJ-USDT": "ENJ-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/enj20230928163704.png",
+      "file": "okx-2879.webp",
+      "sourceSha256": "25f310a0889f91a9983c3572eb572d1ce2c1409001aa734d0ebe72d2e0fa1ceb",
+      "sha256": "35072be4984abdb0cc54ad98b2fb306c5e230abfdcca4d7f29029f51652c65cb"
+    },
+    {
+      "symbol": "ENS",
+      "coinId": "1889",
+      "name": "Ethereum Name Service",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ENS-USDT-CRYPTO-PERP": "ENS-USDT-SWAP",
+        "ENS-USDT": "ENS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/2AED8CBE6AE75D5B.png",
+      "file": "okx-1889.webp",
+      "sourceSha256": "654a2aa07b793e789cf19d9ab5380d795af81add407ed6ea533b98dd10f374f5",
+      "sha256": "a85c60d931d9a8919c54c6fbddaa0998522022ea244f9359f01e21e6c8934be3"
+    },
+    {
+      "symbol": "ENSO",
+      "coinId": "23368968",
+      "name": "Enso",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ENSO-USDT-CRYPTO-PERP": "ENSO-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/enso20251029163305.png",
+      "file": "okx-23368968.webp",
+      "sourceSha256": "c3e91d68346107e2743a75ba882cf7a0691e8cd12a7f1acff3ceefddff3efbfe",
+      "sha256": "1feca74849f77a21c4b93ba2a1061266e592c0dac88f243761dad400f16d591b"
+    },
+    {
+      "symbol": "ESP",
+      "coinId": "4003",
+      "name": "Espresso",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ESP-USDT-CRYPTO-PERP": "ESP-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/esp20260210224358.png",
+      "file": "okx-4003.webp",
+      "sourceSha256": "cebd7df1276be005ab2a8571012790ddf8ee657e85d8843f27353203ea8c9ff5",
+      "sha256": "c6ab31d972bd17e86487d63d7a5dd2935c1e61abdf5aca0d08f715415349312b"
+    },
+    {
+      "symbol": "ETC",
+      "coinId": "4",
+      "name": "Ethereum Classic",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ETC-USDT-CRYPTO-PERP": "ETC-USDT-SWAP",
+        "ETC-USDT": "ETC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/BD1857382A34668B.png",
+      "file": "okx-4.webp",
+      "sourceSha256": "cabaaf6545b251b7d85b5bf6e72df3d682107821fce9f17bc6be2506fec3dba9",
+      "sha256": "8345b5b6552aa00316286155158c282bc483cb5f5db6e9f623ae9e60c34b8883"
+    },
+    {
+      "symbol": "ETH",
+      "coinId": "2",
+      "name": "Ethereum",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ETH-USDT": "ETH-USDT",
+        "ETH-USDT-CRYPTO-PERP": "ETH-USDT-SWAP"
+      },
+      "reusesProduct": "ETH-USD",
+      "file": "crypto-eth.png",
+      "sha256": "2a4b621937fffdffc39d88e5714e9b7796dde6fcb132142e01be5194db4f8818"
+    },
+    {
+      "symbol": "ETHFI",
+      "coinId": "1215929",
+      "name": "ether.fi governance",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ETHFI-USDT-CRYPTO-PERP": "ETHFI-USDT-SWAP",
+        "ETHFI-USDT": "ETHFI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ethfi20240314185633.png",
+      "file": "okx-1215929.webp",
+      "sourceSha256": "1f889081693061fb3f0f9330114c3de0744c66d0d52987f50b20e74b8f91be20",
+      "sha256": "aa89c97d1eb7c2bda4215d2e6f279e666483518d0a7de18fbd7eb73e3b5bb204"
+    },
+    {
+      "symbol": "ETHW",
+      "coinId": "2215",
+      "name": "EthereumPoW",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ETHW-USDT-CRYPTO-PERP": "ETHW-USDT-SWAP",
+        "ETHW-USDT": "ETHW-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ethw20220916001158.png",
+      "file": "okx-2215.webp",
+      "sourceSha256": "398b092bf0642f09c114aba04c297467e0618ed55c3c89a3a2eba8b9d55a248d",
+      "sha256": "8bf37c74eecc7e5328217a2d9902dcec59cd47fce1556802927a52bc84fcbab1"
+    },
+    {
+      "symbol": "F",
+      "coinId": "7639208",
+      "name": "SynFutures",
+      "assetDomain": "OTHERS",
+      "products": {
+        "F-USDT-CRYPTO-PERP": "F-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/f20251025145552.png",
+      "file": "okx-7639208.webp",
+      "sourceSha256": "0cd42b146e7f87d4c6c0a8a8564ca2e6dacb1f7ab3742850fed8f6aff7926260",
+      "sha256": "60399a09f7b855f3e10a487ba78a33920aae9eb1df0b5ab3c6296151b0eed420"
+    },
+    {
+      "symbol": "FARTCOIN",
+      "coinId": "5792189",
+      "name": "Fartcoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FARTCOIN-USDT-CRYPTO-PERP": "FARTCOIN-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/fartcoin20241111152029.png",
+      "file": "okx-5792189.webp",
+      "sourceSha256": "294edd6258fbd86b7976fe394553fca939f6b4de945f93f99aa56433ae6627ab",
+      "sha256": "4020a83ddba15844364627e75d67ffed18c844bef8acdc76599170001743406d"
+    },
+    {
+      "symbol": "FET",
+      "coinId": "11249",
+      "name": "Fetch",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FET-USDT-CRYPTO-PERP": "FET-USDT-SWAP",
+        "FET-USDT": "FET-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/fet1788572319774.png",
+      "file": "okx-11249.webp",
+      "sourceSha256": "680e4439e3256a1585f737b7a913031f84c8e37e657bb39206ab396faf0aa37e",
+      "sha256": "b3c0cdb4072c023f74d39c19be4c574d757c275c60a574b9b7ff3dca4367b473"
+    },
+    {
+      "symbol": "FIL",
+      "coinId": "1470",
+      "name": "Filecoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FIL-USDT-CRYPTO-PERP": "FIL-USDT-SWAP",
+        "FIL-USDT": "FIL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/fil20231229105915.png",
+      "file": "okx-1470.webp",
+      "sourceSha256": "f459caaf8ca6fd8cfdc169bc73d676d83f3cbd18b3b3fbf09cd72a4267290392",
+      "sha256": "1ac0c0342106d16b6d4aa32a873a9a165750ac4f9f2bde6925fc73b812faae24"
+    },
+    {
+      "symbol": "FLOCK",
+      "coinId": "9258968",
+      "name": "FLock.io",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FLOCK-USDT-CRYPTO-PERP": "FLOCK-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/flock1789183330737.png",
+      "file": "okx-9258968.webp",
+      "sourceSha256": "eeca2a4e136e851decb3d331a2d6a7389020a69977a34e50db5c95576f46cd05",
+      "sha256": "69f19aee9f61cde758b51a15ed48489f4c86a83255b1b9d261d9263b336ad9de"
+    },
+    {
+      "symbol": "FLOKI",
+      "coinId": "10416",
+      "name": "FLOKI",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FLOKI-USDT-CRYPTO-PERP": "FLOKI-USDT-SWAP",
+        "FLOKI-USDT": "FLOKI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/floki20221215120004.png",
+      "file": "okx-10416.webp",
+      "sourceSha256": "03806013a795c93b62c0236ed2121e86add81ccbdb962191647ecd6ad4123975",
+      "sha256": "da33aa5a97c4c309dbb56b2cc05194554834170c3cb79d5e69ccd9190d7202fb"
+    },
+    {
+      "symbol": "FLOW",
+      "coinId": "1604",
+      "name": "Flow",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FLOW-USDT-CRYPTO-PERP": "FLOW-USDT-SWAP",
+        "FLOW-USDT": "FLOW-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/22AC2147C8AF649B.png",
+      "file": "okx-1604.webp",
+      "sourceSha256": "4e90f0ef3918336a5b0fdaead569b083e11cecf70d5fcdc8c31fd41cd74d4be9",
+      "sha256": "9063826fda6d8bbb32d22b1b033b4cad8900cf9ab0c60cde09db417f733d1c01"
+    },
+    {
+      "symbol": "FLR",
+      "coinId": "2313",
+      "name": "Flare",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FLR-USDT": "FLR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/flr20230106172405.png",
+      "file": "okx-2313.webp",
+      "sourceSha256": "c1d97042f8e1ba29dc87a514427d1d9d735deac6de6cc212dc11334deccba729",
+      "sha256": "f04ad92942278ba343bcd5c23452780e34c1ff707017a7933ac1543573502024"
+    },
+    {
+      "symbol": "FLUID",
+      "coinId": "13315",
+      "name": "Fluid",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FLUID-USDT": "FLUID-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/fluid20250318191741.png",
+      "file": "okx-13315.webp",
+      "sourceSha256": "6c9a8d499a99a06dd8a2bca3779141b8c8c183ad3064937f006f75a03a1509db",
+      "sha256": "11928f32be0b4b303e369373aa07ff09997614732bb74d665b8b97477b6141a2"
+    },
+    {
+      "symbol": "FOGO",
+      "coinId": "3344",
+      "name": "FOGO",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "FOGO-USDT-CRYPTO-PERP": "FOGO-USDT-SWAP",
+        "FOGO-USDT": "FOGO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/fogo20260105110919.png",
+      "file": "okx-3344.webp",
+      "sourceSha256": "4dce0bb007b0bc645c0d7c0e13c5ba2f232ae4bac9dfee47ffdc36ee9947146c",
+      "sha256": "2ed1a390042e8a43d2bc78d3f332bfd2e99711b742d94843a84892b5baac809f"
+    },
+    {
+      "symbol": "G",
+      "coinId": "2333273",
+      "name": "Galxe",
+      "assetDomain": "OTHERS",
+      "products": {
+        "G-USDT": "G-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/g20240725162841.png",
+      "file": "okx-2333273.webp",
+      "sourceSha256": "eb09ebeb2db67660ff118849d145af5da2dfe2c7ab474d0a3b1cbe65939610de",
+      "sha256": "318c2b268ef86d8772e306cde3100aa5356077955ad481e823d2b934e21b03a9"
+    },
+    {
+      "symbol": "GALA",
+      "coinId": "1855",
+      "name": "Gala",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GALA-USDT-CRYPTO-PERP": "GALA-USDT-SWAP",
+        "GALA-USDT": "GALA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/gala20240311162246.png",
+      "file": "okx-1855.webp",
+      "sourceSha256": "5e54d9555d7509933f6ddbc8e8501a9ff47c926e5b853cf1a911e54a17b71c96",
+      "sha256": "90e38c4a5d83df5befd320305f0173837b98013948f55b76f0598e4d32e57bbc"
+    },
+    {
+      "symbol": "GALFT",
+      "coinId": "2114",
+      "name": "Galatasaray Fan Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GALFT-USDT": "GALFT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/galft.png",
+      "file": "okx-2114.webp",
+      "sourceSha256": "92aa02709f19cdb59c663bb6e789c42a974718cbd1b304b24882b1f0219a39a5",
+      "sha256": "3e0943f2257ebbc46d377993005112173dc5d6cab403496b85b3e80b9174674b"
+    },
+    {
+      "symbol": "GAS",
+      "coinId": "14",
+      "name": "Gas",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GAS-USDT-CRYPTO-PERP": "GAS-USDT-SWAP",
+        "GAS-USDT": "GAS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/08D31BC33537BF96.png",
+      "file": "okx-14.webp",
+      "sourceSha256": "920220d27e6678f37b6a4933ec9db0581d362e561ea559da536f281666405814",
+      "sha256": "dcd73509fdd44e90fb32217238b6f29dc8b1cf47ff392de20c9cda77f244e0e3"
+    },
+    {
+      "symbol": "GIGGLE",
+      "coinId": "25049386",
+      "name": "GIGGLE",
+      "assetDomain": "OTHERS",
+      "products": {
+        "GIGGLE-USDT-CRYPTO-PERP": "GIGGLE-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/giggle20251107112817.png",
+      "file": "okx-25049386.webp",
+      "sourceSha256": "5b5ca9405e4557e26fbf7cb6f1c6d422e42ca8cb90b6d734f6a024f12312948f",
+      "sha256": "9d4c835878fb8a7b83caab8ae5459fc944b48eb3752676ad6f84fa9e3c9f544b"
+    },
+    {
+      "symbol": "GLM",
+      "coinId": "1616",
+      "name": "GLM",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GLM-USDT-CRYPTO-PERP": "GLM-USDT-SWAP",
+        "GLM-USDT": "GLM-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/glm.png",
+      "file": "okx-1616.webp",
+      "sourceSha256": "cbbe393bf19b21c5b77bd6059b33d97ddf97fbdfb44c94db33d397afee36514f",
+      "sha256": "7aaf093a82d67bd2fcfe9804464e427899f6a03ac5baef8ddb2f5482a43549d2"
+    },
+    {
+      "symbol": "GMT",
+      "coinId": "2037",
+      "name": "STEPN",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GMT-USDT-CRYPTO-PERP": "GMT-USDT-SWAP",
+        "GMT-USDT": "GMT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/gmt.png",
+      "file": "okx-2037.webp",
+      "sourceSha256": "8903da0f537aea491aff31732f37951d8eb2f987d32773a08bf69085bd03d99d",
+      "sha256": "e8231fb720137ae215e7e14e59e10bd831fdf7a4ab2c5a7e6dbbb17404a802f2"
+    },
+    {
+      "symbol": "GMX",
+      "coinId": "17176",
+      "name": "GMX",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GMX-USDT-CRYPTO-PERP": "GMX-USDT-SWAP",
+        "GMX-USDT": "GMX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/gmx20230105122147.png",
+      "file": "okx-17176.webp",
+      "sourceSha256": "8baa51a439824a53282e924ba8e32cbcf6215bed2c4ae8e8759cc28b6daf0d74",
+      "sha256": "b8e1c754a5a5984b9f21d6410dd26a4e34b5feba46cb57491b405dd0b3d2e61a"
+    },
+    {
+      "symbol": "GOAT",
+      "coinId": "5536793",
+      "name": "Goatseus Maximus",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GOAT-USDT": "GOAT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/goat20241023122333.png",
+      "file": "okx-5536793.webp",
+      "sourceSha256": "d565e6114a02ea4e65b0302e18d7c653644df5075c521b9337f979ee33a66b6e",
+      "sha256": "39a61931e865e4f2a241d44514b5da9edb9fc696d5b5be8c2fff09786a92ead0"
+    },
+    {
+      "symbol": "GPS",
+      "coinId": "3272",
+      "name": "GoPlus Security",
+      "assetDomain": "OTHERS",
+      "products": {
+        "GPS-USDT-CRYPTO-PERP": "GPS-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/gps20250304155932.png",
+      "file": "okx-3272.webp",
+      "sourceSha256": "e23ee30333d47773bc77b2f2648133af7fb2a27ee4cfdb0d429722d1a19bf272",
+      "sha256": "97254d5d327a7d0e090f09caee8bbd1aa12460245681871d5b156723b8f6e55b"
+    },
+    {
+      "symbol": "GRAM",
+      "coinId": "2054",
+      "name": "Gram",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GRAM-USDT-CRYPTO-PERP": "GRAM-USDT-SWAP",
+        "GRAM-USDT": "GRAM-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ton20260616180138.png",
+      "file": "okx-2054.webp",
+      "sourceSha256": "6434e8d6e515f65e422e8583cd96f6bffe18904e6a4babb140fb6d542ea4488a",
+      "sha256": "2c62ff798a8acfd900b27ba53444da0b6dcb5d6ba5f6c43f08845009a0253a69"
+    },
+    {
+      "symbol": "GRASS",
+      "coinId": "3171",
+      "name": "Grass",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GRASS-USDT-CRYPTO-PERP": "GRASS-USDT-SWAP",
+        "GRASS-USDT": "GRASS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/grass20241014143657.png",
+      "file": "okx-3171.webp",
+      "sourceSha256": "c4ca5b9008678ace357d9a4580b2a5178efa1a41cf53c4a77fbf11387242d8d5",
+      "sha256": "13b6855b71cc1c433b28c62dc7ec61514664ee7f4c0405454f92bc9e991ccdda"
+    },
+    {
+      "symbol": "GRT",
+      "coinId": "1630",
+      "name": "The Graph",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GRT-USDT-CRYPTO-PERP": "GRT-USDT-SWAP",
+        "GRT-USDT": "GRT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/2012/22941356AE52C93D.png",
+      "file": "okx-1630.webp",
+      "sourceSha256": "1b73c5427ad2f26dd4a74331346d722438070b42fe54c48fe325a90cd09971f9",
+      "sha256": "64dcd0670803c0471bafe8f08bd20b725a22968d7aad8a09fd414f48396f4e71"
+    },
+    {
+      "symbol": "GRVT",
+      "coinId": "125308469",
+      "name": "Grvt",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "GRVT-USDT-CRYPTO-PERP": "GRVT-USDT-SWAP",
+        "GRVT-USDT": "GRVT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/grvt20260730095631.png",
+      "file": "okx-125308469.webp",
+      "sourceSha256": "fff398b0d2fdd0648432ed14d30d8a77ac032563fffc8a055859e96b85a9c8aa",
+      "sha256": "c5c7f5bc864f1c4e43d290908fc5a4a3fb77fb9210428fd1c8dd5f289216f7d0"
+    },
+    {
+      "symbol": "H",
+      "coinId": "20717706",
+      "name": "Humanity Protocol",
+      "assetDomain": "OTHERS",
+      "products": {
+        "H-USDT-CRYPTO-PERP": "H-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/h20250703105407.png",
+      "file": "okx-20717706.webp",
+      "sourceSha256": "003c897ce18839b6c2c726e6cb0854379d7ee34f25a3d028b4445326b02e63de",
+      "sha256": "2130c50864040459514fc7b48fd922ba2c276099c4c63a55bea3a56920f89769"
+    },
+    {
+      "symbol": "HBAR",
+      "coinId": "1208",
+      "name": "Hedera",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "HBAR-USDT-CRYPTO-PERP": "HBAR-USDT-SWAP",
+        "HBAR-USDT": "HBAR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/hbar20251030180826.png",
+      "file": "okx-1208.webp",
+      "sourceSha256": "bb96ac9d9bd792dec8717c3f871c66c513095c51fe270bb162d31a2a24b2d0d6",
+      "sha256": "66d1045e209708440c758bcfde2520645e9fa0078dd55ca3231b8cc1b13c7c41"
+    },
+    {
+      "symbol": "HMSTR",
+      "coinId": "3125",
+      "name": "Hamster Kombat",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "HMSTR-USDT-CRYPTO-PERP": "HMSTR-USDT-SWAP",
+        "HMSTR-USDT": "HMSTR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/hmstr20240801172716.png",
+      "file": "okx-3125.webp",
+      "sourceSha256": "d4be4ced2278ff88d4774f814387c126a4a9d55c2659d969d8fbe3a0fc01202d",
+      "sha256": "83f9b471a099d7bf19c090332e11c7a57a47e2c8997aafb82ab2d42e3f86faa6"
+    },
+    {
+      "symbol": "HOME",
+      "coinId": "19914192",
+      "name": "Defi App",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "HOME-USDT-CRYPTO-PERP": "HOME-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/home20250613154640.png",
+      "file": "okx-19914192.webp",
+      "sourceSha256": "b5a2039f9331cab72f51b209b3c6fab380495e744cc63e878558aae714a3536c",
+      "sha256": "832f207de816bd474d31c1d7b5b7fb9b583067c4e8ae2ba3dcffba78da345ca8"
+    },
+    {
+      "symbol": "HUMA",
+      "coinId": "18679085",
+      "name": "Huma Finance",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "HUMA-USDT-CRYPTO-PERP": "HUMA-USDT-SWAP",
+        "HUMA-USDT": "HUMA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/huma20250523151140.png",
+      "file": "okx-18679085.webp",
+      "sourceSha256": "23f6962485068db0e1b07bd4816c8a5a9db93c86b58b8f03eb7bd36889d3a59b",
+      "sha256": "1cad9a9eb570c66b767663acfa12b0871d53f504c1e6250f4a73e028ee85425a"
+    },
+    {
+      "symbol": "HYPE",
+      "coinId": "3176",
+      "name": "Hyperliquid",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "HYPE-USDT-CRYPTO-PERP": "HYPE-USDT-SWAP",
+        "HYPE-USDT": "HYPE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/hype20241203112708.png",
+      "file": "okx-3176.webp",
+      "sourceSha256": "8466950a5accd9407d2e99f283a772830489ff523e2b47ecb705ebc04bef70d4",
+      "sha256": "65eaea0674038797a9df6842223745877703d87dbef33974f8071293e3e73a91"
+    },
+    {
+      "symbol": "ICP",
+      "coinId": "1654",
+      "name": "Internet Computer Protocol",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ICP-USDT-CRYPTO-PERP": "ICP-USDT-SWAP",
+        "ICP-USDT": "ICP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/icp.png",
+      "file": "okx-1654.webp",
+      "sourceSha256": "1dbd834ce0fa9ca34562f2cab09c726ae33a6cff5b2e781339081556bb197d68",
+      "sha256": "a08df4c2ab0fe15510470ec082e3747a903fb4b94e4a0c555e690aaa54d47079"
+    },
+    {
+      "symbol": "ID",
+      "coinId": "313190",
+      "name": "SPACE ID",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ID-USDT": "ID-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/id20230420104619.png",
+      "file": "okx-313190.webp",
+      "sourceSha256": "18f448a50f9eecdcbede8fc683714a0fdaf11497629f2c5119963b75a4a6e023",
+      "sha256": "5510d8db163a510c6670e49d07f3cd5c1af45b680868aec396e163fb0522ce53"
+    },
+    {
+      "symbol": "ILV",
+      "coinId": "1843",
+      "name": "Illuvium",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ILV-USDT": "ILV-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ilv.png",
+      "file": "okx-1843.webp",
+      "sourceSha256": "af193c6ab986c16cffbf3059bf07fd89d591f8c041466d01e28a2366abee36ee",
+      "sha256": "9831718343c7d740022d5c97589e20cc1ec7a275eccc59056812b438505ea5bb"
+    },
+    {
+      "symbol": "IMX",
+      "coinId": "1886",
+      "name": "Immutable X",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "IMX-USDT-CRYPTO-PERP": "IMX-USDT-SWAP",
+        "IMX-USDT": "IMX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/A960D4C1F6A64F44.png",
+      "file": "okx-1886.webp",
+      "sourceSha256": "76c08ed02b676127290f4c2d76c2b09c2ff11e6581646dcedc4d0f81702f0f65",
+      "sha256": "0d40a4f6d8a8b35bec8a0d06c4f38f54fd30793b03318dd0ce9ac4240513515a"
+    },
+    {
+      "symbol": "INIT",
+      "coinId": "3178",
+      "name": "Initia",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "INIT-USDT-CRYPTO-PERP": "INIT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/init20241029132744.png",
+      "file": "okx-3178.webp",
+      "sourceSha256": "4f7ad1e4f52365872bd37a9db3fe02abc8d5eeebef746b1b226a5fa54319226b",
+      "sha256": "61f695fd7ab9371e2fb11c217a3208cb012b67c2e8a03e015ed3719c68b6b7dd"
+    },
+    {
+      "symbol": "INJ",
+      "coinId": "2892",
+      "name": "Injective",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "INJ-USDT-CRYPTO-PERP": "INJ-USDT-SWAP",
+        "INJ-USDT": "INJ-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/inj20250424102359.png",
+      "file": "okx-2892.webp",
+      "sourceSha256": "e0a99036c482646bd0296d4d11aad5fa82323d4037b73501176d52fd717403c9",
+      "sha256": "d111138890a56ab9900a57c784cc4eb68532305b3e8f668bed30666c61e9bc70"
+    },
+    {
+      "symbol": "IOST",
+      "coinId": "141",
+      "name": "IOST",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "IOST-USDT-CRYPTO-PERP": "IOST-USDT-SWAP",
+        "IOST-USDT": "IOST-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/0FBD24233F4371D5.png",
+      "file": "okx-141.webp",
+      "sourceSha256": "33dff97467a16506f4eb7272bdbf08e03660d8bcdf01675aef61f71cb06fa842",
+      "sha256": "32dbe8e389e71802a716abeca0bf63e4e357daa431642ba3eb2afee1b02b8c91"
+    },
+    {
+      "symbol": "IOTA",
+      "coinId": "24",
+      "name": "IOTA",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "IOTA-USDT-CRYPTO-PERP": "IOTA-USDT-SWAP",
+        "IOTA-USDT": "IOTA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/DDB638D1C4710660.png",
+      "file": "okx-24.webp",
+      "sourceSha256": "476de8690dcaae6e14844233efc5bed80523e9fc969cdd02d3c0940035636329",
+      "sha256": "72635ec82d59274cc07e675fabe270d5b506dc0b293111cace2fa85bedf49906"
+    },
+    {
+      "symbol": "IRYS",
+      "coinId": "27171840",
+      "name": "Irys",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "IRYS-USDT-CRYPTO-PERP": "IRYS-USDT-SWAP",
+        "IRYS-USDT": "IRYS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/irys20260526214612.png",
+      "file": "okx-27171840.webp",
+      "sourceSha256": "8a6bfe4f7d5ecbece52167da2bf6a58c740d52061ca044b7ec1854d0f13228ed",
+      "sha256": "57e1bd7a010bf5376dd57f95e6be7dba2c19f57d8e292fddc3379b4a29691e22"
+    },
+    {
+      "symbol": "JCT",
+      "coinId": "27238755",
+      "name": "Janction",
+      "assetDomain": "OTHERS",
+      "products": {
+        "JCT-USDT-CRYPTO-PERP": "JCT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/jct20251120112607.png",
+      "file": "okx-27238755.webp",
+      "sourceSha256": "7d8d56f7825ac2a4e32c15b8d26f5db71a4aca84e5f0b5576e4bc62d4d75a3db",
+      "sha256": "450f7591aab44d29d1cc4077f8b509d37b09ef41f6a6a998108cc60dde0b4745"
+    },
+    {
+      "symbol": "JELLYJELLY",
+      "coinId": "11510891",
+      "name": "jelly-my-jelly",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "JELLYJELLY-USDT-CRYPTO-PERP": "JELLYJELLY-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/jellyjelly20250326231854.png",
+      "file": "okx-11510891.webp",
+      "sourceSha256": "83b78fcceb3aafb27cb7f6e21723ea9d12c9d43e6c944ccd1104ac78ffc21683",
+      "sha256": "1ca62a58cd951065a5ddde6e811c59348a64525d7e8c8cef808a066d5b6448fa"
+    },
+    {
+      "symbol": "JITOSOL",
+      "coinId": "644125",
+      "name": "Jito Staked SOL",
+      "assetDomain": "OTHERS",
+      "products": {
+        "JITOSOL-USDT": "JITOSOL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/jitosol20250507120420.png",
+      "file": "okx-644125.webp",
+      "sourceSha256": "778d31ae8156718c61fd753aaf737e7044e5cebd4f43d634d93647afb4e7692b",
+      "sha256": "648b389774ce4cf38a3fa1a67b0b1580cf0c4f94200d81eb7ee6789f417b438c"
+    },
+    {
+      "symbol": "JOE",
+      "coinId": "1948",
+      "name": "Trader Joe",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "JOE-USDT": "JOE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/joe.png",
+      "file": "okx-1948.webp",
+      "sourceSha256": "3572ff274d45fc152f66b1768c6a0ccd5e91762b21f4fe149ce05b18b210d24e",
+      "sha256": "c96c1bec9e0746c9dd0add4bb14d5a2c3b35a9be653c3d35953f1f4b8f2fa0aa"
+    },
+    {
+      "symbol": "JTO",
+      "coinId": "780933",
+      "name": "Jito",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "JTO-USDT-CRYPTO-PERP": "JTO-USDT-SWAP",
+        "JTO-USDT": "JTO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/jto20240105161157.png",
+      "file": "okx-780933.webp",
+      "sourceSha256": "9d3bc941395346308247f535d6ecb3e2f7e238c96adfb7d5eb823ff5ee5be27d",
+      "sha256": "ae0e9b48f1b902eb64ac24db57e954da1ec99a4215a75829de23a1b3ab1f46f3"
+    },
+    {
+      "symbol": "JUP",
+      "coinId": "1012606",
+      "name": "Jupiter",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "JUP-USDT-CRYPTO-PERP": "JUP-USDT-SWAP",
+        "JUP-USDT": "JUP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/jup20240129152727.png",
+      "file": "okx-1012606.webp",
+      "sourceSha256": "150ec19370af96be94abcdfd1c83a364b93a5da67b7b767b2d790ebb5360dd68",
+      "sha256": "291b319e87a79726bf9e098eb79a8c46beb345de7ef57cbb770ec694e0035950"
+    },
+    {
+      "symbol": "KAIA",
+      "coinId": "1210",
+      "name": "Kaia",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KAIA-USDT": "KAIA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/kaia20241029184135.png",
+      "file": "okx-1210.webp",
+      "sourceSha256": "11986a74629f6627d6c7359e7aa56faefe5b6f3eede16d55f45640b85868170c",
+      "sha256": "6df462cd81ad6e467c21a982423f6a912be2b003a9c76ca7b69270a5643805f1"
+    },
+    {
+      "symbol": "KAITO",
+      "coinId": "3254",
+      "name": "Kaito",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KAITO-USDT-CRYPTO-PERP": "KAITO-USDT-SWAP",
+        "KAITO-USDT": "KAITO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/kaito20250113135835.png",
+      "file": "okx-3254.webp",
+      "sourceSha256": "453c2a6f62172daffe8bf35e455fbc61eae9069b20c7767a750e98fceb4a4066",
+      "sha256": "575fb930e35c1b89fd1259a275aa624f034f835fb7a0614104bd1b3cf841090b"
+    },
+    {
+      "symbol": "KAT",
+      "coinId": "110017108",
+      "name": "Katana",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KAT-USDT-CRYPTO-PERP": "KAT-USDT-SWAP",
+        "KAT-USDT": "KAT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/kat20260213112522.png",
+      "file": "okx-110017108.webp",
+      "sourceSha256": "8bf29332190a8cbfa678fe66d6bbe403875c0a7efe0958d47b86e4e689bb02f6",
+      "sha256": "b52d90ce79366c9dd20b3691ba91e824a64bf7025b53049f4b665c7879a61c34"
+    },
+    {
+      "symbol": "KGEN",
+      "coinId": "24773258",
+      "name": "KGeN",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KGEN-USDT-CRYPTO-PERP": "KGEN-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/kgen20251018111927.png",
+      "file": "okx-24773258.webp",
+      "sourceSha256": "00e9d7a554a4196c0f641a10913010b09b2e685d83114087a206e86f551c5a72",
+      "sha256": "5dbfcf347d868d645667f82c5e18d0da6bad57c12e0068a5245f1efaa2698e51"
+    },
+    {
+      "symbol": "KII",
+      "coinId": "124398113",
+      "name": "KiiChain",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KII-USDT-CRYPTO-PERP": "KII-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/kii1790237905405.png",
+      "file": "okx-124398113.webp",
+      "sourceSha256": "03c8e4fbd5521464c9ec0eae7838ea07778c5e2128e809cc4de033d43ed5a4af",
+      "sha256": "95f90fe8b644072ccdfc9fc754c0e3f5ff791074a367aa4cfa8b6a3b2a50a2d9"
+    },
+    {
+      "symbol": "KITE",
+      "coinId": "3357",
+      "name": "Kite AI",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KITE-USDT-CRYPTO-PERP": "KITE-USDT-SWAP",
+        "KITE-USDT": "KITE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/kite20251029193601.png",
+      "file": "okx-3357.webp",
+      "sourceSha256": "885a5ab0efe43eecee7b9f0cbcc1a46e712a9686a30d92c57040305b6c2c4184",
+      "sha256": "7abcbc628fda9e239eb42c9caefb8b5e93bd6ec6aae539ad61b64ebfa2880151"
+    },
+    {
+      "symbol": "KMNO",
+      "coinId": "1743707",
+      "name": "Kamino",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KMNO-USDT-CRYPTO-PERP": "KMNO-USDT-SWAP",
+        "KMNO-USDT": "KMNO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/kmno20241223193511.png",
+      "file": "okx-1743707.webp",
+      "sourceSha256": "3ec42082cc30fd3be6dc80a0334f5bcb8dc72d01c5beff362a4b40f6ed9300de",
+      "sha256": "ab77f0001dfaa513dce259a5a9673a521a79e3d30a784781c78149708231976d"
+    },
+    {
+      "symbol": "KNC",
+      "coinId": "46",
+      "name": "Kyber Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KNC-USDT": "KNC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/CCEE44E5C3C53E80.png",
+      "file": "okx-46.webp",
+      "sourceSha256": "3e0d7fe32d4262303615bafab7426f48a2953907f9a20521af9178c48c26dd9f",
+      "sha256": "d1337cb7872f745898d5afb4996068861b536e13663987de86452045df67eccc"
+    },
+    {
+      "symbol": "KSM",
+      "coinId": "1193",
+      "name": "Kusama",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "KSM-USDT-CRYPTO-PERP": "KSM-USDT-SWAP",
+        "KSM-USDT": "KSM-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/0C1409808641C893.png",
+      "file": "okx-1193.webp",
+      "sourceSha256": "ed2ff4d3bf59b0afa6ffde24ab902f39767403138e4565064ba4fa0b20798a82",
+      "sha256": "fe27041edb97e662b7c403917c8a091296e68c3c6bee98dafe52680f08938bdd"
+    },
+    {
+      "symbol": "LA",
+      "coinId": "19695259",
+      "name": "Lagrange",
+      "assetDomain": "OTHERS",
+      "products": {
+        "LA-USDT-CRYPTO-PERP": "LA-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/la20250613155630.png",
+      "file": "okx-19695259.webp",
+      "sourceSha256": "205d48c0e8cf7a2cfb1f3fb22f12890547172d57204cd4eba7309486cd73a8aa",
+      "sha256": "d05740958e20911831fb15579253a19f34a704bf3c51f091b02155abfb0ac2e9"
+    },
+    {
+      "symbol": "LAB",
+      "coinId": "25883149",
+      "name": "LAB",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LAB-USDT-CRYPTO-PERP": "LAB-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/lab20251101174606.png",
+      "file": "okx-25883149.webp",
+      "sourceSha256": "c02b215038cf5cecc2bb6be45b0749beb5760e4e18a7cf18c61942c87c497a65",
+      "sha256": "d876c7eb3963d047031cc0685cc014970e8b8b1b8fd6e8ff6d03a5b1cffe8a42"
+    },
+    {
+      "symbol": "LAT",
+      "coinId": "1711",
+      "name": "PlatON Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LAT-USDT": "LAT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/lat.png",
+      "file": "okx-1711.webp",
+      "sourceSha256": "e7ca15fa9209fdc4314b5a9d2077bc992708d2bf68a13673afacc7cab39dce02",
+      "sha256": "40115aa22e6af21a0489dbad2636d175e4bc488dd806e8362a695264903d0a9e"
+    },
+    {
+      "symbol": "LAYER",
+      "coinId": "3259",
+      "name": "Solayer",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LAYER-USDT-CRYPTO-PERP": "LAYER-USDT-SWAP",
+        "LAYER-USDT": "LAYER-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/layer20250425155929.png",
+      "file": "okx-3259.webp",
+      "sourceSha256": "7806683cb911d7d2f860b9c9d42c7e6dee9472ff4fd4ce87ef61a848e2c868b6",
+      "sha256": "c915f981ed19b643d62290981c8f9be96b82fdf41ae50b5932f84664b63e6926"
+    },
+    {
+      "symbol": "LDO",
+      "coinId": "11323",
+      "name": "Lido DAO",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LDO-USDT-CRYPTO-PERP": "LDO-USDT-SWAP",
+        "LDO-USDT": "LDO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ldo20220902101624.png",
+      "file": "okx-11323.webp",
+      "sourceSha256": "8a9365ccc341d011ecbd5227d1c38ca017e22c7e45f7b365041d6c8ade101013",
+      "sha256": "9733637233e02445b6245131059d72b4c3e5b2661709d8550763154654e38139"
+    },
+    {
+      "symbol": "LEO",
+      "coinId": "1128",
+      "name": "Bitfinex LEO Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LEO-USDT": "LEO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/8C7B0B70CF43DB5B.png",
+      "file": "okx-1128.webp",
+      "sourceSha256": "3a0c0ced07d7604c2bb2d4721110687bfc33db5ecafcd760cbf07cee9ecbb022",
+      "sha256": "4f7668e6fc65ec2ef1f6356eb10862ab613605784db27b803fe45b1e4113753b"
+    },
+    {
+      "symbol": "LIGHT",
+      "coinId": "25225833",
+      "name": "Bitlight",
+      "assetDomain": "OTHERS",
+      "products": {
+        "LIGHT-USDT-CRYPTO-PERP": "LIGHT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/light20251216144319.png",
+      "file": "okx-25225833.webp",
+      "sourceSha256": "3bfdc866506d7dcf25821032abc56a7e2c061d492defc5360f42bb5f9d657edd",
+      "sha256": "6c67ced14c3dd8a925b75cc5c61c0f3e7176984611526d3b51cb25b8443b0b90"
+    },
+    {
+      "symbol": "LINEA",
+      "coinId": "3334",
+      "name": "Linea",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LINEA-USDT-CRYPTO-PERP": "LINEA-USDT-SWAP",
+        "LINEA-USDT": "LINEA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/linea20250901205005.png",
+      "file": "okx-3334.webp",
+      "sourceSha256": "8311afdc8059e369f082e890eb5ed71f915754600d7267901860755e78cc3580",
+      "sha256": "4660af21851bc2743c44c1a7fcb96475d7d332bb8c28ee008d402f5a4e748f5a"
+    },
+    {
+      "symbol": "LINK",
+      "coinId": "44",
+      "name": "Chainlink",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LINK-USDT-CRYPTO-PERP": "LINK-USDT-SWAP",
+        "LINK-USDT": "LINK-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/5F26AC4E85FEFD77.png",
+      "file": "okx-44.webp",
+      "sourceSha256": "b419f98974dd346f1eaa3ccb354ac03d9edb695eaddece0b43c0168f6517192c",
+      "sha256": "274d55e94f0bac81171d5714fa064f04960bd9aa6b5ce41218ea4ee924e37cfa"
+    },
+    {
+      "symbol": "LIT",
+      "coinId": "3367",
+      "name": "Lighter",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LIT-USDT-CRYPTO-PERP": "LIT-USDT-SWAP",
+        "LIT-USDT": "LIT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/lit20251224081347.png",
+      "file": "okx-3367.webp",
+      "sourceSha256": "91a4331f69ab96b2f6af92caeda860d46ecd19945564153d80f7c92e613f8e39",
+      "sha256": "0521527e03caa0b8b2a7f163895645c5c0929a1e0cce3ef3c50dfafcab778f07"
+    },
+    {
+      "symbol": "LPT",
+      "coinId": "1698",
+      "name": "Livepeer",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LPT-USDT-CRYPTO-PERP": "LPT-USDT-SWAP",
+        "LPT-USDT": "LPT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/lpt.png",
+      "file": "okx-1698.webp",
+      "sourceSha256": "61c3e5fb927ed3d66ceaae6caccc7ecd46ff8bf1b12272e8fe97a35cfdd80242",
+      "sha256": "c32417fd76e12df344111be44f43c33960cbf105b594742438b26858912f0405"
+    },
+    {
+      "symbol": "LQTY",
+      "coinId": "17259",
+      "name": "Liquity",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LQTY-USDT-CRYPTO-PERP": "LQTY-USDT-SWAP",
+        "LQTY-USDT": "LQTY-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/lqty20230421114625.png",
+      "file": "okx-17259.webp",
+      "sourceSha256": "8308faafa01c97f7522f5665320d7a4b38e4b2bf849dabdf342a4a383730e0b0",
+      "sha256": "983a70b74c9f080b2ec15839643ce62da675a03455609ece04ecdf29cacf3308"
+    },
+    {
+      "symbol": "LRC",
+      "coinId": "31",
+      "name": "Loopring",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LRC-USDT": "LRC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/8192EC3B83E555F0.png",
+      "file": "okx-31.webp",
+      "sourceSha256": "27753f8ab1291a15f37293b32a8d567e0003450e45cb9ad9b633d962ad90ed6d",
+      "sha256": "8a789bd3339be341c865ec1c5829f764bcc9296f2db4d34b3ae91e1912008982"
+    },
+    {
+      "symbol": "LSK",
+      "coinId": "221",
+      "name": "Lisk",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LSK-USDT": "LSK-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/lsk1791452450462.png",
+      "file": "okx-221.webp",
+      "sourceSha256": "4acf4ea54f3170c0aa7e50bb946aac41cebe2e8f21a836e27fe8975e2ef7ab4d",
+      "sha256": "fdf5b2f37077a3e50a116a1f3e8b03ebb496f27be9650c4ecbc1ebb917118c22"
+    },
+    {
+      "symbol": "LTC",
+      "coinId": "1",
+      "name": "Litecoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LTC-USDT-CRYPTO-PERP": "LTC-USDT-SWAP",
+        "LTC-USDT": "LTC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ltc20230419112918.png",
+      "file": "okx-1.webp",
+      "sourceSha256": "08511f090596c637fcb13d9367a001bf55708094e0d7878b7b290815f3018781",
+      "sha256": "4716172116448fceb034ead0d542f7b0f46cd476144bb518a7daf05c1e5d8a5a"
+    },
+    {
+      "symbol": "LUNA",
+      "coinId": "2079",
+      "name": "Terra",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "LUNA-USDT-CRYPTO-PERP": "LUNA-USDT-SWAP",
+        "LUNA-USDT": "LUNA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/luna2.png",
+      "file": "okx-2079.webp",
+      "sourceSha256": "dd7a2f7048d8d14d65cd121c656fe85c6adacb2d0907ed2523f196de3717180b",
+      "sha256": "147cfed574c15fc699367e3824bd89c9b50ada41a6cbfa8e1baf52d495256eee"
+    },
+    {
+      "symbol": "MAGIC",
+      "coinId": "1970",
+      "name": "Magic",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MAGIC-USDT-CRYPTO-PERP": "MAGIC-USDT-SWAP",
+        "MAGIC-USDT": "MAGIC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/magic20230417174512.png",
+      "file": "okx-1970.webp",
+      "sourceSha256": "7107fd2182cb1e6f1d59701843fa9c8243ad911ad771edb91c8fdc34f33783f5",
+      "sha256": "353516d771584032ace43630c681f808af56f60b0abbe027ed4fc459462c5e6c"
+    },
+    {
+      "symbol": "MANA",
+      "coinId": "80",
+      "name": "Decentraland",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MANA-USDT-CRYPTO-PERP": "MANA-USDT-SWAP",
+        "MANA-USDT": "MANA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/294314F84297F06D.png",
+      "file": "okx-80.webp",
+      "sourceSha256": "7af3197851fb64691b24aea561774af1ce528aefcc1b8957e15d1e90172d12cf",
+      "sha256": "3cf2aaecced913c3268114a32b87cfab034e659063e38073e8dcc1cd2c625c12"
+    },
+    {
+      "symbol": "MASK",
+      "coinId": "1669",
+      "name": "Mask Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MASK-USDT-CRYPTO-PERP": "MASK-USDT-SWAP",
+        "MASK-USDT": "MASK-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mask.png",
+      "file": "okx-1669.webp",
+      "sourceSha256": "deb5c0d432723abeb0f2d08af50ed19cd2ed2693db011d624b3f5c017b29c102",
+      "sha256": "47d5bbfa6b5a48d84cc0f948873a613dfabb0eee51deb98ba8842d77f4547bf2"
+    },
+    {
+      "symbol": "ME",
+      "coinId": "3170",
+      "name": "Magic Eden",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ME-USDT-CRYPTO-PERP": "ME-USDT-SWAP",
+        "ME-USDT": "ME-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/me20241024170245.png",
+      "file": "okx-3170.webp",
+      "sourceSha256": "8f8129cda18e33987c4476cffc4dbe635ee9e4274596cc083dbdfe125c8329a9",
+      "sha256": "8a9f5920fcebec0d33af0fa4c4337717f9c8387d9780beea9fd8f21a3a0f2767"
+    },
+    {
+      "symbol": "MEGA",
+      "coinId": "110061683",
+      "name": "MegaETH",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MEGA-USDT-CRYPTO-PERP": "MEGA-USDT-SWAP",
+        "MEGA-USDT": "MEGA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mega20260430162808.png",
+      "file": "okx-110061683.webp",
+      "sourceSha256": "03847122f8649b775f0b80752e151d0402c0480fd51f5207cf6d24462147d76e",
+      "sha256": "9c5ec42d0cf6dd182ebc703e426c5f70746398f0ef4315a40f66fa3578c7b607"
+    },
+    {
+      "symbol": "MEME",
+      "coinId": "662951",
+      "name": "Memecoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MEME-USDT-CRYPTO-PERP": "MEME-USDT-SWAP",
+        "MEME-USDT": "MEME-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/meme20231103103950.png",
+      "file": "okx-662951.webp",
+      "sourceSha256": "23d99033260d063ae1cb979278432eaa171be77715cced3b1104b88a61d88f7a",
+      "sha256": "85990c71de74b95ada4b250c765e9b4e784c6d31d86f4c784c4a2ef7c6e0d573"
+    },
+    {
+      "symbol": "MENGO",
+      "coinId": "2307",
+      "name": "Flamengo Fan Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MENGO-USDT": "MENGO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mengo20220923143301.png",
+      "file": "okx-2307.webp",
+      "sourceSha256": "0b4b200e20a15c77c07bce7aa7f90628804eec1be550029102513658529c85bd",
+      "sha256": "547c223061995798f63ccd04db663011fb64730fbe2e26e44c50369e22612647"
+    },
+    {
+      "symbol": "MERL",
+      "coinId": "1509237",
+      "name": "Merlin Chain",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MERL-USDT-CRYPTO-PERP": "MERL-USDT-SWAP",
+        "MERL-USDT": "MERL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/merl20240417105836.png",
+      "file": "okx-1509237.webp",
+      "sourceSha256": "6a0d0a662b19dbe3e082776f834bd413de0f9223c45a8630e78c0c46ae7a6e93",
+      "sha256": "6b53e9efefeed053e8a766876b308e79d32863c2bae873f5b0ab685912d61720"
+    },
+    {
+      "symbol": "MET",
+      "coinId": "3352",
+      "name": "Meteora",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MET-USDT-CRYPTO-PERP": "MET-USDT-SWAP",
+        "MET-USDT": "MET-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/met20251010113421.png",
+      "file": "okx-3352.webp",
+      "sourceSha256": "720bd1eeaec319f39758d9d243071d2ab7a62494bbe8a1893f0a56c677b552fd",
+      "sha256": "716b00cefe963a786be82ab957f7556a4613622af1a5886fe008249c90f65bb3"
+    },
+    {
+      "symbol": "METIS",
+      "coinId": "1966",
+      "name": "MetisDao",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "METIS-USDT-CRYPTO-PERP": "METIS-USDT-SWAP",
+        "METIS-USDT": "METIS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/metis20231213120010.png",
+      "file": "okx-1966.webp",
+      "sourceSha256": "ce8fab67e0cc971c9ee726ce13de3883e81c57986d24051d85c3e15c1808e3a4",
+      "sha256": "26fab840780a48aa7e53135e464618a43dcc3e911795c21bc7f0c327e26c0d72"
+    },
+    {
+      "symbol": "MEW",
+      "coinId": "1346925",
+      "name": "cat in a dogs world",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MEW-USDT-CRYPTO-PERP": "MEW-USDT-SWAP",
+        "MEW-USDT": "MEW-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mew20240415164346.png",
+      "file": "okx-1346925.webp",
+      "sourceSha256": "d17764c1ad7297e9cf17140b6443da51c91639add5c799a84c5fe12ac47e51dc",
+      "sha256": "eb2cd9a1e3455c49d40e30f70b5a4fc1a8051f614f77dd34449de96317261039"
+    },
+    {
+      "symbol": "MINA",
+      "coinId": "1754",
+      "name": "Mina Protocol",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MINA-USDT-CRYPTO-PERP": "MINA-USDT-SWAP",
+        "MINA-USDT": "MINA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mina.png",
+      "file": "okx-1754.webp",
+      "sourceSha256": "7522722a255afbe4d11b652b838f7aa7d71cb64ea478449aeb7811b2d184bc8f",
+      "sha256": "39e86dcf2e6c767444373d4184fc87d13a4a346ba3549ff924cb974ac3cdf320"
+    },
+    {
+      "symbol": "MMT",
+      "coinId": "26788582",
+      "name": "Momentum",
+      "assetDomain": "OTHERS",
+      "products": {
+        "MMT-USDT-CRYPTO-PERP": "MMT-USDT-SWAP",
+        "MMT-USDT": "MMT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mmt20251030182349.png",
+      "file": "okx-26788582.webp",
+      "sourceSha256": "4504abe354189cd4df302f3e281ae9ab7550f2288fd45d67f3279d34a3afe594",
+      "sha256": "5851bec65ab6e190543781bb75e1910396178142c6923a87ac0b97ca4e75cc6d"
+    },
+    {
+      "symbol": "MON",
+      "coinId": "3315",
+      "name": "Monad",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MON-USDT-CRYPTO-PERP": "MON-USDT-SWAP",
+        "MON-USDT": "MON-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mon20251010113511.png",
+      "file": "okx-3315.webp",
+      "sourceSha256": "f343529185278489c0f5bd9cd510490b23b48442dfd9f298081e06b384b61582",
+      "sha256": "1a99db324be0646db6b83aab291bb28b5bcdb6f2e18c85b3d8ea5532f1a44f81"
+    },
+    {
+      "symbol": "MOODENG",
+      "coinId": "3166",
+      "name": "Moo Deng",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MOODENG-USDT-CRYPTO-PERP": "MOODENG-USDT-SWAP",
+        "MOODENG-USDT": "MOODENG-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/moodeng20241002133449.png",
+      "file": "okx-3166.webp",
+      "sourceSha256": "6a554af56ed21c0c18d6e32ef1de186ca22d62e6a9938cdd7cea21ae366e419f",
+      "sha256": "9aadedcd0931d927a1f170ebd70b97353d002e6b5d7c13c505d016e581b60f5f"
+    },
+    {
+      "symbol": "MORPHO",
+      "coinId": "3210",
+      "name": "Morpho",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MORPHO-USDT-CRYPTO-PERP": "MORPHO-USDT-SWAP",
+        "MORPHO-USDT": "MORPHO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/morpho20241112141040.png",
+      "file": "okx-3210.webp",
+      "sourceSha256": "8c3e443f61ef682d888256321127d38c886e28c0f2919dc8806a8b6e18e0fd83",
+      "sha256": "a8c2f517707a5d51ef978c4f9ab890f5a047ee77c9c9d310b6d6431e3b49b45a"
+    },
+    {
+      "symbol": "MOVE",
+      "coinId": "3177",
+      "name": "Movement",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MOVE-USDT-CRYPTO-PERP": "MOVE-USDT-SWAP",
+        "MOVE-USDT": "MOVE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/move20241028124134.png",
+      "file": "okx-3177.webp",
+      "sourceSha256": "2818e828b32c60e3bb027eb5dc42383dc71216afce5872dba29b3ca7d9482b68",
+      "sha256": "dde5075503208b9c096ec102e26a50d28ebdf208aa214e8d4a50a9a8e541cd1f"
+    },
+    {
+      "symbol": "MUBARAK",
+      "coinId": "14112520",
+      "name": "Mubarak",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "MUBARAK-USDT-CRYPTO-PERP": "MUBARAK-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/mubarak20250318191703.png",
+      "file": "okx-14112520.webp",
+      "sourceSha256": "4782e719d87facb53898fd42450a1b31f23a36218e50b0c0ed1640c00731c165",
+      "sha256": "a954a946b7713961c28d34969824f33120fd413900ee569124e96a590ddccd57"
+    },
+    {
+      "symbol": "NAVX",
+      "coinId": "1017439",
+      "name": "NAVX",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NAVX-USDT": "NAVX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/navx20250324101713.png",
+      "file": "okx-1017439.webp",
+      "sourceSha256": "89c72c68105cb78a42e18259f4e5444a5d7a64b936a3888609ddf927b8b3ba3c",
+      "sha256": "60f12f0a9658827ab0da071b900c6805afb7e759f7f554149de53eba9e231f4c"
+    },
+    {
+      "symbol": "NEAR",
+      "coinId": "1513",
+      "name": "NEAR",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NEAR-USDT-CRYPTO-PERP": "NEAR-USDT-SWAP",
+        "NEAR-USDT": "NEAR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/EF0A9239CBA6BC4B.png",
+      "file": "okx-1513.webp",
+      "sourceSha256": "f482be670655834f4283a76e6e037dfc511d9357bf6b4bf203638c99755994fa",
+      "sha256": "668148452d20eb55dd2d2e84977e7ec5d7eaca54aeac3fe6980ce77bba1f50b4"
+    },
+    {
+      "symbol": "NEIRO",
+      "coinId": "3167",
+      "name": "First Neiro On Ethereum",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NEIRO-USDT-CRYPTO-PERP": "NEIRO-USDT-SWAP",
+        "NEIRO-USDT": "NEIRO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/neiro20241002133548.png",
+      "file": "okx-3167.webp",
+      "sourceSha256": "3f30502da137868233c4836c1b5da9a3b9b3889eaaa40c6b073efb1479990fba",
+      "sha256": "2d9ec06454eba7fc686beed1820a41e3093b8782bdb320b524d6e489706ce553"
+    },
+    {
+      "symbol": "NEO",
+      "coinId": "13",
+      "name": "NEO",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NEO-USDT-CRYPTO-PERP": "NEO-USDT-SWAP",
+        "NEO-USDT": "NEO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/172750D1509F661E.png",
+      "file": "okx-13.webp",
+      "sourceSha256": "4e078f3e9257ad6cca5facddaf75c8ccd444500cc17fbd9bac84d09854b9d7de",
+      "sha256": "6a34253f9587830dea3e5782c9b817cc71b51b44c2ff4fe76fc13aaf10828a2f"
+    },
+    {
+      "symbol": "NES",
+      "coinId": "124688387",
+      "name": "Nesa",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NES-USDT-CRYPTO-PERP": "NES-USDT-SWAP",
+        "NES-USDT": "NES-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/nes20260624114502.png",
+      "file": "okx-124688387.webp",
+      "sourceSha256": "d377cd6f7902d0162b0e7aa58319f76ed52b9f0fb75cf09a685a2e6655bf7504",
+      "sha256": "6186fa9d4c289f8dda8be0a25a487cc35332339d420c76556d29cc7192751394"
+    },
+    {
+      "symbol": "NFT",
+      "coinId": "1892",
+      "name": "AINFT",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NFT-USDT": "NFT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/nft20251224132248.png",
+      "file": "okx-1892.webp",
+      "sourceSha256": "39b56065010e524371afb6f106923e419c60f58097017e14ba5190e53074c834",
+      "sha256": "fe50d0120acffaae9fe84cdf477d062d53fa76edcbaef82c6d3e5ef148d460b6"
+    },
+    {
+      "symbol": "NIGHT",
+      "coinId": "28443891",
+      "name": "Midnight",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NIGHT-USDT-CRYPTO-PERP": "NIGHT-USDT-SWAP",
+        "NIGHT-USDT": "NIGHT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/night20251208144330.png",
+      "file": "okx-28443891.webp",
+      "sourceSha256": "1d41ffbf2d94cd266b01c7459c4e15e807680c55774f99b3580416831b268b2e",
+      "sha256": "5814a6aafa9f21d6490ad158e568360cd2aa6d6959d66948187a7b94cba6b266"
+    },
+    {
+      "symbol": "NMR",
+      "coinId": "509",
+      "name": "Numeraire",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NMR-USDT-CRYPTO-PERP": "NMR-USDT-SWAP",
+        "NMR-USDT": "NMR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/E6814017164AE793.png",
+      "file": "okx-509.webp",
+      "sourceSha256": "31f81e424cdd3e677d60fe744c79dbfd8fa81a6c5e321ef62ac8f3a78664b4ab",
+      "sha256": "a415c1a8ce13a751acb14a966b1bd692027179d837f4683569c69b8e34bd2fa6"
+    },
+    {
+      "symbol": "NOT",
+      "coinId": "1738350",
+      "name": "Notcoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "NOT-USDT-CRYPTO-PERP": "NOT-USDT-SWAP",
+        "NOT-USDT": "NOT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/not20240425104033.png",
+      "file": "okx-1738350.webp",
+      "sourceSha256": "ac5681a1d6eb58fb45fe164b750b3574506fb6ef4705dbb32b942999cde42497",
+      "sha256": "00528c300757911c679c8a66316096538224a4453793451850e297044cb4e061"
+    },
+    {
+      "symbol": "O",
+      "coinId": "124869397",
+      "name": "o1.exchange",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "O-USDT-CRYPTO-PERP": "O-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/o20260617172333.png",
+      "file": "okx-124869397.webp",
+      "sourceSha256": "8ebfa801db04a7e6d8a93034bf6191368dfc431e9c0ea63cf058c520cc3d73e0",
+      "sha256": "28be2f04cb4cbc15a5b9a7e2438de5050b5574bfc01aaf338e77c6031d1e6206"
+    },
+    {
+      "symbol": "OFC",
+      "coinId": "121154097",
+      "name": "OneFootball Credits",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "OFC-USDT-CRYPTO-PERP": "OFC-USDT-SWAP",
+        "OFC-USDT": "OFC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ofc20260409083807.png",
+      "file": "okx-121154097.webp",
+      "sourceSha256": "76c782156fd270ff41a4c59a0692045ef6adbf3ec958e07516b763b21e2e67c6",
+      "sha256": "a5c5544e1ed9388c7eb1e92968bc080e3cfef171fd44ac212b4e2af8ae1a532d"
+    },
+    {
+      "symbol": "OKB",
+      "coinId": "184",
+      "name": "OKB",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "OKB-USDT": "OKB-USDT",
+        "OKB-USDT-CRYPTO-PERP": "OKB-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/okb20230419112935.png",
+      "identityUrl": "https://www.okx.com/price/okb-okb",
+      "file": "okx-okb.png",
+      "sha256": "bf24806cc206bdcdc9573f7c551f547f411ed48efca8fe49075a0be60343685f"
+    },
+    {
+      "symbol": "OKSOL",
+      "coinId": "3217",
+      "name": "OKSOL",
+      "assetDomain": "OTHERS",
+      "products": {
+        "OKSOL-USDT": "OKSOL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/oksol20241127151448.png",
+      "file": "okx-3217.webp",
+      "sourceSha256": "5d1e355d39686a6e20af8d72a9f8474244d0bd8f984d773d8e131dd73e585193",
+      "sha256": "61abf0daf90aef76b77e0f5b195198f237bade4e5bf2584e7737d8acd39b3861"
+    },
+    {
+      "symbol": "OL",
+      "coinId": "6815882",
+      "name": "Open Loot",
+      "assetDomain": "OTHERS",
+      "products": {
+        "OL-USDT-CRYPTO-PERP": "OL-USDT-SWAP",
+        "OL-USDT": "OL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ol20241112140922.png",
+      "file": "okx-6815882.webp",
+      "sourceSha256": "b54a8de866293717c8c49f3f09962af0016591ee0534b7078c35aa0aa50db3eb",
+      "sha256": "8ef3bb4edc4d2cb9127bb49de1c52ce986592a586efc664cc45a49cd204017cf"
+    },
+    {
+      "symbol": "OMI",
+      "coinId": "1713",
+      "name": "ECOMI",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "OMI-USDT": "OMI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/omi.png",
+      "file": "okx-1713.webp",
+      "sourceSha256": "b44b83ed582fa55c07febfd75aeb4d8c52a02070f8afec22f815e17fbd784754",
+      "sha256": "a78ab39fb6cff33d0b472e65993c000ebd3def9c13f0c39e9c6dfabb14060ca9"
+    },
+    {
+      "symbol": "ONDO",
+      "coinId": "26631",
+      "name": "Ondo",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ONDO-USDT-CRYPTO-PERP": "ONDO-USDT-SWAP",
+        "ONDO-USDT": "ONDO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ondo20240729154435.png",
+      "file": "okx-26631.webp",
+      "sourceSha256": "5eab72ac5338e6dd8dc8e90b19e497ecdbfeb99bae64f3a275fff7d0757651a5",
+      "sha256": "72040b083cf5cf6648c7cacd131e67bef4cd87063a5d98360d20b0208a97bee3"
+    },
+    {
+      "symbol": "ONE",
+      "coinId": "1926",
+      "name": "Harmony",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ONE-USDT-CRYPTO-PERP": "ONE-USDT-SWAP",
+        "ONE-USDT": "ONE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/one.png",
+      "file": "okx-1926.webp",
+      "sourceSha256": "052d7db1958e14f80d65e1e3ffc0004b6793f38d7b939762619f2b639367ccd6",
+      "sha256": "8de34b90f14b99f5b4c8a18550f0461b51974946dd2f940a9ebcf3cd43534645"
+    },
+    {
+      "symbol": "ONT",
+      "coinId": "206",
+      "name": "Ontology",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ONT-USDT-CRYPTO-PERP": "ONT-USDT-SWAP",
+        "ONT-USDT": "ONT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/C97AC275D3C2024C.png",
+      "file": "okx-206.webp",
+      "sourceSha256": "67169d6d48761ac4f9038b4044c2aad13436dc1554fbe6e3bc565eb2fb4a1a2c",
+      "sha256": "b4df9ad0ec6d629c6ed40ba55ab8a0b407f91fd443df9244adae3b40850af9d6"
+    },
+    {
+      "symbol": "OP",
+      "coinId": "2074",
+      "name": "Optimism",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "OP-USDT-CRYPTO-PERP": "OP-USDT-SWAP",
+        "OP-USDT": "OP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/op.png",
+      "file": "okx-2074.webp",
+      "sourceSha256": "23f00452feaec99a8a66cdea51131b47cfa1b5bb28a18eed46145c46ece63abb",
+      "sha256": "4aac43986220946bf4c519fc99a8f98b6c947653edf4b65eb7f3e8282e7296df"
+    },
+    {
+      "symbol": "OPG",
+      "coinId": "121258233",
+      "name": "OpenGradient",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "OPG-USDT-CRYPTO-PERP": "OPG-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/opg20260423155408.png",
+      "file": "okx-121258233.webp",
+      "sourceSha256": "2b640703e51e7f8b689495e5832938f826d20a0ea9778c589835cf867d8349d6",
+      "sha256": "f4a5e7153c1c1f91f65138da6a2b1802dc7e3f2d10b870467c9b79f7165f5833"
+    },
+    {
+      "symbol": "OPN",
+      "coinId": "114802708",
+      "name": "Opinion",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "OPN-USDT-CRYPTO-PERP": "OPN-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/opn20260223140141.png",
+      "file": "okx-114802708.webp",
+      "sourceSha256": "4cda94e9c43525ab5a68fb37deb74871c439933776531d7e0d27c8586bd8117e",
+      "sha256": "9beebf254f7a57df3c6aee456ed1fe4365c4e69e9c118df0b829a32a566d6a6c"
+    },
+    {
+      "symbol": "ORBS",
+      "coinId": "1169",
+      "name": "Orbs Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ORBS-USDT": "ORBS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/7C444D7EBD9B394B.png",
+      "file": "okx-1169.webp",
+      "sourceSha256": "5ac603575ae3206c0bc6d771364c3f165bd3b77c3721db280b204c35ad372217",
+      "sha256": "8134fa1d2fe125dbf0aafade6bc1f240c19c68d90242d8fe903e350f1d0e8631"
+    },
+    {
+      "symbol": "ORDER",
+      "coinId": "3670490",
+      "name": "Orderly",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ORDER-USDT-CRYPTO-PERP": "ORDER-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/order20250930180042.png",
+      "file": "okx-3670490.webp",
+      "sourceSha256": "685ccd9c7ff05ec356d262aebe1ebdca7600b622eb8f6c92a8e00e4892acc3be",
+      "sha256": "d4b0b9020870fa3c12dcd7832a2a80bf919a3901208a8967e3b24dd6f56bb4da"
+    },
+    {
+      "symbol": "ORDI",
+      "coinId": "371329",
+      "name": "ordi",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ORDI-USDT-CRYPTO-PERP": "ORDI-USDT-SWAP",
+        "ORDI-USDT": "ORDI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ordi20230520135156.png",
+      "file": "okx-371329.webp",
+      "sourceSha256": "7fa307cdac533575444efcb395c3c2824ce5f1b467de4db98150ad2aa30ad7ad",
+      "sha256": "afe00111540d886391f7ee15133954bfb94db74f9fde909571294b0fd1253c12"
+    },
+    {
+      "symbol": "PARTI",
+      "coinId": "3185",
+      "name": "Particle Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PARTI-USDT-CRYPTO-PERP": "PARTI-USDT-SWAP",
+        "PARTI-USDT": "PARTI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/parti20241111151922.png",
+      "file": "okx-3185.webp",
+      "sourceSha256": "a8530195a34b9e91d097d98ceecb2ae90f8071d5fc1a373bf518b0158a179dc6",
+      "sha256": "ec4c09bda7e212d942a32b35baceec1dc357296c614901cb86b7c2542167aa26"
+    },
+    {
+      "symbol": "PENDLE",
+      "coinId": "12222",
+      "name": "Pendle",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PENDLE-USDT-CRYPTO-PERP": "PENDLE-USDT-SWAP",
+        "PENDLE-USDT": "PENDLE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pendle20240927141135.png",
+      "file": "okx-12222.webp",
+      "sourceSha256": "471c425e80a6a5583e60431415d4aa6e6673cc7f67b1ed0ebcbe3b182d93e4b4",
+      "sha256": "d32e8ee7dc966b3c795a763e8e0a3527f954e4bd105408742597bf4c7d0d9ba7"
+    },
+    {
+      "symbol": "PENGU",
+      "coinId": "3230",
+      "name": "Pengu",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PENGU-USDT-CRYPTO-PERP": "PENGU-USDT-SWAP",
+        "PENGU-USDT": "PENGU-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pengu20241213192606.png",
+      "file": "okx-3230.webp",
+      "sourceSha256": "39ad9158a6dff58e39f39fb5d46bf7092d5e154d5c6ac0f046b284a9b62a4e78",
+      "sha256": "e96def793ee8ed77dee85f19a82d2a861743e01bf36ed177b43406d940833e09"
+    },
+    {
+      "symbol": "PEOPLE",
+      "coinId": "1909",
+      "name": "ConstitutionDAO",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PEOPLE-USDT-CRYPTO-PERP": "PEOPLE-USDT-SWAP",
+        "PEOPLE-USDT": "PEOPLE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/people.png",
+      "file": "okx-1909.webp",
+      "sourceSha256": "a5ec346dd6097a5284bbe5bbb0529435150f1322aa6178e9a1f12d5ea4fb29b1",
+      "sha256": "ff08eb0b3681b9b523c94409d22db39c03ff59e016654fac82cee67487220878"
+    },
+    {
+      "symbol": "PEPE",
+      "coinId": "338887",
+      "name": "Pepe",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PEPE-USDT-CRYPTO-PERP": "PEPE-USDT-SWAP",
+        "PEPE-USDT": "PEPE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pepe20230814141256.png",
+      "file": "okx-338887.webp",
+      "sourceSha256": "a35ce93994995d238dce06f332cca371544d3c50f5362ddab2d10131fc9c3408",
+      "sha256": "329acb2324dac7991584cda15049871a51e02de6aaf47932fb4833b28f410609"
+    },
+    {
+      "symbol": "PHA",
+      "coinId": "1639",
+      "name": "Phala Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PHA-USDT": "PHA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pha.png",
+      "file": "okx-1639.webp",
+      "sourceSha256": "d337977244f791ae3cb245b6bd2fcb2bd9d3d8943b3cc777361a0e5299440736",
+      "sha256": "3ea308081efccfc231ad484ee35b5ee2b3dde2bb8e653e6481cf4c474f362d9f"
+    },
+    {
+      "symbol": "PI",
+      "coinId": "3174",
+      "name": "Pi Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PI-USDT-CRYPTO-PERP": "PI-USDT-SWAP",
+        "PI-USDT": "PI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pi20241014143759.png",
+      "file": "okx-3174.webp",
+      "sourceSha256": "d58ce875c00b1cacfae4514254fa46d4fa276c0233d6aa55b0beb3ec157a74a0",
+      "sha256": "474be2ca2cecf6aec203e4ac227be6b7b5c8a91d5c9a3f5d51676b044f604636"
+    },
+    {
+      "symbol": "PIEVERSE",
+      "coinId": "26762761",
+      "name": "Pieverse",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PIEVERSE-USDT-CRYPTO-PERP": "PIEVERSE-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pieverse20251116102511.png",
+      "file": "okx-26762761.webp",
+      "sourceSha256": "32c06964806cb558ab7bed74613bf1ac14cf2c3740403d495c192517265e88e7",
+      "sha256": "48ade4ff3e583b4fd5c3d5f1dcbf790dc047d1bc42ad78cfe4e33431bad30d96"
+    },
+    {
+      "symbol": "PIPPIN",
+      "coinId": "6720869",
+      "name": "Pippin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PIPPIN-USDT-CRYPTO-PERP": "PIPPIN-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pippin20250127161408.png",
+      "file": "okx-6720869.webp",
+      "sourceSha256": "7acd1bd6ee1dfc19487883f426c394ff0b4ae77e317fbe3ae5b1b17f765e2f5c",
+      "sha256": "baccd5fa6087d0f649b0e10aa490cdcef2e324b944824f56c60f91d5dc3349de"
+    },
+    {
+      "symbol": "PIXEL",
+      "coinId": "1126760",
+      "name": "Pixels",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PIXEL-USDT": "PIXEL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pixel20240814210847.png",
+      "file": "okx-1126760.webp",
+      "sourceSha256": "88bb5eabf69c61f1494e2750df60606618b6f290276c2c86329613136e2004c0",
+      "sha256": "def8bc518daef7ced2c952377bb4da2b3269a5fadad87b733eb1f2f91c69e02e"
+    },
+    {
+      "symbol": "PLUME",
+      "coinId": "3277",
+      "name": "PLUME",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PLUME-USDT-CRYPTO-PERP": "PLUME-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/plume20250508122116.png",
+      "file": "okx-3277.webp",
+      "sourceSha256": "e8f2a812a43a535aa595c8ae27eee256e413e904e84d168b4314db4bce27982a",
+      "sha256": "b0c2742cab0ec209608c2c20315cc2cb3ce0d89a8fc115940a9a59aaaa5b82f3"
+    },
+    {
+      "symbol": "PNUT",
+      "coinId": "6378311",
+      "name": "Peanut the Squirrel",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PNUT-USDT-CRYPTO-PERP": "PNUT-USDT-SWAP",
+        "PNUT-USDT": "PNUT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pnut20241217104156.png",
+      "file": "okx-6378311.webp",
+      "sourceSha256": "48a5c3356a4bcf25c972b78b6e7d5ecc4d5317d3921c43a7715d7ab5e3c0c5df",
+      "sha256": "fecafbe0a0659118d53ef798b7a5e0bcd4e53fa277a5ee38cad91629d296aaf7"
+    },
+    {
+      "symbol": "POL",
+      "coinId": "661443",
+      "name": "Polygon",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "POL-USDT-CRYPTO-PERP": "POL-USDT-SWAP",
+        "POL-USDT": "POL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pol20240903114912.png",
+      "file": "okx-661443.webp",
+      "sourceSha256": "e83dc42f9aeaa164bb043c2dd992f5758c7b4ae8445fec3a2f2ece1f57084f8f",
+      "sha256": "5614ac12727575c393df06f76e9c30489451d53517f96f0db59234a65ac74df9"
+    },
+    {
+      "symbol": "PONS",
+      "coinId": "227814796",
+      "name": "Pons Family",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PONS-USDT-CRYPTO-PERP": "PONS-USDT-SWAP",
+        "PONS-USDT": "PONS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/pons1788571476041.png",
+      "file": "okx-227814796.webp",
+      "sourceSha256": "7c789b713c21619ff8efee93839c019b0edd76a65d21a7fb9374fa2104bef72f",
+      "sha256": "62a78e5879a76c3f35e6886fc66aeb16f525283727e5d567ebc49dd2c337a215"
+    },
+    {
+      "symbol": "POPCAT",
+      "coinId": "3139",
+      "name": "POPCAT",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "POPCAT-USDT-CRYPTO-PERP": "POPCAT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/popcat20240828103529.png",
+      "file": "okx-3139.webp",
+      "sourceSha256": "53b93cc933113c1e1dee8226899d26d2cd66b7f1c7bb3f54b14583c1116f8bf1",
+      "sha256": "a8b5eedc1904140a8e240a4d4f71e02f810a926e3475c109ab63273e30d0d696"
+    },
+    {
+      "symbol": "POR",
+      "coinId": "2301",
+      "name": "Portugal National Team Fan Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "POR-USDT": "POR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/por20220923143131.png",
+      "file": "okx-2301.webp",
+      "sourceSha256": "d246bec972952ad027d66f91ae3fe0eb3b56d6c2f91dba29dce89ba20c748f1a",
+      "sha256": "11854aab7009e01277100e27a9873cf9d6d34d2d0eb11f29ff144bf00f530aed"
+    },
+    {
+      "symbol": "PROMPT",
+      "coinId": "15713708",
+      "name": "Prompt",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PROMPT-USDT": "PROMPT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/prompt20250408111855.png",
+      "file": "okx-15713708.webp",
+      "sourceSha256": "64089f91932929302dd62e78394d3609e1e02a7c76ec8d58030c2cdb76b235f7",
+      "sha256": "e2d9677843eb3ad4f30df843795d1537f5ea6a01abf8b9fb0554736b9e632f67"
+    },
+    {
+      "symbol": "PROS",
+      "coinId": "3373",
+      "name": "Pharos",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PROS-USDT-CRYPTO-PERP": "PROS-USDT-SWAP",
+        "PROS-USDT": "PROS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pros20260428153830.png",
+      "file": "okx-3373.webp",
+      "sourceSha256": "5466825b5b53d404e4a3e596f77fcb35451dc14d8833e9211ed6287e86ab7498",
+      "sha256": "5d13333ad17e41bca88f822005f48f226332fb93f886e125296785b05b7269e4"
+    },
+    {
+      "symbol": "PROVE",
+      "coinId": "21814691",
+      "name": "Succinct",
+      "assetDomain": "OTHERS",
+      "products": {
+        "PROVE-USDT-CRYPTO-PERP": "PROVE-USDT-SWAP",
+        "PROVE-USDT": "PROVE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/prove20251013220239.png",
+      "file": "okx-21814691.webp",
+      "sourceSha256": "cb96f122370e3078d4a2a6af9e9a82fd45cc8fe871b6a27d3a3486ef1949b091",
+      "sha256": "f8e222ef87b453cbe9fd1717756a5d48ed5fbc1b43642bb620f3f3f4b0e51ff7"
+    },
+    {
+      "symbol": "PUMP",
+      "coinId": "3187",
+      "name": "Pump.fun",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PUMP-USDT-CRYPTO-PERP": "PUMP-USDT-SWAP",
+        "PUMP-USDT": "PUMP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pump20241024170150.png",
+      "file": "okx-3187.webp",
+      "sourceSha256": "f4cabf7e2994d3e13c154adbf439b8f744a98f12fa4c92e53905be945ab87f93",
+      "sha256": "2db4040c563bb4180b13e09235cf671700648a96f91b694f24a51106283dc9af"
+    },
+    {
+      "symbol": "PYTH",
+      "coinId": "646954",
+      "name": "Pyth Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "PYTH-USDT-CRYPTO-PERP": "PYTH-USDT-SWAP",
+        "PYTH-USDT": "PYTH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pyth20231116165702.png",
+      "file": "okx-646954.webp",
+      "sourceSha256": "e420d9c079d3be507dfadb000ddca5c3c54d0b51312255bdb54621e0e6b88538",
+      "sha256": "a598ca5a15a27af0cce17acd82a4ba49db025569c8e4eb99e2b475e19d646a38"
+    },
+    {
+      "symbol": "PYUSD",
+      "coinId": "522723",
+      "name": "PayPal USD",
+      "assetDomain": "OTHERS",
+      "products": {
+        "PYUSD-USDT": "PYUSD-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/pyusd20241002113723.png",
+      "file": "okx-522723.webp",
+      "sourceSha256": "db4140cd6533199c18e9d516fe7c346e337d01218ab898efdf99e5a89ce52750",
+      "sha256": "27592e84dbeb6138ce22aa58e7958930997fab20514284dd1c706e0c953d4a10"
+    },
+    {
+      "symbol": "QTUM",
+      "coinId": "12",
+      "name": "Qtum",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "QTUM-USDT-CRYPTO-PERP": "QTUM-USDT-SWAP",
+        "QTUM-USDT": "QTUM-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/qtum20240123105804.png",
+      "file": "okx-12.webp",
+      "sourceSha256": "9c414b0d9ce0b97b8a8d30be0240da7687df7490837d97b58c90070f670c695d",
+      "sha256": "ca321b7ab752ae783f1e9c479195f961692d1483ba8ed4b74b28545791c7b274"
+    },
+    {
+      "symbol": "QUANT",
+      "coinId": "381",
+      "name": "QNT (Quant)",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "QUANT-USDT-CRYPTO-PERP": "QUANT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/quant1790828391672.png",
+      "file": "okx-381.webp",
+      "sourceSha256": "9d42a5e75549cba22a4c48b05133a6a268b5548c8c1e85a68ff8898e791c3790",
+      "sha256": "814fd5e7dc5ca97c405dac0984f0f1bbdd340457de0dd2fb8bd61cf89c337647"
+    },
+    {
+      "symbol": "RAVE",
+      "coinId": "26895616",
+      "name": "RaveDAO",
+      "assetDomain": "OTHERS",
+      "products": {
+        "RAVE-USDT-CRYPTO-PERP": "RAVE-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/rave20251215114214.png",
+      "file": "okx-26895616.webp",
+      "sourceSha256": "80bb89119dc0d0b7d376864e96bd678fd05f8cb8b973adaae06dde6457398580",
+      "sha256": "48c0f7c34eb74f0a149e6e96e38515633ff026f090768acfe6ad01139766bd62"
+    },
+    {
+      "symbol": "RAY",
+      "coinId": "1930",
+      "name": "Raydium",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RAY-USDT-CRYPTO-PERP": "RAY-USDT-SWAP",
+        "RAY-USDT": "RAY-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ray.png",
+      "file": "okx-1930.webp",
+      "sourceSha256": "5c0585da5ae154729db917a70f883a032cd12211b9ee5da685177f48a66bfdbb",
+      "sha256": "d18efeea297f522aeef3a9560a27711ebc1ce09fbd5af95f70afe96be1a0defd"
+    },
+    {
+      "symbol": "RE",
+      "coinId": "124037228",
+      "name": "Re",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RE-USDT-CRYPTO-PERP": "RE-USDT-SWAP",
+        "RE-USDT": "RE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/re20260617162953.png",
+      "file": "okx-124037228.webp",
+      "sourceSha256": "258fbed556ec7a7101205d90a7074255b23c4e700ea2d1a8d025353f2db3e10a",
+      "sha256": "e5176e92b967d82915f17bf8cf60c0cffe7217e51be33161815caef7f8ec9e62"
+    },
+    {
+      "symbol": "RECALL",
+      "coinId": "26039762",
+      "name": "Recall",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RECALL-USDT-CRYPTO-PERP": "RECALL-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/recall20251023174737.png",
+      "file": "okx-26039762.webp",
+      "sourceSha256": "09be49e16d8a0ff188fab9adda047f7eec42f53bfc2c802c1f773b1bf975f5af",
+      "sha256": "48344821c0e9a983fc22bc2c545f979c021e250dd48afbe84e6f6764f1caed71"
+    },
+    {
+      "symbol": "RENDER",
+      "coinId": "681433",
+      "name": "Render Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RENDER-USDT-CRYPTO-PERP": "RENDER-USDT-SWAP",
+        "RENDER-USDT": "RENDER-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/render20240712221032.png",
+      "file": "okx-681433.webp",
+      "sourceSha256": "a5b0749fa5639c67c842ded2eafa63889db83f747f01e9e1e0b448685093580d",
+      "sha256": "b5e4363addf3b8734e9934aabc8005add5064b5f7bb95d020fd1d03ae1813709"
+    },
+    {
+      "symbol": "RESOLV",
+      "coinId": "19146785",
+      "name": "Resolv",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RESOLV-USDT-CRYPTO-PERP": "RESOLV-USDT-SWAP",
+        "RESOLV-USDT": "RESOLV-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/resolv20250609184704.png",
+      "file": "okx-19146785.webp",
+      "sourceSha256": "5242a3c87484fa153797776edea40947f2d2ea7d6422443188d793ac25a9feee",
+      "sha256": "0a27d899bb8f40c33ca84795b4e13fe7ee460fd7bd1a4919c20cbc40ce84eca4"
+    },
+    {
+      "symbol": "RIVER",
+      "coinId": "24924372",
+      "name": "River",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RIVER-USDT-CRYPTO-PERP": "RIVER-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/river20251023154020.png",
+      "file": "okx-24924372.webp",
+      "sourceSha256": "7f69eb29cf12e3a67953105a87d69f1a5c949f185fec5b6568c1742397663546",
+      "sha256": "06e1e369c13010623b5db8f550dbb162f67cf45ec6c05e37772d6eb903942a46"
+    },
+    {
+      "symbol": "RLS",
+      "coinId": "28080302",
+      "name": "Rayls",
+      "assetDomain": "OTHERS",
+      "products": {
+        "RLS-USDT-CRYPTO-PERP": "RLS-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/rls20251202220842.png",
+      "file": "okx-28080302.webp",
+      "sourceSha256": "fda6a4bfcda5c7fc5658942d27896ccc9de59086d53ed3cb3b1e0cc6965392b6",
+      "sha256": "221b5495452dd2b428e4dd5afb18b3a51605bbbe5a0b27ac712b1c41e737cbfe"
+    },
+    {
+      "symbol": "RLUSD",
+      "coinId": "5132521",
+      "name": "Ripple USD",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RLUSD-USDT": "RLUSD-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/rlusd20260416154044.png",
+      "file": "okx-5132521.webp",
+      "sourceSha256": "992be78932995c2f1030e3988bb9ba08b187eacda59798468d305b92292194bf",
+      "sha256": "f1d48a084b1e186c978bf0512627b0c770cca93a3a65c596910f9f7e606a6b7f"
+    },
+    {
+      "symbol": "ROBO",
+      "coinId": "117508016",
+      "name": " Fabric Protocol",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ROBO-USDT-CRYPTO-PERP": "ROBO-USDT-SWAP",
+        "ROBO-USDT": "ROBO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/robo20260227215636.png",
+      "file": "okx-117508016.webp",
+      "sourceSha256": "86e5bd7a7247ebd9c76ec8f32a677d665b36065b47463d4c5915dd5c3e182a28",
+      "sha256": "38ac2e09dbbe1bb33fd7d301458a94462b5e37f255a7af3e19038012ffadb75b"
+    },
+    {
+      "symbol": "RON",
+      "coinId": "1956",
+      "name": "Ronin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RON-USDT": "RON-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ron.png",
+      "file": "okx-1956.webp",
+      "sourceSha256": "60eea3226c8e04e2ea0143621ade689268f7875a90206ae894444558e5a2a052",
+      "sha256": "26fc6fb1a37234439b5d055514b3f69178872e008d09656431157595729b6ba8"
+    },
+    {
+      "symbol": "RPL",
+      "coinId": "12168",
+      "name": "Rocket Pool",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RPL-USDT": "RPL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/rpl20230301113423.png",
+      "file": "okx-12168.webp",
+      "sourceSha256": "1add83953adfc852dfb6d60c8ed0ea0eaadfe6a6d4d9eaa9bc671c0a5cab056e",
+      "sha256": "bd994282358f035ac8c6d7c5d8bf8546544a71ef9bf8c9d419281168f1dd3af7"
+    },
+    {
+      "symbol": "RSR",
+      "coinId": "1503",
+      "name": "Reserve Rights Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RSR-USDT-CRYPTO-PERP": "RSR-USDT-SWAP",
+        "RSR-USDT": "RSR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/3BC4114A92628337.png",
+      "file": "okx-1503.webp",
+      "sourceSha256": "25588342e54bdcdd19e76440db7eae1222f8b9974ab855e6ac1b574d1ca7df03",
+      "sha256": "1aeaca129605cef790810fa4c7c6da83123b4763edbd516ed1bb0083f7118bdc"
+    },
+    {
+      "symbol": "RVN",
+      "coinId": "1021",
+      "name": "Ravencoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "RVN-USDT": "RVN-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/35F5F0C27FB644D6.png",
+      "file": "okx-1021.webp",
+      "sourceSha256": "a0418fad8ba5f1f07d5bccb040d82f1bc1f6ccc75311c230d8578247cfef8ecb",
+      "sha256": "bdf6e63b19590ca023c31b70b2ad52d9291ddc697a1eb61febeaab1c677b4ee1"
+    },
+    {
+      "symbol": "S",
+      "coinId": "3243",
+      "name": "Sonic",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "S-USDT-CRYPTO-PERP": "S-USDT-SWAP",
+        "S-USDT": "S-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/s20250115225603.png",
+      "file": "okx-3243.webp",
+      "sourceSha256": "56faaf703da524bb9c57df8fbdffd4e1ea9c70714926b57e2a296c4a6b8384e2",
+      "sha256": "b47cae317a82452b4876ea4a15ddb19ee93d5983e2cf1358b15788c86249bb0c"
+    },
+    {
+      "symbol": "SAFE",
+      "coinId": "47593",
+      "name": "Safe",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SAFE-USDT": "SAFE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/safe20240422223211.png",
+      "file": "okx-47593.webp",
+      "sourceSha256": "b130d2712b6d3d1e2b8c6ee14134744e659c73c7a1cba3dced69a767485406ee",
+      "sha256": "0fd009c83b211937ed1aa858aa234688efa6a1549dbee7b6bbf8f16f84a9e856"
+    },
+    {
+      "symbol": "SAHARA",
+      "coinId": "20535197",
+      "name": "Sahara AI",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SAHARA-USDT-CRYPTO-PERP": "SAHARA-USDT-SWAP",
+        "SAHARA-USDT": "SAHARA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sahara20250617145551.png",
+      "file": "okx-20535197.webp",
+      "sourceSha256": "f3095dfef151f2b6a9a869e62059a610fef7395ac0222ddc787598f834555a24",
+      "sha256": "8878cad72c15cdcc636c7cd73fbff3ad1367f2779285396245659ab720fd01c9"
+    },
+    {
+      "symbol": "SAND",
+      "coinId": "1690",
+      "name": "SAND",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SAND-USDT-CRYPTO-PERP": "SAND-USDT-SWAP",
+        "SAND-USDT": "SAND-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sand20221026171931.png",
+      "file": "okx-1690.webp",
+      "sourceSha256": "105d24cd897b69363724b04fa5625af63cbe4e43cdb951672227669803264905",
+      "sha256": "7080349f4c998d71dcda6a9027c2c46b82dcda94797d99216ebc3dd53db2e2f8"
+    },
+    {
+      "symbol": "SAPIEN",
+      "coinId": "23619283",
+      "name": "Sapien",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SAPIEN-USDT-CRYPTO-PERP": "SAPIEN-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sapien20251106184001.png",
+      "file": "okx-23619283.webp",
+      "sourceSha256": "94fc9ad13669e0c91f82f31505cc669bb82558794ccc5cea1087341bff65c27f",
+      "sha256": "f38b44564285963e6cb108b4aefa9bed7aed1221179cd8e52e7adb6d1d251841"
+    },
+    {
+      "symbol": "SATS",
+      "coinId": "397618",
+      "name": "SATS",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SATS-USDT-CRYPTO-PERP": "SATS-USDT-SWAP",
+        "SATS-USDT": "SATS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sats20231221190219.png",
+      "file": "okx-397618.webp",
+      "sourceSha256": "d1b80331cf34e207ae8fadb056dd01e5888dd7867ce35bddd6ac9d8b8add3caa",
+      "sha256": "2e4f4b20acce3761c79be1b840d6daeb68c5b9936fb9c04d14ad8efb202dc7e0"
+    },
+    {
+      "symbol": "SCR",
+      "coinId": "3169",
+      "name": "Scroll",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SCR-USDT": "SCR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/scr20241009150305.png",
+      "file": "okx-3169.webp",
+      "sourceSha256": "a54b8851aeccf106f26bc5525dc9bd17847e0947c0906b5ceeafba9a9f7e6312",
+      "sha256": "35924883d3ae13e890e7330e641a8dc5f8911e2c34a2b20cf430d7c1b14b8cda"
+    },
+    {
+      "symbol": "SD",
+      "coinId": "2006",
+      "name": "Stader",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SD-USDT": "SD-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sd20230607010556.png",
+      "file": "okx-2006.webp",
+      "sourceSha256": "ff52b284cfb31ee137a412c87dc30f6088bf2960a94f21ab6b35a52fd1b7c3fa",
+      "sha256": "c9db8d98592e7b89c0ce11aa4e512cc4fd537d4951d32fba2e1e49b2a6c9186f"
+    },
+    {
+      "symbol": "SEI",
+      "coinId": "3117",
+      "name": "SEI",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SEI-USDT-CRYPTO-PERP": "SEI-USDT-SWAP",
+        "SEI-USDT": "SEI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sei20251023131357.png",
+      "file": "okx-3117.webp",
+      "sourceSha256": "5d27b46c94317307d51690efc3779bad614dba3a89244fc2cd6a9a666738919c",
+      "sha256": "fd8eed99226f21eed7436024568f4ad50f735cf6621b794fe5b88bae169d6852"
+    },
+    {
+      "symbol": "SENT",
+      "coinId": "26129529",
+      "name": "Sentient",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SENT-USDT-CRYPTO-PERP": "SENT-USDT-SWAP",
+        "SENT-USDT": "SENT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sent20251114214711.png",
+      "file": "okx-26129529.webp",
+      "sourceSha256": "4001f505f31ba53fa33cc6dd427e0e583c942f72f8dc5fd1688681bbabee8b43",
+      "sha256": "a2e9a98fdd6b86f78328c7d7bf54ec37213f1dfb1eac29d2dcb3e3c2e31d413f"
+    },
+    {
+      "symbol": "SHELL",
+      "coinId": "3265",
+      "name": "MyShell",
+      "assetDomain": "OTHERS",
+      "products": {
+        "SHELL-USDT-CRYPTO-PERP": "SHELL-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/shell20250213195041.png",
+      "file": "okx-3265.webp",
+      "sourceSha256": "73c8c104c5799af2c06d3a8f03904d9d3b1a4c50a8fd25112680ea1b9cc7e3ce",
+      "sha256": "c3fc33d7a78f89491abeb79b901ba338fd8534b0a3f49ec9aab7fbbd51df96ca"
+    },
+    {
+      "symbol": "SHIB",
+      "coinId": "1747",
+      "name": "Shiba Inu",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SHIB-USDT-CRYPTO-PERP": "SHIB-USDT-SWAP",
+        "SHIB-USDT": "SHIB-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/shib.png",
+      "file": "okx-1747.webp",
+      "sourceSha256": "2caeaf05d8901100a5402ff72079ba61f7db945adfce51f5cb81918b788d4683",
+      "sha256": "0095a8417468d59ae92300035e230a00388cbdbd2155e00be8a0b1f406d5d30f"
+    },
+    {
+      "symbol": "SIGN",
+      "coinId": "16743144",
+      "name": "Sign",
+      "assetDomain": "OTHERS",
+      "products": {
+        "SIGN-USDT-CRYPTO-PERP": "SIGN-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sign20250428162058.png",
+      "file": "okx-16743144.webp",
+      "sourceSha256": "7496b9a20b823ead8d93f1e24c6417ac58f73385cd22ff63f41c5c66b308b2a1",
+      "sha256": "7b88e4479ea535ed71d93a1c3037150bd2b70210cf299a199c7cca2d7b05425c"
+    },
+    {
+      "symbol": "SKL",
+      "coinId": "1609",
+      "name": "SKALE",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SKL-USDT": "SKL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/skl.png",
+      "file": "okx-1609.webp",
+      "sourceSha256": "11ed1748d10dec01ecfa8a8639a6a7651dc2a917a5f404b8f5d2727d5d2afd01",
+      "sha256": "e8cddb6dda080ecd788b2fc8e14b6ed1688e8604ff1ab89fc8b1070125ddead7"
+    },
+    {
+      "symbol": "SKY",
+      "coinId": "4155015",
+      "name": "Sky",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SKY-USDT-CRYPTO-PERP": "SKY-USDT-SWAP",
+        "SKY-USDT": "SKY-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sky20250910112517.png",
+      "file": "okx-4155015.webp",
+      "sourceSha256": "aec181700c6ce9078459000d7db2182c69e65da89c94fb61244a048cd58fd5f0",
+      "sha256": "14b56ba4a2a3048cf6ea9298e2ba2f3716af0fa7c56ad27951526040583a5fb5"
+    },
+    {
+      "symbol": "SLP",
+      "coinId": "1832",
+      "name": "Smooth Love Potion",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SLP-USDT": "SLP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/slp.png",
+      "file": "okx-1832.webp",
+      "sourceSha256": "db891af08bdddb2d7adf18d728c52c8bd4d25cc57a5f5baa2321f3d11fddf637",
+      "sha256": "6fd6ee740b7e80e108f835e4621139854a417159ceddbde2e7aec5ad909a8e16"
+    },
+    {
+      "symbol": "SLX",
+      "coinId": "124328782",
+      "name": "Solstice",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SLX-USDT-CRYPTO-PERP": "SLX-USDT-SWAP",
+        "SLX-USDT": "SLX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/solstice20260525150123.png",
+      "file": "okx-124328782.webp",
+      "sourceSha256": "774c893887a428bd92f17ac97c839ffdb60320de99c0916a48c9b34c36cc6d7a",
+      "sha256": "d8c85818356a6a86de95d728265433550ec6dc3dfec67798f485fe9393176168"
+    },
+    {
+      "symbol": "SNT",
+      "coinId": "27",
+      "name": "Status",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SNT-USDT": "SNT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/8CDC735C81FA6284.png",
+      "file": "okx-27.webp",
+      "sourceSha256": "5e9929018b44d185fb33992ff3e4bebff54865d9f6faff37bcbbbf2f42621ed6",
+      "sha256": "c2b8602fd0a4a1f07993ff3755600e3133174a96b76e3c28c48476d96ec1471b"
+    },
+    {
+      "symbol": "SNX",
+      "coinId": "1465",
+      "name": "Synthetix Network Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SNX-USDT-CRYPTO-PERP": "SNX-USDT-SWAP",
+        "SNX-USDT": "SNX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/AE34D218320754F9.png",
+      "file": "okx-1465.webp",
+      "sourceSha256": "60c244ef10553f1c998d39bf9fab66e3ad767d3fcdceed2790b6340d257e1320",
+      "sha256": "1e1677a0907f7b35a2f67ac001b17a376b9269d022e045f357e252f08afe4228"
+    },
+    {
+      "symbol": "SOL",
+      "coinId": "880",
+      "name": "Solana",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SOL-USDT": "SOL-USDT",
+        "SOL-USDT-CRYPTO-PERP": "SOL-USDT-SWAP"
+      },
+      "reusesProduct": "SOL-USD",
+      "file": "crypto-sol.png",
+      "sha256": "b658adaf7913c1513c8d120bcb41934a5a4bf09b6adbcb436085e2fbf6eb128c"
+    },
+    {
+      "symbol": "SONIC",
+      "coinId": "8924662",
+      "name": "Sonic SVM",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SONIC-USDT": "SONIC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sonic20250102115030.png",
+      "file": "okx-8924662.webp",
+      "sourceSha256": "aebf4d7a949340b60b70d330ac1f9274acc5e715cb8590d6fedeec39d1076606",
+      "sha256": "d23ccf70f5f504e51f877119d38aa6115d042687a0aeb07d5ffeb5bac9217814"
+    },
+    {
+      "symbol": "SOON",
+      "coinId": "3298",
+      "name": "SOON",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SOON-USDT-CRYPTO-PERP": "SOON-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/soon20250521132749.png",
+      "file": "okx-3298.webp",
+      "sourceSha256": "52a9dfbab9ed6ef2ef70348326b82a041a631065f6ae8592ad5fea8be7dd5f68",
+      "sha256": "de01e97f4ede42980244b82c7f3bb37527b1c4ff7cf6a0f7015f32196a8f331b"
+    },
+    {
+      "symbol": "SOPH",
+      "coinId": "3293",
+      "name": "Sophon",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SOPH-USDT-CRYPTO-PERP": "SOPH-USDT-SWAP",
+        "SOPH-USDT": "SOPH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/soph20250917104631.png",
+      "file": "okx-3293.webp",
+      "sourceSha256": "b2f969cc3ccaba58f726789603a6bc052d2f6d3312d45fe35179bd7d150f62de",
+      "sha256": "25223c9d87bf7c78e4f27565fbee61d18bd78e743dd85ac9d9262e6af32c7f10"
+    },
+    {
+      "symbol": "SPACE",
+      "coinId": "26470489",
+      "name": "Spacecoin",
+      "assetDomain": "OTHERS",
+      "products": {
+        "SPACE-USDT-CRYPTO-PERP": "SPACE-USDT-SWAP",
+        "SPACE-USDT": "SPACE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/space20260123140212.png",
+      "file": "okx-26470489.webp",
+      "sourceSha256": "89931aff9c70d0bcb97170603e9fd2116b65c3a1673875aa43c993e7de6b413a",
+      "sha256": "d50fcf9e9592e8b060b7ad70cd4b73c7dd39f6c06cd5be08d2ce6f58b8738ab2"
+    },
+    {
+      "symbol": "SPK",
+      "coinId": "19499682",
+      "name": "Spark",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SPK-USDT-CRYPTO-PERP": "SPK-USDT-SWAP",
+        "SPK-USDT": "SPK-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/spk20250612150100.png",
+      "file": "okx-19499682.webp",
+      "sourceSha256": "82ccb2c00e8e7836f524857d4ff11e2ab9aa60521d7fda5f6e8b0bf163d559d9",
+      "sha256": "2e7d74d7114191e5157f80d5a7f054138587b64a99d1dbd30cc50e77cddc00b8"
+    },
+    {
+      "symbol": "SPURS",
+      "coinId": "632990",
+      "name": "Tottenham Hotspur",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SPURS-USDT": "SPURS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/spurs20231012120235.png",
+      "file": "okx-632990.webp",
+      "sourceSha256": "d4b7faf9140c62b9dab0b6a210916bdad9f5afd1037fa1ac48e7ecc63bda3e7a",
+      "sha256": "d442ae3d77fd2179bcd166c3bd90ae0bc8073156f29a982c8d8226c058ec974f"
+    },
+    {
+      "symbol": "SPX",
+      "coinId": "3193",
+      "name": "SPX6900",
+      "assetDomain": "OTHERS",
+      "products": {
+        "SPX-USDT-CRYPTO-PERP": "SPX-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/spx20250716174310.png",
+      "file": "okx-3193.webp",
+      "sourceSha256": "1838b92247948c689ad8f02df54a3086034f956f5d33fd0ab152841a7e8f529a",
+      "sha256": "73b2185969452627827d1f26a9b0625941d13933be6801843af73f50fedbffb0"
+    },
+    {
+      "symbol": "SSV",
+      "coinId": "13307",
+      "name": "SSV Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SSV-USDT-CRYPTO-PERP": "SSV-USDT-SWAP",
+        "SSV-USDT": "SSV-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ssv20230301113234.png",
+      "file": "okx-13307.webp",
+      "sourceSha256": "15f4cc089899ec24ad15f7815c4f035b2680fba41d510ae4072da07c443f844a",
+      "sha256": "ba44db3bc813b4b8dfcaa029649ab88e16225ab7afbec8caafb2d68cb9ba5259"
+    },
+    {
+      "symbol": "STABLE",
+      "coinId": "27631071",
+      "name": "Stable",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "STABLE-USDT-CRYPTO-PERP": "STABLE-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/stable20251208181542.png",
+      "file": "okx-27631071.webp",
+      "sourceSha256": "59d7f87c3c79961734435ea929b6d38ff55b78137373aab9f936e7bc67829693",
+      "sha256": "9d8b40b4effd461294fefc0fe426d8bac7ba4bb92ac66e64d2504705aa3be0ee"
+    },
+    {
+      "symbol": "STETH",
+      "coinId": "11282",
+      "name": "Lido Staked Ether",
+      "assetDomain": "OTHERS",
+      "products": {
+        "STETH-USDT": "STETH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/steth20230704112035.png",
+      "file": "okx-11282.webp",
+      "sourceSha256": "8b3960daf8f9448bcd695e65c6ef1e825c5628070c5808b21087143193cb8299",
+      "sha256": "1630a5928102ecbe9942b494b6c8009b0867e183de7a58c5c77b6218daf559fc"
+    },
+    {
+      "symbol": "STRK",
+      "coinId": "961007",
+      "name": "Starknet",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "STRK-USDT-CRYPTO-PERP": "STRK-USDT-SWAP",
+        "STRK-USDT": "STRK-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/strk20240219114802.png",
+      "file": "okx-961007.webp",
+      "sourceSha256": "5e2512118fb7393d1cd221abdbd6f41358526223cd5dab51daed1d6aba93a52b",
+      "sha256": "b8b2a3c3c4e85cf5f5be64c6d9791829fc22a6763586c8ff01aa95bcc1fa120a"
+    },
+    {
+      "symbol": "STX",
+      "coinId": "1602",
+      "name": "Stacks",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "STX-USDT-CRYPTO-PERP": "STX-USDT-SWAP",
+        "STX-USDT": "STX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/stx20240326103419.png",
+      "file": "okx-1602.webp",
+      "sourceSha256": "98e384932121a538c2bea11e0059e0295adabfdf59038775e3667d575525bcf7",
+      "sha256": "8312cd782b18361d83e60ccf7a1791ab13f0568fe120639f7c05af3fe3d75561"
+    },
+    {
+      "symbol": "SUI",
+      "coinId": "2753",
+      "name": "Sui",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SUI-USDT-CRYPTO-PERP": "SUI-USDT-SWAP",
+        "SUI-USDT": "SUI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sui20230414104031.png",
+      "file": "okx-2753.webp",
+      "sourceSha256": "9e944a2574161086e110f0f5c13bb3ae565df837fd9496643e04a0391a9c4098",
+      "sha256": "009ce8b43c1a28f69db236b1b680eee58844eaadb1f6a796436943f850039016"
+    },
+    {
+      "symbol": "SUSHI",
+      "coinId": "1507",
+      "name": "SushiSwap",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SUSHI-USDT-CRYPTO-PERP": "SUSHI-USDT-SWAP",
+        "SUSHI-USDT": "SUSHI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/sushi20231025171026.png",
+      "file": "okx-1507.webp",
+      "sourceSha256": "633d34bcfd1f685a7cdbb69f07015cf0498ab2de16b9e29fc8cae0d585ad45f4",
+      "sha256": "3d6e5510c2fa0f6a4f86d46346b94698c506e8d6cee62748383e1b3a193332c9"
+    },
+    {
+      "symbol": "SWFTC",
+      "coinId": "93",
+      "name": "SwftCoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SWFTC-USDT": "SWFTC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/E5BCA9985B0D9D40.png",
+      "file": "okx-93.webp",
+      "sourceSha256": "55a114054525a86f8ddc8d405f4e1c6b3620a568094a30397f13f9a443033017",
+      "sha256": "626b801624244265548a575f9a4613c766cea3dbb01bcccab2333b4be241c7d7"
+    },
+    {
+      "symbol": "SYRUP",
+      "coinId": "6466887",
+      "name": "Maple Finance",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "SYRUP-USDT-CRYPTO-PERP": "SYRUP-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/syrup20250626102054.png",
+      "file": "okx-6466887.webp",
+      "sourceSha256": "c2b78d17302a05757c491d1a61f5ad915a269754c413d6945b858f5703a25e34",
+      "sha256": "00da69087acd3131c0acbd174bf52eab30bb1882d5e013ef94a9c12d03ad48e2"
+    },
+    {
+      "symbol": "T",
+      "coinId": "1983",
+      "name": "Threshold Network Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "T-USDT": "T-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/t.png",
+      "file": "okx-1983.webp",
+      "sourceSha256": "edc877896d49d45fb8e1cd8436793c779a3b0a8435cfb2306c8fef43f2136eeb",
+      "sha256": "4a743ff681711f5fdb820af56c7efeef0ca19474952e4ff8db665d0cf37c25c7"
+    },
+    {
+      "symbol": "TAO",
+      "coinId": "3151",
+      "name": "Bittensor",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TAO-USDT-CRYPTO-PERP": "TAO-USDT-SWAP",
+        "TAO-USDT": "TAO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/tao20240913144513.png",
+      "file": "okx-3151.webp",
+      "sourceSha256": "9f6b9ce23e0bc11f62a09c6d643271c80d1e7427368b390574e7688a33ddd87c",
+      "sha256": "f02959560d74304bf797556dab9f52d1ee7265373d6790c12da43acebd339c0b"
+    },
+    {
+      "symbol": "THETA",
+      "coinId": "138",
+      "name": "THETA",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "THETA-USDT-CRYPTO-PERP": "THETA-USDT-SWAP",
+        "THETA-USDT": "THETA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/1B4B7CD35DD111DB.png",
+      "file": "okx-138.webp",
+      "sourceSha256": "f19e454b08d54966240bcb34b4add697da344da7ca31cb497b0179c407f36989",
+      "sha256": "17128869ea9b91e1aff9cb360890e3bf39211d2c4e6dd3046a6323c5f274c714"
+    },
+    {
+      "symbol": "TIA",
+      "coinId": "2854",
+      "name": "Celestia",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TIA-USDT-CRYPTO-PERP": "TIA-USDT-SWAP",
+        "TIA-USDT": "TIA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/tia20231030163722.png",
+      "file": "okx-2854.webp",
+      "sourceSha256": "5b36961945343eca23ccc8a7ff2bf67001ab7434f59bfb32de45de0ef121551c",
+      "sha256": "de3b20d9625d588a76d5bd5aee6b3af8f791a58e4fbd54b8eff746124cb88897"
+    },
+    {
+      "symbol": "TNSR",
+      "coinId": "1363577",
+      "name": "Tensor",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TNSR-USDT": "TNSR-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/tnsr20240408130628.png",
+      "file": "okx-1363577.webp",
+      "sourceSha256": "7f3606421d9ef8147b58f7d09ab9d6d776849f9e5930a4c18906aa2b10d68f83",
+      "sha256": "8cab699f00c59db83e450f7616f93e4d3386dabd72a2251015b050349cd70ea0"
+    },
+    {
+      "symbol": "TOSHI",
+      "coinId": "631169",
+      "name": "Toshi",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TOSHI-USDT": "TOSHI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/toshi20251003091612.png",
+      "file": "okx-631169.webp",
+      "sourceSha256": "611a5f6c7c84d64377dc4eedc61156a48ac50f45bb0f084d86f2639d45bbaa5b",
+      "sha256": "09e9e430b9220e28f724e8612bb6f4415e4e1597893a5186b2943328ad84926f"
+    },
+    {
+      "symbol": "TRA",
+      "coinId": "1700",
+      "name": "Trabzonspor Fan Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TRA-USDT": "TRA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/tra.png",
+      "file": "okx-1700.webp",
+      "sourceSha256": "1349c23c5a442114f350520934a04a555ae47ae3d3247207081bc46b85d958a2",
+      "sha256": "394920da3949fdc0e58717575241e48b7548b3144d8d9ddc5c1adc3e05c176b3"
+    },
+    {
+      "symbol": "TRB",
+      "coinId": "1504",
+      "name": "Tellor",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TRB-USDT-CRYPTO-PERP": "TRB-USDT-SWAP",
+        "TRB-USDT": "TRB-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/38DF5BB6AB9CDBF7.png",
+      "file": "okx-1504.webp",
+      "sourceSha256": "7a8420eea1f773e681295f8afd88568d2275f2a29bf59a075843d8ac50e91e92",
+      "sha256": "dee55e4b85595034aa9fdf2ba39e87deed3fed6f389520c5d16738d7cf27d1c0"
+    },
+    {
+      "symbol": "TRIA",
+      "coinId": "113673874",
+      "name": "Tria",
+      "assetDomain": "OTHERS",
+      "products": {
+        "TRIA-USDT-CRYPTO-PERP": "TRIA-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/tria20260204154940.png",
+      "file": "okx-113673874.webp",
+      "sourceSha256": "1c9ec4cc3185ce3620e17f98a5fe53ab1ef8cb0b51f17d7b3d2279ceb2e3acef",
+      "sha256": "e41f35e52af19021025c6828b138013cbdcd0428fa78d7cc4b2a833a5cb90356"
+    },
+    {
+      "symbol": "TRUMP",
+      "coinId": "10594966",
+      "name": "OFFICIAL TRUMP",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TRUMP-USDT-CRYPTO-PERP": "TRUMP-USDT-SWAP",
+        "TRUMP-USDT": "TRUMP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/trump20250118153236.png",
+      "file": "okx-10594966.webp",
+      "sourceSha256": "bd8ef96c7e0c8764dd786001e881d6f6cf09d1fba9da0654a4a920926ce485b2",
+      "sha256": "4f7d0874cba96089ef1d2bf95777048fd273038d4d5dc18c7a494f620327de4e"
+    },
+    {
+      "symbol": "TRUST",
+      "coinId": "23965446",
+      "name": "Intuition",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TRUST-USDT-CRYPTO-PERP": "TRUST-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/trust20251105182752.png",
+      "file": "okx-23965446.webp",
+      "sourceSha256": "6b12628133ae70226346d45c42a8547a77479d76cf830192020d54ecfa2c075d",
+      "sha256": "64992e7d1f3f322e8dd7b1299475b59f057f6a33840a1bce90197488a4b4d6ad"
+    },
+    {
+      "symbol": "TRUTH",
+      "coinId": "23735518",
+      "name": "Swarm Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TRUTH-USDT-CRYPTO-PERP": "TRUTH-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/truth20251128184844.png",
+      "file": "okx-23735518.webp",
+      "sourceSha256": "e6ae171257345ad5ed87f9ffcd4201b9180f496d4adcd00cb537a78c3b768970",
+      "sha256": "7014793ce32ac2cad1b74f1a900b49581882252cf64f4596a3e7963ebc7e231a"
+    },
+    {
+      "symbol": "TRX",
+      "coinId": "86",
+      "name": "TRON",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TRX-USDT-CRYPTO-PERP": "TRX-USDT-SWAP",
+        "TRX-USDT": "TRX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/trx20230419113015.png",
+      "file": "okx-86.webp",
+      "sourceSha256": "bb8241a147d46fd92dc194cd463f3bb615161b5d03cbaa21ea147fc9b17a1401",
+      "sha256": "3ae37a07f7530708ea8adf2782e72349dc61e82a9b7a20aac56cb44eea8cf0e6"
+    },
+    {
+      "symbol": "TURBO",
+      "coinId": "355787",
+      "name": "Turbo",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "TURBO-USDT-CRYPTO-PERP": "TURBO-USDT-SWAP",
+        "TURBO-USDT": "TURBO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/turbo20230517121716.png",
+      "file": "okx-355787.webp",
+      "sourceSha256": "c23e8277c881acc1e1c5ae1400c76f68c076c3d1b41bc5b34d1457a80f984812",
+      "sha256": "63315d77ef810d2906df22e3511d81375a8772515f19e23856bb669b60f31bac"
+    },
+    {
+      "symbol": "UB",
+      "coinId": "24526338",
+      "name": "Unibase",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "UB-USDT-CRYPTO-PERP": "UB-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ub20260428202623.png",
+      "file": "okx-24526338.webp",
+      "sourceSha256": "626a74a9fc2036cbd7080386643aff80dedadb5535a71a384773cdad8440c4c8",
+      "sha256": "999e17f10594f5eb6ef5848f45e99de2ab40ca9dd5fcba88ee8864ed90430307"
+    },
+    {
+      "symbol": "UMA",
+      "coinId": "1494",
+      "name": "UMA",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "UMA-USDT-CRYPTO-PERP": "UMA-USDT-SWAP",
+        "UMA-USDT": "UMA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/0E76AC4F17EB07D8.png",
+      "file": "okx-1494.webp",
+      "sourceSha256": "e2c59308cce31839601c781775816948c6143b8322774131debcca936a44b8ac",
+      "sha256": "eb7555f1aa57bc48db06691d763bcbd5cb09b60f4864167c898a12e2130038cb"
+    },
+    {
+      "symbol": "UNI",
+      "coinId": "1550",
+      "name": "Uniswap",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "UNI-USDT-CRYPTO-PERP": "UNI-USDT-SWAP",
+        "UNI-USDT": "UNI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/60547036ED36217F.png",
+      "file": "okx-1550.webp",
+      "sourceSha256": "e4b49493e3653b5054c36f3408eb391984e240b5d45c8de13c9ceb618d2f061c",
+      "sha256": "6dea0778af4de76e9ecba7d4ffa5b403b1a87d1c69ac7140fdc78302c9213834"
+    },
+    {
+      "symbol": "UP",
+      "coinId": "119506194",
+      "name": "Unitas",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "UP-USDT-CRYPTO-PERP": "UP-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/up20260408142153.png",
+      "file": "okx-119506194.webp",
+      "sourceSha256": "34fcdab4916b5dd2d786e01f84638bf7196542765c986a3814942b0664bc563e",
+      "sha256": "92bfa6ee637f26ea91f9869ecb374d3dfe056e5a94ed57af75e3b91bd3545900"
+    },
+    {
+      "symbol": "USAT",
+      "coinId": "112848756",
+      "name": "USAT",
+      "assetDomain": "OTHERS",
+      "products": {
+        "USAT-USDT": "USAT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/usat20260127100457.png",
+      "file": "okx-112848756.webp",
+      "sourceSha256": "30376d4e667dbcd99d2d272fb3837902bc5cdebd3f563e85d904df48e91b2ada",
+      "sha256": "bf9a45bf8077d6ea4b574a12224ca580a4bc8451bc2a6e3ce268abaf78a70e0d"
+    },
+    {
+      "symbol": "USD1",
+      "coinId": "13661130",
+      "name": "World Liberty Financial USD",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "USD1-USDT": "USD1-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/usd120250828154348.png",
+      "file": "okx-13661130.webp",
+      "sourceSha256": "9a317e8b2311bda4cd8a1da52a8a6612d133bb1a2244dbfcd7259a257e1ba9cb",
+      "sha256": "c17b7657aff6eafdad763d876cf849d700d25482e4174791185eda50b5a0b228"
+    },
+    {
+      "symbol": "USDC",
+      "coinId": "283",
+      "name": "USDC",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "USDC-USDT-CRYPTO-PERP": "USDC-USDT-SWAP",
+        "USDC-USDT": "USDC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/usdc20230419113033.png",
+      "file": "okx-283.webp",
+      "sourceSha256": "25d0ba24d13d42eb74f13bdd387fdef060437a7ff89af56d8fd44375cd793990",
+      "sha256": "4b086796b2c23963410b2969dc2640ad68e67d694c36069d24ed96142e960539"
+    },
+    {
+      "symbol": "USDG",
+      "coinId": "13336972",
+      "name": "USDG",
+      "assetDomain": "OTHERS",
+      "products": {
+        "USDG-USDT": "USDG-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/usdg20250520171108.png",
+      "file": "okx-13336972.webp",
+      "sourceSha256": "00bf107596870b80e641e72477aaecb1fa20513621d709490bc81e5f42f4a933",
+      "sha256": "6d4a18d6ac6b595d7b29850ff83673e05df8aec71322c9a89b44cdc5922e4a29"
+    },
+    {
+      "symbol": "USDS",
+      "coinId": "4154993",
+      "name": "USDS",
+      "assetDomain": "OTHERS",
+      "products": {
+        "USDS-USDT": "USDS-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/usds20260416170310.png",
+      "file": "okx-4154993.webp",
+      "sourceSha256": "07407681d7d0da4b0226d60bf1915ef3f8d066cb30eb7a7e84854cbf776aec34",
+      "sha256": "2e12760d0fdf351aa782c2bc832f288f013dcdd8f1be98106caf2107ae292255"
+    },
+    {
+      "symbol": "USELESS",
+      "coinId": "17899039",
+      "name": "Useless Coin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "USELESS-USDT-CRYPTO-PERP": "USELESS-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/useless20250725154211.png",
+      "file": "okx-17899039.webp",
+      "sourceSha256": "85698f6eba190d3692eb94127863f2d2f8502b500e23d8843decefc982a276fe",
+      "sha256": "c29a33c014e9344afdfa58a991e77565fedfff398aaad104c22a0c5a8a7d62ef"
+    },
+    {
+      "symbol": "VANA",
+      "coinId": "3228",
+      "name": "Vana",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "VANA-USDT-CRYPTO-PERP": "VANA-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/vana20241216203244.png",
+      "file": "okx-3228.webp",
+      "sourceSha256": "0a157546b1e2032681b652013fded87baf0f2761d126016e7d0024e77c2aac19",
+      "sha256": "4565c8ec2e08f126e627667d0d092a0d73cc29862fff3f2b218cf3f68382c889"
+    },
+    {
+      "symbol": "VELO",
+      "coinId": "1664",
+      "name": "Velo",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "VELO-USDT": "VELO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/velo.png",
+      "file": "okx-1664.webp",
+      "sourceSha256": "531048b0a8d2c880b9d26b82dfd53b9721ccdb17c51547c2225cc9859b9e2e69",
+      "sha256": "fbc53df0bf4beeb7978e49eabd7e6b07821c2fffd82df5f1ff8ac420f77beb10"
+    },
+    {
+      "symbol": "VINE",
+      "coinId": "10926587",
+      "name": "Vine Coin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "VINE-USDT": "VINE-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/vine20250126125910.png",
+      "file": "okx-10926587.webp",
+      "sourceSha256": "123141812ddd1eddd5cba2ce4743e054da89a7e1b6e669700e8104d3cb011239",
+      "sha256": "189d48b8c3fd5d5f9a115747188148eefeb4a9ed315fc72753e643b390db2eaf"
+    },
+    {
+      "symbol": "VIRTUAL",
+      "coinId": "3209",
+      "name": "Virtuals Protocol",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "VIRTUAL-USDT-CRYPTO-PERP": "VIRTUAL-USDT-SWAP",
+        "VIRTUAL-USDT": "VIRTUAL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/virtual20251027113302.png",
+      "file": "okx-3209.webp",
+      "sourceSha256": "befd2281e9cffc05970b8fd879f94a8269db0fb20e2e491e099b6ee53f090f4c",
+      "sha256": "68e8abe330d0b5b4938ed00aa1ff8380cd4e285a02952356ca27707821667ef9"
+    },
+    {
+      "symbol": "VVV",
+      "coinId": "11015990",
+      "name": " Venice Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "VVV-USDT-CRYPTO-PERP": "VVV-USDT-SWAP",
+        "VVV-USDT": "VVV-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/vvv1792048387821.png",
+      "file": "okx-11015990.webp",
+      "sourceSha256": "63c9c2c9515a64375a0004098337b3e36fe24763c36fa023523eaa441bf29f79",
+      "sha256": "a6bff15961e5658b9b7c5fcd74230d4d8be1d1469ccff1a3c0500906ec57b444"
+    },
+    {
+      "symbol": "W",
+      "coinId": "1318424",
+      "name": "Wormhole Token",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "W-USDT-CRYPTO-PERP": "W-USDT-SWAP",
+        "W-USDT": "W-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/w20240401144947.png",
+      "file": "okx-1318424.webp",
+      "sourceSha256": "c73ef5df9df4b12d49e8f06659f1a1ac7d293c19a98d04607d30e6920ce7e6b9",
+      "sha256": "34a987c2efd4a58b866f50fb27e929a3e33f219465dec530f1bc7edb5c02547d"
+    },
+    {
+      "symbol": "WAL",
+      "coinId": "12944774",
+      "name": "Walrus",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WAL-USDT-CRYPTO-PERP": "WAL-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/wal20250508122206.png",
+      "file": "okx-12944774.webp",
+      "sourceSha256": "13deba1d99da2a2435abf484d3588ed8c9096e9059e15b9acc4e1e631068d6af",
+      "sha256": "8fc6646ee31a5d1345d6d294b488c4c942969cddf8d690d4bf43702fac0a19a0"
+    },
+    {
+      "symbol": "WAXP",
+      "coinId": "1923",
+      "name": "WAX",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WAXP-USDT": "WAXP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/waxp.png",
+      "file": "okx-1923.webp",
+      "sourceSha256": "e8d25d1e0d2f42aa491bf2a4ac592d42f4b534714048896216202cbb046a7d91",
+      "sha256": "716c00ab872b636438aeac60025c2c3cbbee653ea429fd097afe21ec81c20e47"
+    },
+    {
+      "symbol": "WCT",
+      "coinId": "6885434",
+      "name": "WalletConnect",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WCT-USDT-CRYPTO-PERP": "WCT-USDT-SWAP",
+        "WCT-USDT": "WCT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/wct20250318191519.png",
+      "file": "okx-6885434.webp",
+      "sourceSha256": "fcf7464516563eb4a1bf0b35863d8f25ec79c6db8e733884e44f651f57434ed9",
+      "sha256": "ecdb42ced0beeeeb9ca63457af0c5b980c2ce9761fbb293c7a95c3eb1a52faec"
+    },
+    {
+      "symbol": "WET",
+      "coinId": "28569574",
+      "name": "Humidifi",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WET-USDT-CRYPTO-PERP": "WET-USDT-SWAP",
+        "WET-USDT": "WET-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/wet20251205131632.png",
+      "file": "okx-28569574.webp",
+      "sourceSha256": "c4cb845717c8001d9e69ee1286b85803156b86b0e1044042b74b38490d67754d",
+      "sha256": "4766072f74532d2c44d48352ebe514751d963a5732d44f6b1afbf761b2cb0700"
+    },
+    {
+      "symbol": "WIF",
+      "coinId": "730958",
+      "name": "dogwifhat",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WIF-USDT-CRYPTO-PERP": "WIF-USDT-SWAP",
+        "WIF-USDT": "WIF-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/wif20240415164705.png",
+      "file": "okx-730958.webp",
+      "sourceSha256": "b44afac8a2ea383f6cf03be2fcb0222ccabba5e0191e0068dc94612b85040751",
+      "sha256": "cab4cd05a3ff7c2b4c87a8d4faed3a470c0392027b2328ae9b4571aa0a90f731"
+    },
+    {
+      "symbol": "WIN",
+      "coinId": "1214",
+      "name": "WINkLink",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WIN-USDT": "WIN-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/win.png",
+      "file": "okx-1214.webp",
+      "sourceSha256": "87d8f2d5ee490a421aa5e81e609d2fd78340110c5402d5704350b37a9dce3158",
+      "sha256": "f03e66af2e672f4e53c798e298f1144eaeac793749115af94de2a4474d11f018"
+    },
+    {
+      "symbol": "WLD",
+      "coinId": "500848",
+      "name": "Worldcoin",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WLD-USDT-CRYPTO-PERP": "WLD-USDT-SWAP",
+        "WLD-USDT": "WLD-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/wld20230724100816.png",
+      "file": "okx-500848.webp",
+      "sourceSha256": "e5fa2cbef085eb71e4ee745577db569abd9b49eaeb061a6f359a8f64c484194c",
+      "sha256": "dda238a956b33f866c098420ecbd4a1e1caddd4463f6d25623cf470e911590fb"
+    },
+    {
+      "symbol": "WLFI",
+      "coinId": "3331",
+      "name": "World Liberty Financial",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WLFI-USDT-CRYPTO-PERP": "WLFI-USDT-SWAP",
+        "WLFI-USDT": "WLFI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/wlfi20250823193414.png",
+      "file": "okx-3331.webp",
+      "sourceSha256": "3403435e8bf443e9cece49e70a8bc7b8895a9ac7642440248944438c37288b58",
+      "sha256": "7a485e4dcaa23702464ca6ea1cedd512a2b47bc43fe6ecd6f6e53591bb3de0b3"
+    },
+    {
+      "symbol": "WOO",
+      "coinId": "1928",
+      "name": "WOO Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "WOO-USDT-CRYPTO-PERP": "WOO-USDT-SWAP",
+        "WOO-USDT": "WOO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/woo1792993401827.png",
+      "file": "okx-1928.webp",
+      "sourceSha256": "42609cc9edc9a305cc2180e4249c4db3bbe4571f80c018df72ab0646cd55c637",
+      "sha256": "8a698479374cb4c4bbf38dc3aa9516965a5a3387814d3608229f667b86d07795"
+    },
+    {
+      "symbol": "XCH",
+      "coinId": "1715",
+      "name": "Chia Network",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "XCH-USDT": "XCH-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/113F078C0FCEE4B1.png",
+      "file": "okx-1715.webp",
+      "sourceSha256": "b5b0c4f6ff51b30e888876914663711277bd307e2933952dacbc5c42d591189f",
+      "sha256": "1f7b67771c72b3e7b7646bb5dc2a04312fc4ca2b4f9fd3a2051898742724beca"
+    },
+    {
+      "symbol": "XDP",
+      "coinId": "265048079",
+      "name": "Doppler",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "XDP-USDT-CRYPTO-PERP": "XDP-USDT-SWAP",
+        "XDP-USDT": "XDP-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/okx/asset/currency/xdp1790561413430.png",
+      "file": "okx-265048079.webp",
+      "sourceSha256": "7841131a6c977bffb6a776367a41528ce0517ff70c237067afda7cfb66ce52d2",
+      "sha256": "1edb044d6cdf14fda4f4bcc913b04b19849b0bbc0d66f7c47ec444405d64bdbe"
+    },
+    {
+      "symbol": "XLM",
+      "coinId": "68",
+      "name": "Stellar",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "XLM-USDT-CRYPTO-PERP": "XLM-USDT-SWAP",
+        "XLM-USDT": "XLM-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/xlm.png",
+      "file": "okx-68.webp",
+      "sourceSha256": "4799001e7c58ca958903b232dc11274edc59db79553db2f4f5b9e629b121829d",
+      "sha256": "e91d446affd37c6a84ae4a387d35dc4324e2620700d66291e55566912ea91100"
+    },
+    {
+      "symbol": "XPL",
+      "coinId": "3332",
+      "name": "Plasma",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "XPL-USDT-CRYPTO-PERP": "XPL-USDT-SWAP",
+        "XPL-USDT": "XPL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/xpl20250828182034.png",
+      "file": "okx-3332.webp",
+      "sourceSha256": "269e24566f6c80c7726ab88459b236a9d11e8c3e8dbe73671f1726124c983981",
+      "sha256": "0beaa597a2161226e55352536b171611a4d8082688265f9c87c5e9eb0244c07b"
+    },
+    {
+      "symbol": "XRP",
+      "coinId": "15",
+      "name": "XRP",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "XRP-USDT": "XRP-USDT",
+        "XRP-USDT-CRYPTO-PERP": "XRP-USDT-SWAP"
+      },
+      "reusesProduct": "XRP-USD",
+      "file": "crypto-xrp.png",
+      "sha256": "beabbb4d3acab578e71455d7a30e282ad4cca99a7205dc8197c4bf218c5de7e5"
+    },
+    {
+      "symbol": "XTZ",
+      "coinId": "1029",
+      "name": "Tezos",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "XTZ-USDT-CRYPTO-PERP": "XTZ-USDT-SWAP",
+        "XTZ-USDT": "XTZ-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/1CBF11B952F57CC6.png",
+      "file": "okx-1029.webp",
+      "sourceSha256": "3d6534801b1089b900410fdb681500285abae928a3e15848910838487e2bcb3b",
+      "sha256": "4157f1eedeff613f5de3fbd168c03c59b8641c73259cd50086b6a3e6a9b6d32b"
+    },
+    {
+      "symbol": "YB",
+      "coinId": "25186608",
+      "name": "Yield Basis",
+      "assetDomain": "OTHERS",
+      "products": {
+        "YB-USDT-CRYPTO-PERP": "YB-USDT-SWAP",
+        "YB-USDT": "YB-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/yb20251012133234.png",
+      "file": "okx-25186608.webp",
+      "sourceSha256": "cbc7f5a9fcbb37b7860f52bac77e081c3d310197b6826456cc49e6628f91383e",
+      "sha256": "efc129781780e1703c9ec28f6eada1e40b9b400b6188c040ff4714e1ecd3a427"
+    },
+    {
+      "symbol": "YFI",
+      "coinId": "1497",
+      "name": "YEARN.FINANCE",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "YFI-USDT-CRYPTO-PERP": "YFI-USDT-SWAP",
+        "YFI-USDT": "YFI-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/A78193A68C95B09A.png",
+      "file": "okx-1497.webp",
+      "sourceSha256": "783458f26588af595b4c35da75850043b608d391ce92a8dfe3d2f70715b7c307",
+      "sha256": "a6ed7a89727bc0299e88a6985bd8c50c676eb7ba3d9a873a80ce84b9df09d6e1"
+    },
+    {
+      "symbol": "YGG",
+      "coinId": "1809",
+      "name": "Yield Guild Games",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "YGG-USDT-CRYPTO-PERP": "YGG-USDT-SWAP",
+        "YGG-USDT": "YGG-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/ygg20250724104343.png",
+      "file": "okx-1809.webp",
+      "sourceSha256": "9b3d194a84e91fc6cb5b29ed4a6d1df0f952239d5c935ed6167958061cf40e48",
+      "sha256": "c12febd1e1af6a21a8a5b49834d15791e0a9641da317cc1a6b0cd104425e27f4"
+    },
+    {
+      "symbol": "ZAMA",
+      "coinId": "3372",
+      "name": "Zama Protocol",
+      "assetDomain": "OTHERS",
+      "products": {
+        "ZAMA-USDT-CRYPTO-PERP": "ZAMA-USDT-SWAP",
+        "ZAMA-USDT": "ZAMA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zama20260109170719.png",
+      "file": "okx-3372.webp",
+      "sourceSha256": "bdfd1a3fc90134e84d6c73276746ba90a459c79d7dc8a3498a2fb8991bff0f57",
+      "sha256": "af33fe9cc641cb078a5bc47fd4147b667e2567174888c8f10268d97883353b64"
+    },
+    {
+      "symbol": "ZBCN",
+      "coinId": "1367213",
+      "name": "Zebec Network",
+      "assetDomain": "OTHERS",
+      "products": {
+        "ZBCN-USDT": "ZBCN-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zbcn20260320142420.png",
+      "file": "okx-1367213.webp",
+      "sourceSha256": "7e9b1fc1642fe0165924b729e30cb51c1e95bc0504618fc989ee470e8aeef4e4",
+      "sha256": "6fca310f5aa605baad56b7fe73832dddad1566f55609d64842cff232ebf18515"
+    },
+    {
+      "symbol": "ZBT",
+      "coinId": "3355",
+      "name": "Zerobase",
+      "assetDomain": "OTHERS",
+      "products": {
+        "ZBT-USDT-CRYPTO-PERP": "ZBT-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zbt20251017185457.png",
+      "file": "okx-3355.webp",
+      "sourceSha256": "c77ed9b82c4cc840b3f492eddc550782555b3dd2229c83456a3098f275034e75",
+      "sha256": "fb44be69cf4eb13680c30c692694d8ed98faa806b148d3b39117968a02d7b52a"
+    },
+    {
+      "symbol": "ZEC",
+      "coinId": "11",
+      "name": "Zcash",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZEC-USDT-CRYPTO-PERP": "ZEC-USDT-SWAP",
+        "ZEC-USDT": "ZEC-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zec20251111171831.png",
+      "file": "okx-11.webp",
+      "sourceSha256": "7f8ae514cab086502dc4e1698819a26d94573ab00e9182935a9675467ca23c08",
+      "sha256": "19ac847c6db7d9d831e1319e913981922c83c322bc7625c9033403c19868183a"
+    },
+    {
+      "symbol": "ZEN",
+      "coinId": "21724753",
+      "name": "Horizen",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZEN-USDT-CRYPTO-PERP": "ZEN-USDT-SWAP",
+        "ZEN-USDT": "ZEN-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zen20251103125626.png",
+      "file": "okx-21724753.webp",
+      "sourceSha256": "3938022804e3b25f134417b7140482c2f136a4f4cecdc011a014a1f572fd6fb1",
+      "sha256": "4986e26dd10fbccfffec2f4018f3e1e329e5daa724046c397935a3380b78ba8e"
+    },
+    {
+      "symbol": "ZENT",
+      "coinId": "1546891",
+      "name": "Zentry",
+      "assetDomain": "OTHERS",
+      "products": {
+        "ZENT-USDT": "ZENT-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zent20240425141832.png",
+      "file": "okx-1546891.webp",
+      "sourceSha256": "4fe4829a1688cd622b0520178b4b78941a90ea10324abe57acad9da2e41140ba",
+      "sha256": "aaec8c73b842dcdadd873d0375a420d3b6309ee637743fe8764abd7de3bad833"
+    },
+    {
+      "symbol": "ZETA",
+      "coinId": "3013",
+      "name": "ZetaChain",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZETA-USDT-CRYPTO-PERP": "ZETA-USDT-SWAP",
+        "ZETA-USDT": "ZETA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zeta20240126145712.png",
+      "file": "okx-3013.webp",
+      "sourceSha256": "52ebd8593fb3ffba184133b1e864cefd9ddaf0026059c514a3cd85b7466e7c11",
+      "sha256": "727c56100671897c75359e12ddbcd2651bd9187140a070e883a31cfd61b52fc2"
+    },
+    {
+      "symbol": "ZIL",
+      "coinId": "204",
+      "name": "Zilliqa",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZIL-USDT-CRYPTO-PERP": "ZIL-USDT-SWAP",
+        "ZIL-USDT": "ZIL-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/A43F2C9224282AEC.png",
+      "file": "okx-204.webp",
+      "sourceSha256": "f0a8390c76814e7de580f81d7a33d07c70ab77ed024e7e3baa2d0bb52f173375",
+      "sha256": "bc7d9b0b9498b1617d475b433344507221ec17906ac9a5a20e6cf798d7edb259"
+    },
+    {
+      "symbol": "ZK",
+      "coinId": "2498034",
+      "name": "ZKsync",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZK-USDT-CRYPTO-PERP": "ZK-USDT-SWAP",
+        "ZK-USDT": "ZK-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zk20240617113825.png",
+      "file": "okx-2498034.webp",
+      "sourceSha256": "a74c4c9e509185ffae02bd12e62430bab1cd5d1e8762dae3f16d5e7b7266dc0f",
+      "sha256": "9205d4945ade9a9c96e6e9e5f1c6ec447e9d0c830c9051f8b0dc326c0047509d"
+    },
+    {
+      "symbol": "ZKJ",
+      "coinId": "1231681",
+      "name": "Polyhedra Network",
+      "assetDomain": "OTHERS",
+      "products": {
+        "ZKJ-USDT": "ZKJ-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zkj20240617104116.png",
+      "file": "okx-1231681.webp",
+      "sourceSha256": "c61efeb3d46b9a7a3f97b5a1a29679c41c269a7d7ea60e12f9653c3d8be7e21e",
+      "sha256": "cdc65156131c3b2592fde76ce46ccaa230195ce5f52fb6c9026a247aa20192b9"
+    },
+    {
+      "symbol": "ZKP",
+      "coinId": "28348093",
+      "name": "zkPass",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZKP-USDT-CRYPTO-PERP": "ZKP-USDT-SWAP"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zkp20260107202232.png",
+      "file": "okx-28348093.webp",
+      "sourceSha256": "21dd9684c8841ddd21c5bb4f288b8f4cd6cd9d2d7c35b53d62beca6d62d0f68e",
+      "sha256": "b9cdeba3ddba23a12b617b5757f398e6f0086746f4038e4d78654253f5df1de7"
+    },
+    {
+      "symbol": "ZORA",
+      "coinId": "16133192",
+      "name": "ZORA",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZORA-USDT-CRYPTO-PERP": "ZORA-USDT-SWAP",
+        "ZORA-USDT": "ZORA-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zora20250822110307.png",
+      "file": "okx-16133192.webp",
+      "sourceSha256": "b43b4f7845f62116fb43177bb2d7c0dc0ae49a9b08ffaaacf739edd738dc93cd",
+      "sha256": "204cda78da08f7977bf1f26b840184f25b0711a4129cedd0fa91b67706018305"
+    },
+    {
+      "symbol": "ZRO",
+      "coinId": "2425497",
+      "name": "LayerZero",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZRO-USDT-CRYPTO-PERP": "ZRO-USDT-SWAP",
+        "ZRO-USDT": "ZRO-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/oksupport/asset/currency/icon/zro20240619155508.png",
+      "file": "okx-2425497.webp",
+      "sourceSha256": "814de7b9eb170ed2b3d5fe294306eb23b719c7fda99acd9e931fe1a8a4a1a6a4",
+      "sha256": "cbb1b8da809763468940bef5c89bf306c185789471390dabe282c75ab5a8d48d"
+    },
+    {
+      "symbol": "ZRX",
+      "coinId": "50",
+      "name": "0x",
+      "assetDomain": "CRYPTO",
+      "products": {
+        "ZRX-USDT-CRYPTO-PERP": "ZRX-USDT-SWAP",
+        "ZRX-USDT": "ZRX-USDT"
+      },
+      "sourceUrl": "https://static.coinall.ltd/cdn/assets/imgs/221/7EFD80C9890171BE.png",
+      "file": "okx-50.webp",
+      "sourceSha256": "3cd2cc27e221c475844d01fc782292f5de5b5adbe32193eeef24019b3c690d9a",
+      "sha256": "1281513147c5bbeb8e8d2e3f2112ca0830d3392823cd7b4f3d5203ef5c769914"
+    }
+  ]
+}

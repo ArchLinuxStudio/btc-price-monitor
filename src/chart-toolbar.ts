@@ -1,0 +1,138 @@
+import type { CandleInterval, CandleIntervalOption } from "./candle-history.js";
+
+/** Shared positioning and keyboard behavior for disclosures in the chart chrome. */
+export function bindChartMenu(toggle: HTMLButtonElement, panel: HTMLElement, side: "below" | "right") {
+  function close(restoreFocus = false): void {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    if (restoreFocus) toggle.focus({ preventScroll: true });
+  }
+
+  function position(): void {
+    if (panel.hidden) return;
+    const anchor = toggle.getBoundingClientRect();
+    const margin = 5;
+    const top = side === "right" ? anchor.top : anchor.bottom + margin;
+    const left = side === "right" ? anchor.right + margin : anchor.left;
+    const availableHeight = window.innerHeight - (side === "right" ? margin : top) - margin;
+    panel.style.maxHeight = Math.max(32, availableHeight) + "px";
+    panel.style.top = Math.max(margin, Math.min(top, window.innerHeight - panel.offsetHeight - margin)) + "px";
+    panel.style.left = Math.max(margin, Math.min(left, window.innerWidth - panel.offsetWidth - margin)) + "px";
+  }
+
+  function open(): void {
+    if (toggle.disabled) return;
+    panel.hidden = false;
+    toggle.setAttribute("aria-expanded", "true");
+    position();
+    (panel.querySelector<HTMLButtonElement>('button:enabled[aria-pressed="true"]')
+      ?? panel.querySelector<HTMLButtonElement>("button:enabled"))?.focus();
+  }
+
+  toggle.addEventListener("click", () => panel.hidden ? open() : close());
+  toggle.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" && !(side === "right" && event.key === "ArrowRight")) return;
+    event.preventDefault();
+    open();
+  });
+  panel.addEventListener("keydown", event => {
+    const items = Array.from(panel.querySelectorAll<HTMLButtonElement>("button:enabled"));
+    const index = items.findIndex(button => button === event.target);
+    if (index < 0) return;
+    let next: number;
+    switch (event.key) {
+      case "ArrowDown": next = (index + 1) % items.length; break;
+      case "ArrowUp": next = (index + items.length - 1) % items.length; break;
+      case "Home": next = 0; break;
+      case "End": next = items.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    items[next].focus();
+  });
+  const dismissOutside = (event: Event): void => {
+    if (event.target instanceof Node && !panel.contains(event.target) && !toggle.contains(event.target)) close();
+  };
+  document.addEventListener("pointerdown", dismissOutside, true);
+  document.addEventListener("focusin", dismissOutside);
+  window.addEventListener("keydown", event => {
+    if (!panel.hidden && event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    }
+  }, true);
+  window.addEventListener("resize", position);
+  toggle.closest("nav")?.addEventListener("scroll", position);
+  window.addEventListener("blur", () => close());
+  return { close };
+}
+
+export function createChartToolbar(
+  selectInterval: (value: CandleInterval) => void,
+  selectStyle: (style: "candles" | "line") => void,
+) {
+  const intervalToggle = document.querySelector<HTMLButtonElement>("#interval-menu-toggle")!;
+  const intervalPanel = document.querySelector<HTMLElement>("#interval-options")!;
+  const currentInterval = document.querySelector<HTMLElement>("#current-menu-interval")!;
+  const intervalMenu = bindChartMenu(intervalToggle, intervalPanel, "below");
+  const quick = Array.from(document.querySelectorAll<HTMLButtonElement>("#interval-toolbar [data-interval]"));
+  const styleToggle = document.querySelector<HTMLButtonElement>("#chart-style-toggle")!;
+  const stylePanel = document.querySelector<HTMLElement>("#chart-style-options")!;
+  const styleMenu = bindChartMenu(styleToggle, stylePanel, "below");
+  const styleButtons = stylePanel.querySelectorAll<HTMLButtonElement>("[data-chart-style]");
+  for (const button of styleButtons) {
+    button.addEventListener("click", () => {
+      const style = button.dataset.chartStyle;
+      if (style !== "line" && style !== "candles") return;
+      for (const item of styleButtons) item.setAttribute("aria-pressed", String(item === button));
+      styleToggle.replaceChildren(...Array.from(button.children, element => element.cloneNode(true)));
+      styleToggle.setAttribute("aria-label", "图表类型：" + button.textContent?.trim());
+      styleMenu.close(true);
+      selectStyle(style);
+    });
+  }
+
+  bindChartMenu(document.querySelector<HTMLButtonElement>("#chart-display-toggle")!,
+    document.querySelector<HTMLElement>("#chart-display-options")!, "below");
+
+  const ohlcToggle = document.querySelector<HTMLButtonElement>("#toggle-ohlc")!;
+  const stage = document.querySelector<HTMLElement>("#chart-stage")!;
+  ohlcToggle.addEventListener("click", () => {
+    const hidden = stage.classList.toggle("hide-ohlc");
+    ohlcToggle.setAttribute("aria-pressed", String(!hidden));
+  });
+
+  return {
+    setIntervals(supported: readonly CandleIntervalOption[], selected: CandleInterval): void {
+      intervalMenu.close();
+      intervalToggle.disabled = supported.length === 0;
+      currentInterval.textContent = supported.length && !quick.some(button => button.dataset.interval === selected)
+        ? selected : "";
+      const fragment = document.createDocumentFragment();
+      let lastGroup = "";
+      for (const { value, label } of supported) {
+        const group = value.endsWith("m") ? "分钟" : value.endsWith("h") ? "小时" : "天和周";
+        if (lastGroup !== group) {
+          const heading = document.createElement("div");
+          heading.className = "tool-popup-heading";
+          heading.textContent = group;
+          fragment.append(heading);
+          lastGroup = group;
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.menuInterval = value;
+        button.textContent = label.replace("分", "分钟");
+        button.setAttribute("aria-pressed", String(value === selected));
+        button.addEventListener("click", () => {
+          intervalMenu.close(true);
+          selectInterval(value);
+        });
+        fragment.append(button);
+      }
+      intervalPanel.replaceChildren(fragment);
+    },
+  };
+}

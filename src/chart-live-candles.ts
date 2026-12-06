@@ -1,4 +1,4 @@
-import { CandleHistoryError } from "./candle-history.js";
+import { CandleHistoryError, candleBucketStart } from "./candle-history.js";
 import type { Candle, CandleHistoryPage, CandleInterval } from "./candle-history.js";
 import type { ChartCurrentPriceState } from "./chart-current-price.js";
 import type { MarketSource, Quote } from "./price-feed.js";
@@ -22,9 +22,6 @@ export interface ChartLiveCandlesOptions {
   schedule?: (callback: () => void, delay: number) => () => void;
 }
 
-const DURATIONS: Record<CandleInterval, number> = {
-  "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "1d": 86_400_000,
-};
 const REFRESH_INTERVAL = 30_000;
 const MIN_REQUEST_INTERVAL = 5_000;
 const REQUEST_TIMEOUT = 8_000;
@@ -46,7 +43,6 @@ interface TailRequest {
 /** Update real candle buckets and derive their guide from the same last close. */
 export class ChartLiveCandles {
   private readonly options: ChartLiveCandlesOptions;
-  private readonly duration: number;
   private readonly now: () => number;
   private readonly schedule: (callback: () => void, delay: number) => () => void;
   private active = false;
@@ -65,7 +61,6 @@ export class ChartLiveCandles {
 
   constructor(options: ChartLiveCandlesOptions) {
     this.options = options;
-    this.duration = DURATIONS[options.interval];
     this.now = options.now ?? (() => Date.now());
     this.schedule = options.schedule ?? ((callback, delay) => {
       const timer = setTimeout(callback, delay);
@@ -164,7 +159,7 @@ export class ChartLiveCandles {
   }
 
   private bucket(timestamp: number): number {
-    return Math.floor(timestamp / this.duration) * this.duration;
+    return candleBucketStart(timestamp, this.options.interval);
   }
 
   private applyRange(candle: Candle, range: TickRange): Candle {

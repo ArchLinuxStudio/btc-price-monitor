@@ -1,12 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings-capability",
-  "description": "Local Settings only: launch at login and temperature status",
+  "description": "Local Settings only: launch at login, temperature status and private drawing sync",
   "windows": ["settings"],
   "platforms": ["linux", "macOS", "windows"],
   "permissions": [
     "allow-get-autostart-enabled",
     "allow-set-autostart-enabled",
-    "allow-get-temperature-status"
+    "allow-get-temperature-status",
+    "allow-get-drawing-sync-config",
+    "allow-set-drawing-sync-enabled"
   ]
 }

@@ -11,6 +11,8 @@ import {
   getOkxSymbol,
   inferProduct,
   loadWatchlist,
+  marketListings,
+  searchableMarketListings,
   mergeStockCatalogs,
   mergeOkxCatalog,
   parseBitfinexPairs,
@@ -21,11 +23,25 @@ import {
   parseProductCatalog,
   parseOkxSpotCatalog,
   parseOkxSwapCatalog,
+  productKey,
   refreshProductsFromCatalog,
   reorderWatchlist,
   saveWatchlist,
   searchProducts,
+  venueInstrument,
+  type Product,
 } from "../src/watchlist.ts";
+
+test("an unavailable Coinbase directory leaves independent USD venues searchable and respects Bitstamp delistings", () => {
+  const backups = { bitstamp: new Map([["BTC", "btcusd"]]), bitfinex: null };
+  const venues = (catalog: Product[], query: string) =>
+    searchProducts(searchableMarketListings(applyBackupSourceMappings(catalog, backups), backups), query)
+      .map((product) => product.venue);
+  assert.deepEqual(venues([], "ETHUSD"), ["kraken", "bitfinex"]);
+  assert.deepEqual(venues([], "bitstamp:BTCUSD"), ["bitstamp"]);
+  assert.deepEqual(venues([], "coinbase:BTCUSD"), []);
+  assert.deepEqual(venues([DEFAULT_PRODUCTS[1]], "ETHUSD"), ["coinbase", "kraken", "bitfinex"]);
+});
 
 interface MemoryStorage {
   values: Map<string, string>;
@@ -73,7 +89,7 @@ function product(
   };
 }
 
-test("defines immutable BTC and ETH defaults", () => {
+test("defines immutable starter products with removable rows", () => {
   assert.deepEqual(DEFAULT_PRODUCTS, [
     {
       id: "BTC-USD",
@@ -82,7 +98,7 @@ test("defines immutable BTC and ETH defaults", () => {
       krakenSymbol: "BTC/USD",
       bitstampSymbol: "btcusd",
       bitfinexSymbol: "tBTCUSD",
-      fixed: true,
+      fixed: false,
     },
     {
       id: "ETH-USD",
@@ -91,7 +107,7 @@ test("defines immutable BTC and ETH defaults", () => {
       krakenSymbol: "ETH/USD",
       bitstampSymbol: "ethusd",
       bitfinexSymbol: "tETHUSD",
-      fixed: true,
+      fixed: false,
     },
   ]);
   assert.equal(Object.isFrozen(DEFAULT_PRODUCTS), true);
@@ -117,7 +133,7 @@ test("infers distinct USD and approved USDT identities without a guessed provide
   assert.equal(inferProduct(null), null);
 });
 
-test("save and load preserve explicit order, canonicalize fixed defaults, and deduplicate", () => {
+test("save and load preserve explicit order, canonicalize USD starter mappings, and deduplicate", () => {
   const storage = memoryStorage();
   const input = [
     { id: "SOL-USD", name: "Solana" },
@@ -137,8 +153,8 @@ test("save and load preserve explicit order, canonicalize fixed defaults, and de
     "SOL-USD", "BTC-USD", "DOGE-USD", "ETH-USD", "ADA-USD", "XRP-USD", "LINK-USD", "AVAX-USD",
     "DOT-USD",
   ]);
-  assert.deepEqual(saved.filter((entry) => entry.fixed), DEFAULT_PRODUCTS);
-  assert.equal(saved.filter((entry) => !entry.fixed).length, 7);
+  assert.deepEqual([saved[1], saved[3]], DEFAULT_PRODUCTS);
+  assert.ok(saved.every((entry) => !entry.fixed));
 
   const key = [...storage.values.keys()][0]!;
   assert.match(key, /watchlist\.v1$/);
@@ -152,11 +168,11 @@ test("save and load preserve explicit order, canonicalize fixed defaults, and de
       DEFAULT_PRODUCTS[0],
       { id: "DOGE-USD", name: "Dogecoin" },
     ]).map((entry) => entry.id),
-    ["BTC-USD", "ETH-USD", "SOL-USD", "DOGE-USD"],
+    ["SOL-USD", "BTC-USD", "DOGE-USD"],
   );
 });
 
-test("reorders fixed and custom products without mutation and persists the new order", () => {
+test("reorders starter and custom products without mutation and persists the new order", () => {
   const storage = memoryStorage();
   const original = saveWatchlist([
     ...DEFAULT_PRODUCTS,
@@ -165,13 +181,13 @@ test("reorders fixed and custom products without mutation and persists the new o
   ]);
   const originalIds = original.map((entry) => entry.id);
 
-  const fixedMovedToEnd = reorderWatchlist(original, "BTC-USD", "DOGE-USD", true);
-  assert.deepEqual(fixedMovedToEnd.map((entry) => entry.id), [
+  const btcMovedToEnd = reorderWatchlist(original, "BTC-USD", "DOGE-USD", true);
+  assert.deepEqual(btcMovedToEnd.map((entry) => entry.id), [
     "ETH-USD", "SOL-USD", "DOGE-USD", "BTC-USD",
   ]);
   assert.deepEqual(original.map((entry) => entry.id), originalIds);
 
-  const customMovedToStart = reorderWatchlist(fixedMovedToEnd, "DOGE-USD", "ETH-USD", false);
+  const customMovedToStart = reorderWatchlist(btcMovedToEnd, "DOGE-USD", "ETH-USD", false);
   assert.deepEqual(customMovedToStart.map((entry) => entry.id), [
     "DOGE-USD", "ETH-USD", "SOL-USD", "BTC-USD",
   ]);
@@ -191,8 +207,7 @@ test("reorders fixed and custom products without mutation and persists the new o
   assert.deepEqual(saved.map((entry) => entry.id), [
     "DOGE-USD", "ETH-USD", "SOL-USD", "BTC-USD",
   ]);
-  assert.equal(saved.find((entry) => entry.id === "BTC-USD")?.fixed, true);
-  assert.equal(saved.find((entry) => entry.id === "ETH-USD")?.fixed, true);
+  assert.ok(saved.every((entry) => !entry.fixed));
 });
 
 test("watchlist persistence keeps every valid custom product without an item cap", () => {
@@ -203,25 +218,36 @@ test("watchlist persistence keeps every valid custom product without an item cap
   }));
 
   const saved = saveWatchlist(customProducts, storage);
-  assert.equal(saved.length, DEFAULT_PRODUCTS.length + customProducts.length);
+  assert.equal(saved.length, customProducts.length);
   assert.deepEqual(
-    saved.slice(DEFAULT_PRODUCTS.length).map((entry) => entry.id),
+    saved.map((entry) => entry.id),
     customProducts.map((entry) => entry.id),
   );
   assert.deepEqual(loadWatchlist(storage), saved);
 });
 
-test("saving a filtered watchlist permanently removes a custom product", () => {
+test("deleting legacy starter rows survives reload and catalog refresh, including an empty watchlist", () => {
   const storage = memoryStorage();
-  const added = saveWatchlist([{ id: "SOL-USD", name: "Solana" }], storage);
-  assert.deepEqual(added.map((entry) => entry.id), ["BTC-USD", "ETH-USD", "SOL-USD"]);
-
-  const removed = saveWatchlist(
-    added.filter((entry) => entry.id !== "SOL-USD"),
-    storage,
-  );
-  assert.deepEqual(removed, DEFAULT_PRODUCTS);
   assert.deepEqual(loadWatchlist(storage), DEFAULT_PRODUCTS);
+  const legacy = DEFAULT_PRODUCTS.map((entry) => ({ ...entry, fixed: true }));
+  storage.setItem("crypto-top.watchlist.v1", JSON.stringify({ version: 1, products: legacy }));
+  const restored = loadWatchlist(storage);
+  assert.deepEqual(restored, DEFAULT_PRODUCTS);
+  const snapshot = { products: legacy, availability: { coinbase: true, bybit: false, gate: false } };
+  for (const product of restored) {
+    saveWatchlist([product], storage);
+    assert.deepEqual(loadWatchlist(storage), [product]);
+    assert.deepEqual(refreshProductsFromCatalog(loadWatchlist(storage), snapshot), [product]);
+  }
+  assert.deepEqual(saveWatchlist([], storage), []);
+  assert.deepEqual(loadWatchlist(storage), []);
+  assert.deepEqual(refreshProductsFromCatalog(loadWatchlist(storage), snapshot), []);
+  const added = searchProducts(marketListings(restored), "kraken:BTCUSD");
+  assert.deepEqual(added.map(productKey), ["kraken:BTC-USD"]);
+  saveWatchlist(added, storage);
+  assert.deepEqual(loadWatchlist(storage), added);
+  saveWatchlist(added.filter((row) => row.venue !== "kraken"), storage);
+  assert.deepEqual(loadWatchlist(storage), []);
 });
 
 test("stored text is cleaned while exchange mappings are validated", () => {
@@ -235,7 +261,7 @@ test("stored text is cleaned while exchange mappings are validated", () => {
     bitfinexSymbol: "tSOL:USD",
     fixed: true,
   }], storage);
-  assert.deepEqual(saved[2], {
+  assert.deepEqual(saved[0], {
     id: "SOL-USD",
     symbol: "SOL",
     name: "Solana Network",
@@ -251,8 +277,8 @@ test("stored text is cleaned while exchange mappings are validated", () => {
     bitstampSymbol: "solusdt",
     bitfinexSymbol: "tDOGEUSD",
   }]);
-  assert.equal(rejected[2].bitstampSymbol, null);
-  assert.equal(rejected[2].bitfinexSymbol, null);
+  assert.equal(rejected[0].bitstampSymbol, null);
+  assert.equal(rejected[0].bitfinexSymbol, null);
 });
 
 test("damaged, obsolete, unavailable, and throwing storage safely fall back", () => {
@@ -266,7 +292,7 @@ test("damaged, obsolete, unavailable, and throwing storage safely fall back", ()
   const result = saveWatchlist([{ id: "SOL-USD", name: "Solana" }], {
     setItem() { throw new Error("quota"); },
   });
-  assert.deepEqual(result.map((entry) => entry.id), ["BTC-USD", "ETH-USD", "SOL-USD"]);
+  assert.deepEqual(result.map((entry) => entry.id), ["SOL-USD"]);
 });
 
 test("partially damaged stored product arrays retain only safe valid products", () => {
@@ -276,7 +302,7 @@ test("partially damaged stored product arrays retain only safe valid products", 
       products: [null, { id: "SOL-USDT" }, { id: "SOL-USD", name: "Solana" }, { id: 42 }],
     }),
   });
-  assert.deepEqual(loadWatchlist(storage).map((entry) => entry.id), ["BTC-USD", "ETH-USD", "SOL-USD"]);
+  assert.deepEqual(loadWatchlist(storage).map((entry) => entry.id), ["SOL-USD"]);
 });
 
 test("catalog parsing accepts only active real-USD Coinbase products", () => {
@@ -310,7 +336,7 @@ test("catalog parsing accepts only active real-USD Coinbase products", () => {
       krakenSymbol: "BTC/USD",
       bitstampSymbol: "btcusd",
       bitfinexSymbol: "tBTCUSD",
-      fixed: true,
+      fixed: false,
     },
     {
       id: "LINK-USD",
@@ -731,10 +757,7 @@ test("backup mappings enrich only precise exchange pairs and survive persistence
   const storage = memoryStorage();
   const saved = saveWatchlist(enriched, storage);
   assert.deepEqual(loadWatchlist(storage), saved);
-  assert.equal(saved[2].bitstampSymbol, "solusd");
-  assert.equal(saved[2].bitfinexSymbol, "tSOL:USD");
-  assert.equal(saved[3].bitstampSymbol, null);
-  assert.equal(saved[3].bitfinexSymbol, "tDOGEUSD");
+  assert.deepEqual(saved, enriched);
 
   const delisted = applyBackupSourceMappings(DEFAULT_PRODUCTS, {
     bitstamp: new Map([["ETH", "ethusd"]]),
@@ -831,4 +854,79 @@ test("search obeys limits, handles empty input, and does not mutate the catalog"
   assert.deepEqual(searchProducts(catalog, "", -1), []);
   assert.deepEqual(searchProducts(null, "btc", 5), []);
   assert.equal(JSON.stringify(catalog), snapshot);
+});
+
+test("independent exchange listings coexist with automatic rows through reload, reorder and removal", () => {
+  const listings = marketListings([DEFAULT_PRODUCTS[1]]);
+  assert.deepEqual(listings.map(productKey), ["coinbase:ETH-USD", "kraken:ETH-USD", "bitstamp:ETH-USD", "bitfinex:ETH-USD"]);
+  assert.ok(listings.every((product) => !product.fixed));
+  const [coinbase, kraken] = listings;
+  assert.equal(venueInstrument(coinbase, "kraken"), null);
+  assert.equal(venueInstrument(kraken, "kraken"), "ETH/USD");
+  const storage = memoryStorage();
+  const saved = saveWatchlist([kraken, ...DEFAULT_PRODUCTS, coinbase, kraken], storage);
+  assert.deepEqual(saved.map(productKey), ["kraken:ETH-USD", "BTC-USD", "ETH-USD", "coinbase:ETH-USD"]);
+  assert.deepEqual(loadWatchlist(storage), saved);
+  const reordered = reorderWatchlist(saved, "coinbase:ETH-USD", "kraken:ETH-USD", false);
+  assert.deepEqual(reordered.map(productKey), ["coinbase:ETH-USD", "kraken:ETH-USD", "BTC-USD", "ETH-USD"]);
+  saveWatchlist(reordered.filter((product) => product.venue !== "kraken"), storage);
+  assert.deepEqual(loadWatchlist(storage).map(productKey), ["coinbase:ETH-USD", "BTC-USD", "ETH-USD"]);
+  assert.deepEqual(saveWatchlist([{...kraken, venue:"binance"}, {...kraken, venue:"okx"}], storage), DEFAULT_PRODUCTS);
+});
+
+test("venue-qualified symbol searches distinguish USDT spot, perpetual and official instrument aliases", () => {
+  const spot = { ...inferProduct("ETH-USDT")!, okxSymbol: "ETH-USDT" };
+  const swap = { ...inferProduct("ETH-USDT-CRYPTO-PERP")!, okxSymbol: "ETH-USDT-SWAP" };
+  const alias = { ...inferProduct("USDE-USDT-PERP")!, bybitSymbol: "USDEXUSDT", gateSymbol: "USDE_USDT" };
+  const rows = marketListings([DEFAULT_PRODUCTS[1], swap, spot, alias]);
+  assert.deepEqual(searchProducts(rows, "OKX:ethusdt").map(productKey), ["okx:ETH-USDT", "okx:ETH-USDT-CRYPTO-PERP"]);
+  assert.deepEqual(searchProducts(rows, "OKX ETHUSDT.P").map(productKey), ["okx:ETH-USDT-CRYPTO-PERP"]);
+  assert.deepEqual(searchProducts(rows, "kraken:ETHUSD").map(productKey), ["kraken:ETH-USD"]);
+  assert.deepEqual(searchProducts(rows, "bybit:USDEXUSDT.P").map(productKey), ["bybit:USDE-USDT-PERP"]);
+  assert.deepEqual(searchProducts(rows, "gate:USDEXUSDT.P"), []);
+  assert.deepEqual(searchProducts(rows, "binance:ETHUSDT"), []);
+  assert.equal(searchProducts(rows, "okx").length, 2);
+});
+
+test("searches exchange-confirmed names even when the live instrument directory only supplies a code", () => {
+  const micron = { ...inferProduct("MU-USDT-PERP")!, gateSymbol: "MU_USDT", okxSymbol: "MU-USDT-SWAP" };
+  const ether = { ...inferProduct("ETH-USDT")!, okxSymbol: "ETH-USDT" };
+  const listings = marketListings([micron, ether]);
+  assert.deepEqual(searchProducts(listings, "Gate:Micron").map(productKey), ["gate:MU-USDT-PERP"]);
+  assert.deepEqual(searchProducts(listings, "OKX:Micron").map(productKey), ["okx:MU-USDT-PERP"]);
+  assert.deepEqual(searchProducts(listings, "OKX:Ethereum").map(productKey), ["okx:ETH-USDT"]);
+});
+
+test("locked rows retain identity on failed directory, delisting, persistence and relisting", () => {
+  const equity = { ...inferProduct("MU-USDT-PERP")!, bybitSymbol: "MUUSDT", gateSymbol: "MU_USDT" };
+  const usd = { ...inferProduct("SOL-USD")!, bitstampSymbol: "solusd" };
+  const rows = marketListings([usd, equity]);
+  const down = { coinbase:false, bybit:false, gate:false };
+  assert.deepEqual(refreshProductsFromCatalog(rows, {products:[], availability:down}), rows);
+  const missing = refreshProductsFromCatalog(rows, {
+    products: [{...equity, bybitSymbol:null}], availability: {coinbase:true, bybit:true, gate:true},
+  });
+  const absent = applyBackupSourceMappings(missing, {bitstamp:new Map()});
+  const storage = memoryStorage();
+  saveWatchlist(absent, storage);
+  const restored = loadWatchlist(storage).filter(p => p.venue);
+  assert.deepEqual(restored.map(productKey), rows.map(productKey));
+  for (const p of restored) {
+    assert.equal(venueInstrument(p, p.venue!), p.venue === "gate" ? "MU_USDT" : null);
+  }
+  const relisted = refreshProductsFromCatalog(restored, {
+    products:[usd, equity], availability:{coinbase:true, bybit:true, gate:true},
+  });
+  assert.deepEqual(applyBackupSourceMappings(relisted, {bitstamp:new Map([["SOL","solusd"]])}), rows);
+});
+
+test("ANTA legacy rows migrate to their prior venue, and Gate and Bybit listings retain their own issuer", () => {
+  const equity = { ...inferProduct("ANTA-USDT-PERP")!, name: "Antalpha Platform Holding Co · USDT永续", bybitSymbol: "ANTAUSDT", gateSymbol: "ANTA_USDT" };
+  const [bybit, gate] = marketListings([equity]);
+  assert.equal(bybit.name, "Antalpha Platform Holding Co");
+  assert.match(gate.name, /ANTA Sports/);
+  assert.equal(gate.bybitSymbol, null);
+  const legacy = saveWatchlist([equity, gate], memoryStorage());
+  assert.deepEqual(legacy, [bybit, gate]);
+  assert.equal(saveWatchlist([{...equity, bybitSymbol:null}], memoryStorage())[0].venue, "gate");
 });

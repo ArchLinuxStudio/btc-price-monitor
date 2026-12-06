@@ -5,6 +5,14 @@ import { projectChartPriceLine } from "../src/chart-price-line.ts";
 const plot = { left: 16, top: 22, width: 1_200, height: 600 };
 const range = { low: 100, high: 200 };
 
+test("live price line and label share the log candle scale including out-of-range tags", () => {
+  const logRange = { low: 1, high: 10_000, mode: "log" } as const;
+  const position = projectChartPriceLine(100, plot, logRange);
+  assert.ok(position && Math.abs(position.lineY! - 322) < 1e-10);
+  assert.equal(position.lineY, position.labelY);
+  assert.deepEqual(projectChartPriceLine(0.5, plot, logRange), { lineY: null, labelY: 622, edge: "below" });
+});
+
 test("current price line and axis tag share the candle scale and exact endpoints", () => {
   assert.deepEqual(projectChartPriceLine(150, plot, range), { lineY: 322, labelY: 322, edge: null });
   assert.deepEqual(projectChartPriceLine(200, plot, range), { lineY: 22, labelY: 22, edge: null });

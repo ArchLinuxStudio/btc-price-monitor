@@ -1,17 +1,8 @@
 import type { MarketSource } from "./price-feed.js";
-import { inferProduct, getOkxSymbol, type Product } from "./watchlist.js";
+import { inferProduct, getOkxSymbol, isMarketVenue, venueInstrument, venueSupportsProduct, type Product } from "./watchlist.js";
 
 const SPOT_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9._-]{0,63})-USD$/;
 const PERPETUAL_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-PERP$/;
-const MARKET_SOURCES = new Set<MarketSource>([
-  "coinbase",
-  "kraken",
-  "bitstamp",
-  "bitfinex",
-  "bybit",
-  "gate",
-  "okx",
-]);
 const PRODUCT_KEYS = new Set([
   "id",
   "symbol",
@@ -26,6 +17,8 @@ const PRODUCT_KEYS = new Set([
   "marketType",
   "assetClass",
   "fixed",
+  "venue",
+  "venueUnavailable",
 ]);
 
 type UnknownRecord = Record<string, unknown>;
@@ -79,7 +72,8 @@ function normalizeSpotProduct(value: UnknownRecord, id: string, ticker: string):
     value.symbol !== ticker
     || typeof value.name !== "string"
     || typeof value.fixed !== "boolean"
-    || value.fixed !== (id === "BTC-USD" || id === "ETH-USD")
+    // Older snapshots marked the two automatic USD defaults as fixed.
+    || (value.fixed && (value.venue !== undefined || (id !== "BTC-USD" && id !== "ETH-USD")))
   ) return null;
 
   const krakenSymbol = exactNullableString(value.krakenSymbol, `${ticker}/USD`);
@@ -106,7 +100,7 @@ function normalizeSpotProduct(value: UnknownRecord, id: string, ticker: string):
     quoteCurrency: "USD",
     marketType: "spot",
     assetClass: "crypto",
-    fixed: value.fixed,
+    fixed: false,
   };
 }
 
@@ -129,7 +123,7 @@ function normalizePerpetualProduct(value: UnknownRecord, id: string, ticker: str
   if (
     bybitSymbol === undefined
     || gateSymbol === undefined
-    || (bybitSymbol === null && gateSymbol === null && !value.okxSymbol)
+    || (bybitSymbol === null && gateSymbol === null && !value.okxSymbol && !value.venueUnavailable)
   ) return null;
 
   return {
@@ -149,11 +143,7 @@ function normalizePerpetualProduct(value: UnknownRecord, id: string, ticker: str
   };
 }
 
-function normalizeProduct(value: unknown): Product | null {
-  if (!isRecord(value) || !hasOnlyKeys(value, PRODUCT_KEYS) || typeof value.id !== "string") {
-    return null;
-  }
-
+function normalizeInstrument(value: UnknownRecord & { id: string }): Product | null {
   const spotMatch = SPOT_PRODUCT_ID_PATTERN.exec(value.id);
   if (spotMatch) return normalizeSpotProduct(value, value.id, spotMatch[1]);
 
@@ -178,8 +168,17 @@ function normalizeProduct(value: unknown): Product | null {
   return null;
 }
 
-function isMarketSource(value: unknown): value is MarketSource {
-  return typeof value === "string" && MARKET_SOURCES.has(value as MarketSource);
+function normalizeProduct(value: unknown): Product | null {
+  if (!isRecord(value) || !hasOnlyKeys(value, PRODUCT_KEYS) || typeof value.id !== "string") return null;
+  const product = normalizeInstrument({ ...value, id: value.id });
+  if (!product) return null;
+  if (value.venue === undefined) return value.venueUnavailable === undefined ? product : null;
+  if (!isMarketVenue(value.venue) || !venueSupportsProduct(product, value.venue) || value.fixed !== false
+    || (value.venueUnavailable !== undefined && typeof value.venueUnavailable !== "boolean")) return null;
+  const listing: Product = { ...product, venue: value.venue, fixed: false };
+  if (value.venueUnavailable === true) listing.venueUnavailable = true;
+  else if (!venueInstrument(listing, value.venue)) return null;
+  return listing;
 }
 
 function parseSelectionValue(value: unknown): UnknownRecord | null {
@@ -198,10 +197,12 @@ export function createChartSelection(
 ): ChartSelection {
   const normalizedProduct = normalizeProduct(product);
   if (!normalizedProduct) throw new TypeError("Invalid chart product");
-  if (marketSource !== null && !isMarketSource(marketSource)) {
+  if (marketSource !== null && (!isMarketVenue(marketSource)
+    || (normalizedProduct.venue && normalizedProduct.venue !== marketSource))) {
     throw new TypeError("Invalid chart market source");
   }
-  return { version: 1, product: normalizedProduct, marketSource };
+  const source = normalizedProduct.venueUnavailable ? null : normalizedProduct.venue ?? marketSource;
+  return { version: 1, product: normalizedProduct, marketSource: source };
 }
 
 export function serializeChartSelection(selection: ChartSelection): string {
@@ -221,6 +222,7 @@ export function parseChartSelection(value: unknown): ChartSelection | null {
 
   const product = normalizeProduct(parsed.product);
   const marketSource = parsed.marketSource;
-  if (!product || (marketSource !== null && !isMarketSource(marketSource))) return null;
+  if (!product || (marketSource !== null && !isMarketVenue(marketSource))) return null;
+  if (product.venue && marketSource !== (product.venueUnavailable ? null : product.venue)) return null;
   return { version: 1, product, marketSource };
 }

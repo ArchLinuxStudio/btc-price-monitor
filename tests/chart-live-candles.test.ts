@@ -117,10 +117,14 @@ test("initial snapshots are not fetched again before a boundary or reconciliatio
 
 test("all supported intervals roll over only when a real new candle arrives", async () => {
   const durations: Array<[CandleInterval, number]> = [
-    ["1m", 60_000], ["5m", 300_000], ["15m", 900_000], ["1h", 3_600_000], ["1d", 86_400_000],
+    ["1m", MINUTE], ["3m", 3 * MINUTE], ["5m", 5 * MINUTE], ["15m", 15 * MINUTE],
+    ["30m", 30 * MINUTE], ["1h", 60 * MINUTE], ["2h", 120 * MINUTE], ["4h", 240 * MINUTE],
+    ["6h", 360 * MINUTE], ["8h", 480 * MINUTE], ["12h", 720 * MINUTE],
+    ["1d", 1440 * MINUTE], ["1w", 7 * 1440 * MINUTE],
   ];
   for (const [interval, duration] of durations) {
-    const initial = candle(bucket(NOW, duration));
+    // The fixture clock begins on Wednesday 9 September 2026.
+    const initial = candle(interval === "1w" ? Date.UTC(2026, 8, 7) : bucket(NOW, duration));
     const f = fixture(interval, [initial]);
     try {
       f.live.setQuote(quote(107));

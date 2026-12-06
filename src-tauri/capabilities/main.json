@@ -9,6 +9,9 @@
     "core:window:allow-start-dragging",
     "allow-window-controls",
     "allow-show-chart-window",
-    "allow-get-system-metrics"
+    "allow-get-system-metrics",
+    "allow-get-drawing-sync-config",
+    "allow-pull-drawing-cloud",
+    "allow-push-drawing-cloud"
   ]
 }

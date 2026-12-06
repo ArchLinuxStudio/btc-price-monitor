@@ -1,6 +1,24 @@
 import type { Product } from "./watchlist.js";
+import type { MarketSource } from "./price-feed.js";
 
-export function productQuoteCurrency(product: Product): "USD" | "USDT" {
+export const marketSourceNames: Readonly<Record<MarketSource, string>> = Object.freeze({
+  coinbase: "Coinbase", kraken: "Kraken", bitstamp: "Bitstamp", bitfinex: "Bitfinex",
+  bybit: "Bybit", gate: "Gate", okx: "OKX",
+});
+
+/** Display only. Feed requests use the exact instrument stored in the catalog. */
+export function productDisplaySymbol(
+  product: Pick<Product, "symbol" | "venue" | "bybitSymbol" | "quoteCurrency" | "marketType">,
+  source = product.venue,
+): string {
+  const base = product.symbol.replace(/(?:\/USDT|\.P)$/, "");
+  const pair = source === "bybit" && product.bybitSymbol
+    ? product.bybitSymbol
+    : base + productQuoteCurrency(product);
+  return product.marketType === "perpetual" ? `${pair}.P` : pair;
+}
+
+export function productQuoteCurrency(product: Pick<Product, "quoteCurrency">): "USD" | "USDT" {
   return product.quoteCurrency === "USDT" ? "USDT" : "USD";
 }
 
@@ -14,10 +32,4 @@ export function productMarketDescription(product: Product): string {
 
 export function productMarketBadge(product: Product): string {
   return `${productQuoteCurrency(product)}${product.marketType === "perpetual" ? "永续" : "现货"}`;
-}
-
-export function productManagerDescription(product: Product): string {
-  if (!product.okxSymbol) return product.name;
-  const category = productMarketDescription(product).replace("合约", "");
-  return `${category} · ${product.name}`;
 }

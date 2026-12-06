@@ -1,4 +1,5 @@
 import { AutostartSettings, type AutostartState } from "./settings-state.js";
+import { setupDrawingSyncSettings } from "./drawing-sync-settings.js";
 import { TemperatureStatusReader, temperatureStatusView, type TemperatureState } from "./temperature-status.js";
 
 interface SettingsTauriApi {
@@ -77,6 +78,7 @@ for (const eventName of ["dragover", "drop"]) {
 }
 
 render(settings.getState());
+setupDrawingSyncSettings(invoke);
 void settings.refresh();
 void temperatures.refresh();
 window.setInterval(() => void temperatures.refresh(), 1_000);

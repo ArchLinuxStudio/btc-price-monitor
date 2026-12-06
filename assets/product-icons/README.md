@@ -1,12 +1,14 @@
 # Local product icons
 
-Quote rows, management and search use the same local circular images. Mapping keys are exact canonical product IDs; real-USD crypto, OKX USDT spot and crypto/TradFi perpetuals remain separate products. Only BTC/ETH/SOL/XRP have explicit cross-market crypto artwork aliases. This artwork never adds a trading product or constructs a provider symbol. Stock/ETF marks identify the underlying company or fund issuer, while the visible `/USDT` / `.P` / USDT-perpetual labels remain unchanged.
+Quote rows, management, search and the chart legend use the same local images. Each mapping uses the full canonical product ID. Spot and perpetual products can share a file when their sources identify the same asset. Stock and ETF marks identify the company or fund issuer. Commodity contracts can carry the exchange's illustration of the underlying commodity.
 
 ## Collections and provenance
 
 - `base-mappings.json`: the original curated SVG set from cryptocurrency-icons 0.18.1 and Simple Icons 16.37.0/11.15.0. Their original CC0 license files remain beside the assets. Legacy cryptocurrency-icons AMP was excluded because it depicts HyperSpace/Synereo, not Flexa Amp.
 - `crypto-mappings.json`: Coinbase currency UUID-verified artwork, including the correct AMP mark. See `crypto-notices.md` and `crypto-sources.json` for identity metadata, source URLs and image rights. Original PNG/JPEG/WebP bytes are preserved.
+- `okx-crypto-mappings.json` and `okx-tradfi-mappings.json` cover individually verified OKX instruments. Their corresponding `-sources.json` files record exchange identities, original image URLs or reused local artwork, and local file hashes. See [OKX artwork notices](okx-notices.md).
 - `stock-mappings.json`: company and fund/issuer artwork with explicit source identities. See `stock-notices.md` and `stock-sources.json`.
+- `gate-stock-mappings.json` uses the image attached to each named Gate stock contract. `gate-stock-sources.json` records the instrument, underlying, contract page, source image and file hashes.
 - `us-stock-mappings.json`: additional explicit US-listed company/ADR images. See `us-stock-notices.md` and `us-stock-sources.json`.
 
 The source collections retain their own copyright/trademark terms. The project's GPL license does not relicense third-party brand artwork. TradingView's category-aware presentation and Micron instrument page were consulted as references; no TradingView image server is used by this app.

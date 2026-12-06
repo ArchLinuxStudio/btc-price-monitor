@@ -16,7 +16,7 @@
             <span class="live-dot is-connecting" id="live-dot" aria-hidden="true"></span>
             <span class="status-text" id="status-text" role="status" aria-live="polite">LINK</span>
             <span class="market-label" id="market-label" aria-label="美元计价">USD</span>
-            <span class="source-label" id="source-label" aria-label="等待行情来源">Coinbase</span>
+            <span class="source-label" id="source-label" aria-label="等待行情来源">—</span>
           </div>
           <span aria-hidden="true"></span>
           <span class="baseline-label" aria-label="涨跌幅以 UTC+0 当天 00:00 的价格为基准">Δ UTC+0</span>
@@ -43,6 +43,16 @@
       </header>
 
       <section class="quotes" id="quotes" role="list" aria-label="自选品种实时价格"></section>
+      <div id="quote-flag-menu" role="menu" aria-label="自选标记" hidden>
+        <button id="quote-flag-toggle" type="button" role="menuitem" tabindex="-1">
+          <span class="flag-glyph" aria-hidden="true"></span>
+          <span class="flag-action-label">添加标记</span>
+          <kbd aria-hidden="true">Alt ↵</kbd>
+        </button>
+        <div class="flag-palette" role="group" aria-label="标记颜色"></div>
+      </div>
+      <span class="sr-only" id="flag-status" role="status" aria-live="polite"></span>
+      <button id="empty-watchlist" type="button" aria-controls="watchlist-manager" hidden>＋ 添加自选</button>
 
       <section
         class="watchlist-manager"
@@ -62,10 +72,16 @@
             inputmode="search"
             autocomplete="off"
             spellcheck="false"
-            maxlength="30"
-            placeholder="搜索币种 / TradFi"
-            aria-label="按代码或名称搜索 USD 或 USDT 现货，以及加密货币和 TradFi USDT 永续合约"
+            maxlength="100"
+            placeholder="搜索交易对、名称或交易所"
+            aria-label="搜索交易对、名称或交易所，例如 OKX:ETHUSDT.P"
           />
+          <button id="clear-watchlist" type="button" aria-label="清空全部自选" hidden>清空</button>
+        </div>
+        <div id="clear-confirmation" role="group" aria-labelledby="clear-prompt" hidden>
+          <span id="clear-prompt"></span>
+          <button id="cancel-clear" type="button">取消</button>
+          <button id="confirm-clear" type="button">确认清空</button>
         </div>
         <div class="manager-list" id="manager-list"></div>
       </section>
@@ -111,7 +127,7 @@
 
       <span class="sr-only" id="manager-status" role="status" aria-live="polite"></span>
       <span class="sr-only" id="reorder-instructions">
-        单击或按回车查看 K 线；拖动行情行可排序，也可聚焦一行后按 Alt 加上下方向键移动
+        单击或按回车查看 K 线。右键或按 Shift 加 F10 打开标记菜单，Alt 加回车切换标记。拖动行情行或按 Alt 加上下方向键排序。
       </span>
       <span
         class="sr-only"
@@ -122,9 +138,15 @@
       ></span>
 
       <template id="quote-row-template">
-        <article class="quote-row" role="listitem">
+        <article class="quote-row" role="listitem" aria-haspopup="menu" aria-controls="quote-flag-menu" aria-expanded="false">
+          <button class="quote-flag" type="button" tabindex="-1" aria-label="添加标记" aria-pressed="false">
+            <span class="flag-glyph" aria-hidden="true"></span>
+          </button>
           <div class="asset">
-            <strong></strong>
+            <div class="asset-details">
+              <strong></strong>
+              <span class="quote-venue"></span>
+            </div>
           </div>
           <span class="price">—</span>
           <span class="change neutral">—</span>

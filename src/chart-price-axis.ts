@@ -1,14 +1,77 @@
+import type { ChartPriceRange, PriceScaleMode } from "./chart-price-scale.js";
+import { priceToY } from "./chart-price-scale.js";
+import { formatUsdPrice } from "./price-format.js";
+
 const PRICE_TICK_SPACING = 64;
 const MAX_PRICE_TICKS = 12;
 const NICE_STEP_MULTIPLIERS = [1, 2, 2.5, 5, 10] as const;
+const preciseFormats = new Map<number, Intl.NumberFormat>();
+
+/** Add precision only when the ordinary quote format would repeat at this zoom. */
+export function formatAxisPrice(price: number, range?: ChartPriceRange, height = PRICE_TICK_SPACING): string {
+  if (price === 0) return "0.00";
+  const ordinary = formatUsdPrice(price);
+  if (!range || !(price > 0) || !(height > 0)) return ordinary;
+  const intervals = Math.max(1, Math.min(MAX_PRICE_TICKS, height / PRICE_TICK_SPACING));
+  const step = range.mode === "log" && range.high > range.low * 2
+    ? price * Math.expm1((Math.log(range.high) - Math.log(range.low)) / intervals)
+    : (range.high - range.low) / intervals;
+  if (!(step > 0) || ordinary !== formatUsdPrice(price + step / 2)) return ordinary;
+  const digits = Math.max(0, Math.ceil(-Math.log10(step)) + 1);
+  if (price < 1e-8 || digits > 20) {
+    const precision = Math.min(16, Math.max(2, Math.ceil(Math.log10(price) - Math.log10(step)) + 1));
+    return price.toExponential(precision);
+  }
+  let format = preciseFormats.get(digits);
+  if (!format) {
+    format = new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    preciseFormats.set(digits, format);
+  }
+  return format.format(price);
+}
+
+function logarithmicTicks(low: number, high: number, height: number, targetCount: number): readonly number[] {
+  const range = { low, high, mode: "log" } as const;
+  const plot = { top: 0, height };
+  const minGap = Math.min(height, PRICE_TICK_SPACING) * 0.8;
+  if (high < low * 5) {
+    // Within one small price band use familiar decimal amounts at their true log positions.
+    const ticks: number[] = [];
+    for (const price of chartPriceTicks(low, high, height)) {
+      const last = ticks.at(-1);
+      if (last === undefined || priceToY(price, plot, range) - priceToY(last, plot, range) >= minGap) ticks.push(price);
+    }
+    return ticks.length ? ticks : [low];
+  }
+  const decades = Math.log10(high) - Math.log10(low);
+  const step = decades / (targetCount - 1);
+  const stride = Math.max(1, Math.ceil(step - 1e-12));
+  const multiples = step > Math.log10(3) ? [1] : step > Math.log10(2) ? [3, 1]
+    : step > Math.log10(1.4) ? [5, 2, 1] : [9, 8, 7, 6, 5, 4, 3, 2, 1];
+  const ticks: number[] = [];
+  const top = Math.floor(Math.log10(high) / stride) * stride;
+  const bottom = Math.floor(Math.log10(low));
+  for (let exponent = top; exponent >= bottom && ticks.length < MAX_PRICE_TICKS; exponent -= stride) {
+    for (const multiple of multiples) {
+      const price = Number(`${multiple}e${exponent}`);
+      if (price > high || price < low || !Number.isFinite(price)) continue;
+      const last = ticks.at(-1);
+      if (last !== undefined && priceToY(price, plot, range) - priceToY(last, plot, range) < minGap) continue;
+      ticks.push(price);
+      if (ticks.length === MAX_PRICE_TICKS) break;
+    }
+  }
+  return ticks.length ? ticks : [low];
+}
 
 /** Visible positive grid prices, descending; the supplied price scale is unchanged. */
-export function chartPriceTicks(low: number, high: number, height: number): readonly number[] {
+export function chartPriceTicks(low: number, high: number, height: number, mode: PriceScaleMode = "linear"): readonly number[] {
   if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(height)
-    || height <= 0 || high <= 0 || low > high) return [];
+    || height <= 0 || high <= 0 || low > high || (mode === "log" && low <= 0)) return [];
   if (low === high) return [high];
 
   const targetCount = Math.max(2, Math.min(MAX_PRICE_TICKS, Math.floor(height / PRICE_TICK_SPACING) + 1));
+  if (mode === "log") return logarithmicTicks(low, high, height, targetCount);
   const intervals = targetCount - 1;
   const span = high - low;
   // Divide first only when subtraction overflows. The precision floor keeps

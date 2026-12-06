@@ -3,7 +3,10 @@ use std::sync::{
     Mutex,
 };
 
+mod atomic_file;
 mod autostart;
+mod drawing_cloud;
+mod drawing_github;
 mod system_metrics;
 
 use tauri::{
@@ -24,10 +27,11 @@ const MONITOR_MIN_HEIGHT: u32 = 92;
 const SYSTEM_METRICS_HEIGHT: u32 = 44;
 const MONITOR_MANAGEMENT_MAX_HEIGHT: u32 = 170;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, Copy)]
 struct MonitorLayoutState {
     management_open: bool,
     quote_height: Option<u32>,
+    pending_fit_rows: Option<u32>,
 }
 
 #[derive(Default)]
@@ -46,30 +50,52 @@ enum TrayAction {
     Quit,
 }
 
-fn quote_auto_height(row_count: u32) -> u32 {
-    let visible_rows = row_count.clamp(2, 4);
-    26 + SYSTEM_METRICS_HEIGHT + 33 * visible_rows
+fn compact_quote_height(row_count: u32) -> u32 {
+    quote_content_height(row_count.min(4))
 }
 
 fn quote_content_height(row_count: u32) -> u32 {
-    (26 + SYSTEM_METRICS_HEIGHT).saturating_add(33u32.saturating_mul(row_count.max(2)))
+    (26 + SYSTEM_METRICS_HEIGHT).saturating_add(33u32.saturating_mul(row_count.max(1)))
 }
 
 fn quote_height(row_count: u32, requested_height: u32, available_height: u32) -> u32 {
-    let minimum_height = quote_auto_height(row_count).min(available_height.max(MONITOR_MIN_HEIGHT));
+    let minimum_height =
+        compact_quote_height(row_count).min(available_height.max(MONITOR_MIN_HEIGHT));
     let maximum_height = quote_content_height(row_count)
         .min(available_height)
         .max(minimum_height);
     requested_height.clamp(minimum_height, maximum_height)
 }
 
-fn monitor_height(row_count: u32, management_open: bool, item_count: u32) -> u32 {
-    if management_open {
-        let visible_items = item_count.clamp(1, 4);
-        (58 + 28 * visible_items).clamp(MONITOR_MIN_HEIGHT, MONITOR_MANAGEMENT_MAX_HEIGHT)
-    } else {
-        quote_auto_height(row_count)
+impl MonitorLayoutState {
+    fn layout_quotes(
+        &mut self,
+        row_count: u32,
+        available_height: u32,
+        fit_to_contents: bool,
+    ) -> u32 {
+        let fit = self.quote_height.is_none() || fit_to_contents || self.pending_fit_rows.is_some();
+        let requested = if fit && available_height != u32::MAX {
+            quote_content_height(row_count)
+        } else {
+            self.quote_height
+                .unwrap_or_else(|| compact_quote_height(row_count))
+        };
+        let height = quote_height(row_count, requested, available_height);
+        self.quote_height = Some(height);
+        self.pending_fit_rows = (fit && available_height == u32::MAX).then_some(row_count);
+        height
     }
+
+    fn record_manual_height(&mut self, height: u32) {
+        self.quote_height = Some(height);
+        self.pending_fit_rows = None;
+    }
+}
+
+fn management_height(item_count: u32) -> u32 {
+    let visible_items = item_count.clamp(1, 4);
+    (58 + 28 * visible_items).clamp(MONITOR_MIN_HEIGHT, MONITOR_MANAGEMENT_MAX_HEIGHT)
 }
 
 fn set_monitor_size(window: &WebviewWindow, height: u32) -> Result<(), String> {
@@ -87,7 +113,7 @@ fn logical_available_height(
     window_top: i32,
     scale_factor: f64,
 ) -> u32 {
-    if !scale_factor.is_finite() || scale_factor <= 0.0 {
+    if work_area_height == 0 || !scale_factor.is_finite() || scale_factor <= 0.0 {
         return u32::MAX;
     }
 
@@ -231,16 +257,32 @@ fn validate_chart_selection(selection_json: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn place_chart_on_main_monitor(app: &AppHandle, chart: &WebviewWindow) {
-    let Ok(main) = main_window(app) else {
-        return;
+// A maximized window must be restored before moving, then maximized after showing.
+fn place_chart_on_primary_monitor(chart: &WebviewWindow, was_open: bool) -> tauri::Result<bool> {
+    let Some(primary) = chart.primary_monitor()? else {
+        // Some window managers do not designate a primary monitor.
+        return Ok(false);
     };
-    let Ok(Some(monitor)) = main.current_monitor() else {
-        return;
-    };
+    // A hidden GTK window may report the primary monitor regardless of its saved position.
+    if was_open
+        && chart
+            .current_monitor()?
+            .is_some_and(|current| current.position() == primary.position())
+    {
+        return Ok(false);
+    }
 
-    let _ = chart.unmaximize();
-    let _ = chart.set_position(monitor.work_area().position);
+    let was_maximized = chart.is_maximized()?;
+    if was_maximized {
+        chart.unmaximize()?;
+    }
+    let position = primary.work_area().position;
+    // Cocoa and GTK accept desktop positions in logical coordinates. Convert using
+    // the target display's scale, since the chart may still be on another display.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    let position = position.to_logical::<f64>(primary.scale_factor());
+    chart.set_position(position)?;
+    Ok(was_maximized)
 }
 
 fn hides_on_close(label: &str) -> bool {
@@ -331,7 +373,25 @@ fn close_window(window: WebviewWindow) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn ensure_always_on_top(window: WebviewWindow) -> Result<(), String> {
+fn ensure_always_on_top(
+    window: WebviewWindow,
+    layout_state: State<'_, Mutex<MonitorLayoutState>>,
+) -> Result<(), String> {
+    // Login can start the monitor before the desktop has a usable work area.
+    // Use the existing window maintenance tick only while a fit is outstanding.
+    let mut state = layout_state
+        .lock()
+        .map_err(|_| "monitor layout state is unavailable".to_owned())?;
+    if let Some(rows) = state.pending_fit_rows.filter(|_| !state.management_open) {
+        let available = available_quote_height(&window);
+        if available != u32::MAX {
+            let mut next = *state;
+            let height = next.layout_quotes(rows, available, true);
+            set_monitor_size(&window, height)?;
+            *state = next;
+        }
+    }
+    drop(state);
     apply_window_behavior(&window)
 }
 
@@ -342,29 +402,25 @@ fn set_monitor_layout(
     row_count: u32,
     management_open: bool,
     item_count: u32,
+    fit_to_contents: Option<bool>,
 ) -> Result<(), String> {
     let available_height = available_quote_height(&window);
     let mut state = layout_state
         .lock()
         .map_err(|_| "monitor layout state is unavailable".to_owned())?;
-    let previous_management_open = state.management_open;
-    let previous_quote_height = state.quote_height;
+    let mut next = *state;
+    next.management_open = management_open;
     let height = if management_open {
-        monitor_height(row_count, true, item_count)
+        management_height(item_count)
     } else {
-        let requested_height = state
-            .quote_height
-            .unwrap_or_else(|| quote_auto_height(row_count));
-        let height = quote_height(row_count, requested_height, available_height);
-        state.quote_height = Some(height);
-        height
+        next.layout_quotes(
+            row_count,
+            available_height,
+            fit_to_contents.unwrap_or(false),
+        )
     };
-    state.management_open = management_open;
-    if let Err(error) = set_monitor_size(&window, height) {
-        state.management_open = previous_management_open;
-        state.quote_height = previous_quote_height;
-        return Err(error);
-    }
+    set_monitor_size(&window, height)?;
+    *state = next;
     drop(state);
     apply_window_behavior(&window)
 }
@@ -384,13 +440,9 @@ fn resize_monitor_height(
         return Err("monitor height cannot be dragged while management is open".to_owned());
     }
 
-    let previous_quote_height = state.quote_height;
     let height = quote_height(row_count, requested_height, available_height);
-    state.quote_height = Some(height);
-    if let Err(error) = set_monitor_size(&window, height) {
-        state.quote_height = previous_quote_height;
-        return Err(error);
-    }
+    set_monitor_size(&window, height)?;
+    state.record_manual_height(height);
     Ok(height)
 }
 
@@ -412,9 +464,8 @@ fn show_chart_window(
     }
 
     chart.unminimize().map_err(|error| error.to_string())?;
-    if !was_open {
-        place_chart_on_main_monitor(&app, &chart);
-    }
+    let restore_maximized =
+        place_chart_on_primary_monitor(&chart, was_open).map_err(|error| error.to_string())?;
     chart.show().map_err(|error| error.to_string())?;
     app.state::<ChartWindowState>()
         .open
@@ -422,7 +473,22 @@ fn show_chart_window(
     #[cfg(target_os = "macos")]
     app.set_activation_policy(tauri::ActivationPolicy::Regular)
         .map_err(|error| error.to_string())?;
-    if !was_open {
+    if !was_open || restore_maximized {
+        #[cfg(target_os = "macos")]
+        {
+            // Tao queues the Cocoa restore and move. Request zoom after both have run.
+            let chart = chart.clone();
+            dispatch2::DispatchQueue::main().exec_async(move || {
+                if chart
+                    .state::<ChartWindowState>()
+                    .open
+                    .load(Ordering::Relaxed)
+                {
+                    let _ = chart.maximize();
+                }
+            });
+        }
+        #[cfg(not(target_os = "macos"))]
         chart.maximize().map_err(|error| error.to_string())?;
     }
     if let Ok(main) = main_window(&app) {
@@ -451,12 +517,6 @@ fn get_chart_selection(
 fn close_chart_window(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
     validate_chart_window(window.label())?;
     hide_chart_window(&app)
-}
-
-#[tauri::command]
-fn minimize_chart_window(window: WebviewWindow) -> Result<(), String> {
-    validate_chart_window(window.label())?;
-    window.minimize().map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -546,11 +606,14 @@ pub fn run() {
             show_chart_window,
             get_chart_selection,
             close_chart_window,
-            minimize_chart_window,
             autostart::get_autostart_enabled,
             autostart::set_autostart_enabled,
             get_system_metrics,
-            get_temperature_status
+            get_temperature_status,
+            drawing_cloud::get_drawing_sync_config,
+            drawing_cloud::set_drawing_sync_enabled,
+            drawing_cloud::pull_drawing_cloud,
+            drawing_cloud::push_drawing_cloud
         ])
         .build(tauri::generate_context!())
         .expect("failed to build the Crypto Top application");
@@ -581,25 +644,68 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        hides_on_close, logical_available_height, monitor_height, quote_content_height,
+        hides_on_close, logical_available_height, management_height, quote_content_height,
         quote_height, tray_action, validate_chart_selection, validate_chart_window,
-        validate_temperature_settings, TrayAction, MAX_CHART_SELECTION_BYTES,
+        validate_temperature_settings, MonitorLayoutState, TrayAction, MAX_CHART_SELECTION_BYTES,
         MONITOR_MANAGEMENT_MAX_HEIGHT, MONITOR_MIN_HEIGHT,
     };
 
     #[test]
-    fn quote_layout_height_is_clamped_to_two_through_four_rows() {
-        assert_eq!(monitor_height(0, false, 0), 136);
-        assert_eq!(monitor_height(1, false, 0), 136);
-        assert_eq!(monitor_height(2, false, 0), 136);
-        assert_eq!(monitor_height(3, false, 0), 169);
-        assert_eq!(monitor_height(4, false, 0), 202);
-        assert_eq!(monitor_height(5, false, 0), 202);
-        assert_eq!(monitor_height(u32::MAX, false, 0), 202);
+    fn startup_height_fits_the_restored_watchlist_within_the_work_area() {
+        for (rows, height) in [
+            (0, 103),
+            (1, 103),
+            (2, 136),
+            (3, 169),
+            (4, 202),
+            (5, 235),
+            (8, 334),
+            (u32::MAX, 900),
+        ] {
+            assert_eq!(
+                MonitorLayoutState::default().layout_quotes(rows, 900, false),
+                height
+            );
+        }
+        assert_eq!(
+            MonitorLayoutState::default().layout_quotes(8, 241, false),
+            241
+        );
+    }
+
+    #[test]
+    fn startup_height_retries_with_the_latest_rows_unless_manually_resized() {
+        let mut state = MonitorLayoutState::default();
+        assert_eq!(state.layout_quotes(8, u32::MAX, false), 202);
+        assert_eq!(state.pending_fit_rows, Some(8));
+        assert_eq!(state.layout_quotes(7, u32::MAX, false), 202);
+        assert_eq!(state.pending_fit_rows, Some(7));
+        let mut manually_resized = state;
+        manually_resized.record_manual_height(215);
+        assert_eq!(manually_resized.pending_fit_rows, None);
+        assert_eq!(manually_resized.layout_quotes(7, 900, false), 215);
+        assert_eq!(state.layout_quotes(7, 900, false), 301);
+        assert_eq!(state.pending_fit_rows, None);
+    }
+
+    #[test]
+    fn adding_fits_quote_height_to_content_within_the_work_area() {
+        let mut state = MonitorLayoutState::default();
+        assert_eq!(state.layout_quotes(4, 900, false), 202);
+        assert_eq!(state.layout_quotes(5, 900, true), 235);
+        state.record_manual_height(214);
+        assert_eq!(state.layout_quotes(5, 900, false), 214);
+        assert_eq!(state.layout_quotes(6, 900, true), 268);
+        assert_eq!(state.layout_quotes(8, u32::MAX, true), 268);
+        assert_eq!(state.layout_quotes(8, 241, false), 241);
+        assert_eq!(state.layout_quotes(1, 900, true), 103);
+        assert_eq!(state.layout_quotes(u32::MAX, 900, true), 900);
     }
 
     #[test]
     fn dragged_quote_height_is_clamped_to_auto_and_content_bounds() {
+        assert_eq!(quote_height(0, 400, 900), 103);
+        assert_eq!(quote_height(1, 136, 900), 103);
         assert_eq!(quote_height(4, MONITOR_MIN_HEIGHT, 900), 202);
         assert_eq!(quote_height(5, MONITOR_MIN_HEIGHT, 900), 202);
         assert_eq!(quote_height(5, 214, 900), 214);
@@ -621,20 +727,18 @@ mod tests {
         assert_eq!(logical_available_height(0, 1080, -100, 1.0), 1080);
         assert_eq!(logical_available_height(0, 1080, 1200, 1.0), 92);
         assert_eq!(logical_available_height(0, 1080, 16, 0.0), u32::MAX);
+        assert_eq!(logical_available_height(0, 0, 16, 1.0), u32::MAX);
     }
 
     #[test]
     fn management_layout_height_is_clamped_to_one_through_four_items() {
-        assert_eq!(monitor_height(0, true, 0), MONITOR_MIN_HEIGHT);
-        assert_eq!(monitor_height(0, true, 1), MONITOR_MIN_HEIGHT);
-        assert_eq!(monitor_height(0, true, 2), 114);
-        assert_eq!(monitor_height(0, true, 3), 142);
-        assert_eq!(monitor_height(0, true, 4), MONITOR_MANAGEMENT_MAX_HEIGHT);
-        assert_eq!(monitor_height(0, true, 5), MONITOR_MANAGEMENT_MAX_HEIGHT);
-        assert_eq!(
-            monitor_height(0, true, u32::MAX),
-            MONITOR_MANAGEMENT_MAX_HEIGHT
-        );
+        assert_eq!(management_height(0), MONITOR_MIN_HEIGHT);
+        assert_eq!(management_height(1), MONITOR_MIN_HEIGHT);
+        assert_eq!(management_height(2), 114);
+        assert_eq!(management_height(3), 142);
+        assert_eq!(management_height(4), MONITOR_MANAGEMENT_MAX_HEIGHT);
+        assert_eq!(management_height(5), MONITOR_MANAGEMENT_MAX_HEIGHT);
+        assert_eq!(management_height(u32::MAX), MONITOR_MANAGEMENT_MAX_HEIGHT);
     }
 
     #[test]

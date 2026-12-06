@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import type { Candle, CandleHistoryPage } from "../src/candle-history.ts";
 import { CandleHistoryError } from "../src/candle-history.ts";
 import { ChartNavigation, MAX_HISTORY_CANDLES } from "../src/chart-navigation.ts";
+import { dateRangeViewport, rangeInterval } from "../src/chart-date-range.ts";
+import { supportedCandleIntervals } from "../src/candle-history.ts";
 import { candleBarGeometry, candleViewportBounds } from "../src/chart-viewport.ts";
 
 function candle(openTime: number): Candle {
@@ -13,6 +15,29 @@ function candle(openTime: number): Candle {
 function page(start: number, count = 240): CandleHistoryPage {
   return { candles: Array.from({ length: count }, (_, index) => candle(start + index)), nextBefore: start };
 }
+
+test("date presets use a supported resolution and fit the actual time span", () => {
+  for (const preset of ["1D", "5D", "1M", "3M", "6M", "1Y"] as const) {
+    for (const source of ["coinbase", "okx", "gate", "bybit"] as const) {
+      assert.ok(supportedCandleIntervals(source).some(({ value }) => value === rangeInterval(preset)));
+    }
+  }
+  const hour = 3_600_000;
+  const series = Array.from({ length: 240 }, (_, i) => candle(i * hour));
+  assert.deepEqual(dateRangeViewport(series, "5D"), { start: 120, count: 120 });
+  const sparse = [...series.slice(0, 120), candle(500 * hour)];
+  assert.deepEqual(dateRangeViewport(sparse, "5D"), { start: 120, count: 12 });
+  assert.deepEqual(dateRangeViewport([], "5D"), { start: 0, count: 0 });
+});
+
+test("a one-month preset clamps March 31 to the last day of February", () => {
+  const step = 4 * 3_600_000;
+  const end = Date.UTC(2024, 2, 31);
+  const series = Array.from({ length: 240 }, (_, i) => candle(end - (240 - i) * step));
+  const view = dateRangeViewport(series, "1M");
+  assert.equal(series[view.start].openTime, Date.UTC(2024, 1, 29));
+  assert.equal(view.count, 31 * 6);
+});
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (error: Error) => void } {
   let resolve!: (value: T) => void;
@@ -1258,6 +1283,26 @@ test("sparse prefetch performs no more than four paced pages per refill", async 
   navigation.pan(-5);
   await clock.advance(100_000);
   assert.equal(requests, 4);
+});
+
+test("full aggregate pages can refill the prefetch buffer beyond four pages", async () => {
+  const capacity = 34;
+  const clock = fakeClock();
+  let requests = 0;
+  const navigation = new ChartNavigation({ ...page(10_000, capacity), capacity }, {
+    ...clock,
+    loadPage: async (before) => {
+      requests += 1;
+      return { ...page(before - capacity, capacity), capacity };
+    },
+    onChange: () => {},
+  });
+  navigation.startPrefetch();
+  await clock.advance(100_000);
+  assert.equal(requests, Math.ceil(480 / capacity));
+  assert.equal(navigation.candles.length, (requests + 1) * capacity);
+  assert.equal(clock.pending(), 0);
+  navigation.cancel();
 });
 
 test("dense prefetch pages do not reset the four-sparse-page budget within the same refill", async () => {

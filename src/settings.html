@@ -12,8 +12,12 @@
     <main class="settings-shell" aria-labelledby="settings-heading">
       <header class="settings-header">
         <h1 id="settings-heading">设置</h1>
-        <span class="app-name">Crypto Top</span>
+        <nav class="settings-pages" aria-label="设置分类">
+          <button type="button" aria-pressed="true" aria-controls="general-page">常规</button>
+          <button type="button" aria-pressed="false" aria-controls="drawing-sync-page">画线云同步</button>
+        </nav>
       </header>
+      <div id="general-page">
       <section id="general-settings" aria-labelledby="general-heading" aria-busy="true">
         <h2 id="general-heading">常规</h2>
         <label class="setting-row" for="autostart-toggle">
@@ -40,6 +44,33 @@
           <div><dt>内存</dt><dd id="memory-temperature-status">正在检测…</dd></div>
         </dl>
         <p id="temperature-description">正在检测 CPU 和内存温度传感器…</p>
+      </section>
+      </div>
+      <section id="drawing-sync-page" aria-label="画线云同步" hidden>
+        <label class="setting-row" for="drawing-sync-toggle">
+          <span class="setting-copy">
+            <span class="setting-name">GitHub 画线同步</span>
+            <span class="setting-description">首次开启时，用本机已登录的 GitHub 账号创建或连接专用私有仓库 crypto-top-drawings。</span>
+          </span>
+          <span class="toggle">
+            <input id="drawing-sync-toggle" type="checkbox" aria-label="启用 GitHub 画线同步" disabled />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </span>
+        </label>
+        <div class="settings-feedback">
+          <p id="drawing-sync-status" role="status" aria-live="polite">正在读取同步设置…</p>
+          <button id="drawing-sync-now" type="button" hidden>立即同步</button>
+        </div>
+        <details class="drawing-auth-help" id="drawing-auth-help">
+          <summary>如何配置本机 GitHub 账号？</summary>
+          <p>安装官方 GitHub CLI（gh），在终端运行 <code>gh auth login --hostname github.com --web</code>，按提示完成浏览器授权，再开启同步。</p>
+        </details>
+        <div id="drawing-conflicts" hidden>
+          <label for="drawing-conflict-select">保留的冲突副本</label>
+          <div class="conflict-actions"><select id="drawing-conflict-select"></select>
+            <button id="restore-drawing-copy" type="button">使用此副本</button>
+          </div>
+        </div>
       </section>
     </main>
   </body>

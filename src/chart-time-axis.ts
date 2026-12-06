@@ -19,7 +19,8 @@ export interface ChartTimeAxisLayout {
   readonly startMarker: ChartTimeAxisStartMarker | null;
 }
 
-const MAX_TICKS = 5;
+const MAX_TICKS = 40;
+const MIN_TICK_SPACING = 84;
 const LABEL_GAP = 12;
 
 /**
@@ -31,7 +32,7 @@ export function layoutChartTimeAxis(
   viewport: CandleViewport,
   total: number,
   plot: { readonly left: number; readonly width: number },
-  measureLabel: (index: number) => number,
+  measureLabel: (index: number, previous: number | null) => number,
   startMarkerWidth: number | null,
 ): ChartTimeAxisLayout {
   const empty: ChartTimeAxisLayout = { ticks: [], startMarker: null };
@@ -60,18 +61,32 @@ export function layoutChartTimeAxis(
   }
 
   const ticks: ChartTimeAxisTick[] = [];
-  const candidateCount = Math.min(MAX_TICKS, lastIndex - firstIndex + 1);
+  // Estimate density from the real candle span (blank pan margins get no grid).
+  // Every chosen date is still measured before placement, including outliers.
+  const firstWidth = measureLabel(firstIndex, null);
+  const sampleWidth = Number.isFinite(firstWidth) && firstWidth >= 0 && firstWidth <= plot.width
+    ? firstWidth : 0;
+  const targetSpacing = Math.max(MIN_TICK_SPACING, sampleWidth + 32);
+  const indexSpacing = Math.max(1, Math.ceil(targetSpacing / (plot.width / viewport.count)));
+  const firstLabelX = clampedLeft(center(firstIndex), sampleWidth) + sampleWidth / 2;
+  const lastLabelX = clampedLeft(center(lastIndex), sampleWidth) + sampleWidth / 2;
+  const labelSpan = lastLabelX - firstLabelX;
+  const candidateCount = Math.min(MAX_TICKS, 1 + Math.floor(labelSpan / targetSpacing),
+    1 + Math.floor((lastIndex - firstIndex) / indexSpacing));
   for (let slot = 0; slot < candidateCount; slot += 1) {
-    const index = candidateCount === 1
-      ? firstIndex
-      : firstIndex + Math.round((lastIndex - firstIndex) * slot / (candidateCount - 1));
+    let index = firstIndex;
+    if (slot > 0) {
+      const x = firstLabelX + (slot / (candidateCount - 1)) * labelSpan;
+      index = slot === candidateCount - 1 ? lastIndex
+        : Math.round(viewport.start + ((x - plot.left) / plot.width) * viewport.count - 0.5);
+    }
     if (index === 0 && startMarker) continue;
-    const width = measureLabel(index);
+    const previous = ticks[ticks.length - 1];
+    const width = index === firstIndex ? firstWidth : measureLabel(index, previous?.index ?? null);
     if (!Number.isFinite(width) || width < 0 || width > plot.width) continue;
     const left = clampedLeft(center(index), width);
     if (startMarker && left < startMarker.left + startMarker.width + LABEL_GAP
       && left + width + LABEL_GAP > startMarker.left) continue;
-    const previous = ticks[ticks.length - 1];
     if (previous && left < previous.x + previous.width / 2 + LABEL_GAP) continue;
     ticks.push({ index, x: left + width / 2, width });
   }

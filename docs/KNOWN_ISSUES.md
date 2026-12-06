@@ -2,6 +2,10 @@
 
 No chart-selection defect remains open at this checkpoint; there is no known flaky test. This document records real limitations and technical debt; actionable work is linked to [`TODO.md`](TODO.md).
 
+## ANTA artwork for two exchange listings
+
+Bybit's `ANTAUSDT` identifies Antalpha Platform Holding Company. Gate's `ANTA_USDT` identifies ANTA Sports (02020.HK). Both display as `ANTAUSDT.P`, with separate names, exchanges, prices and chart selections. Older automatic ANTA rows bind to Bybit when a Bybit mapping was saved and otherwise to their saved Gate mapping. Each listing still shows a code badge because the artwork catalog currently keys both by `ANTA-USDT-PERP`. [Bybit listing](https://announcements.bybit.com/en/article/new-listing-listing-of-antausdt-on-bybit-tradfi-perpetual-on-nov-17-2026-1-00pm-utc--art5bd266291033/) · [Gate contract](https://www.gate.com/en-uk/futures/USDT/ANTA_USDT)
+
 ## No normal main/PR CI and incomplete CI checks
 
 **Symptom:** The desktop workflow triggers only for manual dispatch or `v*` tags. It now runs the complete TypeScript/frontend `npm run check`, but it still does not run Rust fmt/test/check/clippy.
@@ -42,7 +46,7 @@ The settings switch manages the current user's startup registration, not a servi
 
 ## Basic chart history supports four active sources
 
-**Symptom:** The chart loads history only when the clicked quote currently comes from Coinbase, Bybit, Gate or OKX. A row temporarily displayed from Kraken, Bitstamp, Bitfinex, or with no current source shows an explicit unsupported/unavailable message.
+**Symptom:** The chart loads history for Coinbase, Bybit, Gate and OKX. A bound row can open these charts before its first quote. A row pinned to Kraken, Bitstamp or Bitfinex displays the selected exchange and an unavailable-history message.
 
 **Impact:** BTC/ETH can temporarily have no chart while a backup USD exchange is the active displayed source, even though the main live price remains available.
 
@@ -74,7 +78,7 @@ The settings switch manages the current user's startup registration, not a servi
 
 ## Stock-related products are exchange derivatives, not shares
 
-**Symptom:** Entries such as `MU.P` display a USDT-settled perpetual contract from a supported Bybit, Gate or OKX source, not Micron shares listed on Nasdaq. OKX TradFi also includes ETF/index and commodity contracts.
+**Symptom:** Entries such as `MUUSDT.P` display a USDT-settled perpetual on Micron from the selected Bybit, Gate or OKX market. OKX TradFi also includes ETF/index and commodity contracts.
 
 **Impact:** Contract price, trading hours, funding, leverage, liquidity, regional eligibility, and counterparty risk can differ from the underlying stock. Availability can also change by exchange or jurisdiction.
 

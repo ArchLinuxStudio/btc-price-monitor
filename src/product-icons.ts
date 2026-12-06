@@ -10,12 +10,8 @@ export interface ProductIcon {
 
 export function productIcon(product: Pick<Product, "id" | "symbol">): ProductIcon {
   // Match canonical IDs, never a provider symbol or a remote catalog image URL.
-  // These established assets share artwork across explicitly labeled markets.
-  // Do not extrapolate ticker aliases for arbitrary tokens or TradFi products.
-  const knownCrypto = /^(BTC|ETH|SOL|XRP)-USDT(?:-CRYPTO-PERP)?$/.exec(product.id);
-  const iconId = knownCrypto ? `${knownCrypto[1]}-USD` : product.id;
-  const file = Object.prototype.hasOwnProperty.call(PRODUCT_ICON_FILES, iconId)
-    ? PRODUCT_ICON_FILES[iconId]
+  const file = Object.prototype.hasOwnProperty.call(PRODUCT_ICON_FILES, product.id)
+    ? PRODUCT_ICON_FILES[product.id]
     : undefined;
   const ticker = product.symbol.replace(/\.P$/, "");
   const initials = ticker.replace(/[^A-Z0-9]/g, "").slice(0, 2) || "?";

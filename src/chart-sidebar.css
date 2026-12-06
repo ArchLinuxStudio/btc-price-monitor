@@ -1,0 +1,133 @@
+.chart-sidebar {
+  --rail-width: 46px;
+  grid-area: sidebar;
+  position: relative;
+  z-index: 5;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  color: var(--ink);
+  background: var(--chrome);
+}
+.chart-sidebar [hidden] { display: none; }
+.chart-sidebar button {
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.chart-sidebar button:enabled:hover { background: var(--hover); }
+.chart-sidebar button:focus-visible { outline: 2px solid #719dff; outline-offset: -2px; }
+.chart-sidebar button:disabled { color: var(--chart-muted, #848992); opacity: .45; cursor: default; }
+.chart-sidebar button svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sidebar-rail {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 var(--rail-width);
+  width: var(--rail-width);
+  padding: 5px 3px;
+  gap: 4px;
+  background: var(--chrome);
+}
+.sidebar-rail button, .sidebar-header button, .sidebar-objects-header button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 0;
+}
+.sidebar-rail button { width: 38px; height: 38px; }
+.sidebar-rail button svg { width: 24px; height: 24px; }
+.sidebar-rail button[aria-expanded="true"] { background: var(--hover); color: #b9ccff; }
+#chart-sidebar-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 248px;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--chart-border, #30343d);
+  background: var(--pane);
+}
+#chart-sidebar-panel[hidden] { display: none; }
+.sidebar-header, .sidebar-objects-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sidebar-header {
+  min-height: 49px;
+  padding: 0 9px 0 16px;
+  border-bottom: 1px solid var(--chart-border, #30343d);
+}
+.sidebar-header h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.sidebar-header button, .sidebar-objects-header button { width: 29px; height: 29px; }
+.sidebar-header button svg, .sidebar-objects-header button svg { width: 17px; height: 17px; }
+.sidebar-content { min-height: 0; overflow: auto; }
+.sidebar-instrument {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 3px 15px;
+  border-bottom: 1px solid var(--chart-border, #30343d);
+}
+.sidebar-instrument > div { min-width: 0; }
+#sidebar-product-icon .asset-icon { width: 25px; height: 25px; }
+#sidebar-symbol { display: block; overflow-wrap: anywhere; font-size: 14px; font-weight: 650; line-height: 21px; }
+#sidebar-source { display: block; font-size: 11px; color: var(--chart-muted, #979da8); }
+.sidebar-fields {
+  margin: 0;
+  padding: 9px 15px;
+  border-bottom: 1px solid var(--chart-border, #30343d);
+  font-size: 12px;
+}
+.sidebar-fields > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 0; }
+.sidebar-fields dt { flex-shrink: 0; color: var(--chart-muted, #979da8); }
+.sidebar-fields dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sidebar-ohlc dd { font-weight: 550; }
+#sidebar-change[data-direction="up"] { color: var(--chart-up, #26a69a); }
+#sidebar-change[data-direction="down"] { color: var(--chart-down, #ef5350); }
+.sidebar-objects-header { padding: 8px 10px 4px 15px; color: var(--chart-muted, #979da8); font-size: 12px; }
+#sidebar-object-list { list-style: none; margin: 0; padding: 0 5px 5px; }
+#sidebar-object-list button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 9px;
+  font-size: 12px;
+  text-align: left;
+}
+#sidebar-object-list button[aria-pressed="true"] { background: #27354e; }
+#sidebar-object-list button svg { width: 18px; height: 18px; flex: none; color: #abb1bd; }
+#sidebar-object-list button small { margin-left: auto; color: var(--chart-muted, #979da8); font-variant-numeric: tabular-nums; }
+#sidebar-empty { margin: 12px 15px; color: var(--chart-muted, #979da8); font-size: 12px; }
+@media (max-width: 900px) {
+  #chart-sidebar-panel {
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    max-width: calc(100vw - 94px);
+    border-left: 1px solid var(--chart-border, #30343d);
+    box-shadow: -4px 0 14px rgb(0 0 0 / 20%);
+  }
+}

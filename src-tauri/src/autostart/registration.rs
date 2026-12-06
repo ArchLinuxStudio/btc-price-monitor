@@ -96,7 +96,7 @@ impl AutostartBackend for SystemAutostart {
         let bytes = desktop_entry(self.executable_text()?)?.into_bytes();
         #[cfg(target_os = "macos")]
         let bytes = launch_agent(self.executable_text()?)?;
-        write_registration(&self.entry, &bytes)
+        crate::atomic_file::replace(&self.entry, &bytes)
     }
 
     fn disable(&self) -> Result<(), String> {
@@ -219,35 +219,6 @@ fn read_registration(path: &std::path::Path) -> Result<Option<Vec<u8>>, String> 
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos", test))]
-fn write_registration(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
-    use std::io::Write;
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
-    let parent = path.parent().ok_or("startup directory is unavailable")?;
-    std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    let temporary = path.with_extension(format!(
-        "{}-{}.tmp",
-        std::process::id(),
-        NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
-    ));
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temporary)
-        .map_err(|error| error.to_string())?;
-    let result = (|| {
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&temporary, path)
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&temporary);
-    }
-    result.map_err(|error| error.to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,7 +280,7 @@ mod tests {
         let bytes = desktop_entry("/opt/Crypto Top.AppImage")
             .unwrap()
             .into_bytes();
-        write_registration(&entry, &bytes).unwrap();
+        crate::atomic_file::replace(&entry, &bytes).unwrap();
         assert_eq!(read_registration(&entry).unwrap(), Some(bytes));
         assert!(read_registration(entry.parent().unwrap()).is_err());
         ignore_missing(std::fs::remove_file(&entry)).unwrap();

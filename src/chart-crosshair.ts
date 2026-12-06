@@ -1,4 +1,6 @@
 import type { CandleViewport } from "./chart-viewport.js";
+import { yToPrice, type ChartPriceRange } from "./chart-price-scale.js";
+export type { ChartPriceRange } from "./chart-price-scale.js";
 
 export interface ChartPoint {
   readonly x: number;
@@ -10,11 +12,6 @@ export interface ChartPlot {
   readonly top: number;
   readonly width: number;
   readonly height: number;
-}
-
-export interface ChartPriceRange {
-  readonly low: number;
-  readonly high: number;
 }
 
 export interface ChartCrosshair extends ChartPoint {
@@ -60,7 +57,8 @@ export function projectChartCrosshair(
   if (firstIndex > lastIndex) return null;
 
   const logicalPosition = viewport.start + (point.x - plot.left) / plot.width * viewport.count;
-  const price = prices.high - (point.y - plot.top) / plot.height * priceSpan;
+  const price = yToPrice(point.y, plot, prices);
+  if (!Number.isFinite(price)) return null;
   // Empty margins have no observed timestamp; keep the guides under the pointer
   // without snapping to a distant candle or inventing a trading session/date.
   if (logicalPosition < 0 || logicalPosition > total) {

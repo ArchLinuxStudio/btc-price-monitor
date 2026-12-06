@@ -34,7 +34,7 @@ const BTC_PRODUCT: Product = {
   krakenSymbol: "BTC/USD",
   bitstampSymbol: "btcusd",
   bitfinexSymbol: "tBTCUSD",
-  fixed: true,
+  fixed: false,
 };
 const ETH_PRODUCT: Product = {
   id: "ETH-USD",
@@ -43,7 +43,7 @@ const ETH_PRODUCT: Product = {
   krakenSymbol: "ETH/USD",
   bitstampSymbol: "ethusd",
   bitfinexSymbol: "tETHUSD",
-  fixed: true,
+  fixed: false,
 };
 const SOL_PRODUCT: Product = {
   id: "SOL-USD",
@@ -153,11 +153,114 @@ class FakeWebSocket {
 
 const UnusedWebSocket = class {} as unknown as WebSocketConstructor;
 
+test("automatic and pinned rows share subscriptions and retain separate quotes and UTC opens", () => {
+  const bybit: Product = { ...MU_PRODUCT, venue: "bybit" };
+  const gate: Product = { ...MU_PRODUCT, venue: "gate" };
+  const now = Date.parse("2026-11-25T08:00:00Z");
+  const feed = new PriceFeed({ WebSocketImpl: FakeWebSocket, fetchImpl: null, now: () => now,
+    products: [MU_PRODUCT, bybit, gate] });
+  FakeWebSocket.instances = [];
+  feed.start();
+  try {
+    assert.equal(FakeWebSocket.instances.length, 2);
+    const bybitSocket = FakeWebSocket.instances.find((socket) => socket.url.includes("bybit"))!;
+    const gateSocket = FakeWebSocket.instances.find((socket) => socket.url.includes("gateio"))!;
+    bybitSocket.open();
+    gateSocket.open();
+    assert.deepEqual(bybitSocket.sent[0].args, ["tickers.MUUSDT"]);
+    assert.deepEqual(gateSocket.sent[0].payload, ["MU_USDT"]);
+    gateSocket.emit("message", { data: JSON.stringify({ time_ms: now, channel: "futures.tickers",
+      event: "update", result: [{ contract: "MU_USDT", last: "250" }] }) });
+    assert.equal(feed.getState().prices["bybit:MU-USDT-PERP"], null);
+    assert.equal(getPrice(feed, "gate:MU-USDT-PERP").asset, MU_PRODUCT.id);
+    bybitSocket.emit("message", { data: JSON.stringify({ topic: "tickers.MUUSDT", ts: now,
+      data: { symbol: "MUUSDT", lastPrice: "110" } }) });
+    const dayStart = utcDayStart(now);
+    for (const [source, price] of [["bybit", 100], ["gate", 200]] as const) {
+      feed.resetUtcOpenDay(source, dayStart, now);
+      feed.commitUtcOpens(source, dayStart, { [MU_PRODUCT.id]: price }, [MU_PRODUCT.id], feed.revision);
+    }
+    assert.equal(getPrice(feed, "bybit:MU-USDT-PERP").changeUtc, calculateUtcChange(110, 100));
+    assert.equal(getPrice(feed, "gate:MU-USDT-PERP").changeUtc, 25);
+    assert.equal(getPrice(feed, MU_PRODUCT.id).marketSource, "bybit");
+    feed.setProducts([gate, bybit]);
+    assert.deepEqual(Object.keys(feed.getState().prices), ["gate:MU-USDT-PERP", "bybit:MU-USDT-PERP"]);
+    assert.equal(FakeWebSocket.instances.length, 2);
+    feed.setProducts([{ ...gate, venueUnavailable: true, gateSymbol: null }, bybit]);
+    assert.equal(feed.getState().prices["gate:MU-USDT-PERP"], null);
+    assert.equal(getPrice(feed, "bybit:MU-USDT-PERP").price, 110);
+    assert.deepEqual(feed.connections.map((connection) => connection.config.id), ["bybit"]);
+  } finally {
+    feed.stop();
+  }
+});
+
+test("a pinned REST fallback uses its own venue even while an automatic row has a fresh quote", async () => {
+  const now = Date.parse("2026-11-25T08:00:00Z");
+  const tickers: string[] = [];
+  const feed = new PriceFeed({ products: [MU_PRODUCT, { ...MU_PRODUCT, venue: "bybit" }],
+    WebSocketImpl: UnusedWebSocket, now: () => now, fetchImpl: async (url) => {
+      if (url.includes("/tickers")) {
+        tickers.push(url);
+        return { ok: true, json: async () => ({
+          retCode: 0, result: { list: [{ symbol: "MUUSDT", lastPrice: "120" }] }, time: now,
+        }) };
+      }
+      return { ok: false, json: async () => null };
+    } });
+  feed.handleQuotes([{ asset: MU_PRODUCT.id, price: 250, source: "gate", marketSource: "gate",
+    sourceLabel: "Gate", exchangeAt: now, receivedAt: now }]);
+  feed.started = true;
+  try {
+    await feed.pollRestFallback();
+    assert.equal(tickers.length, 1);
+    assert.match(tickers[0], /api\.bybit\.com.*symbol=MUUSDT/);
+    assert.equal(getPrice(feed, "bybit:MU-USDT-PERP").source, "bybitRest");
+    assert.equal(getPrice(feed, MU_PRODUCT.id).source, "gate");
+  } finally {
+    feed.stop();
+  }
+});
+
 function getPrice(feed: PriceFeed, productId: string): DisplayQuote {
   const quote = feed.getState().prices[productId];
   assert.ok(quote);
   return quote;
 }
+
+test("replacing a pinned instrument invalidates its in-flight UTC open without reissuing the old request", async () => {
+  const now = Date.parse("2026-11-25T08:00:00Z");
+  const dayStart = utcDayStart(now);
+  const pinned: Product = { ...MU_PRODUCT, venue: "bybit" };
+  const opens: string[] = [];
+  let finishOld!: (response: FetchResponseLike) => void;
+  const feed = new PriceFeed({
+    products: [pinned], WebSocketImpl: FakeWebSocket, now: () => now,
+    fetchImpl: async (url) => {
+      if (!url.includes("/kline")) return { ok: false, json: async () => null };
+      const symbol = new URL(url).searchParams.get("symbol")!;
+      opens.push(symbol);
+      if (symbol === "MUUSDT") return new Promise((resolve) => { finishOld = resolve; });
+      return { ok: true, json: async () => ({ retCode: 0, result: { list: [[dayStart, "200"]] } }) };
+    },
+  });
+  const tick = { asset: pinned.id, source: "bybit" as const, sourceLabel: "Bybit", exchangeAt: now, receivedAt: now };
+  feed.start();
+  try {
+    feed.handleQuotes([{ ...tick, price: 105 }]);
+    const oldRequest = feed.utcOpenRequests.bybit;
+    feed.setProducts([{ ...pinned, bybitSymbol: "MUSTOCKUSDT" }]);
+    assert.equal(feed.getState().prices["bybit:MU-USDT-PERP"], null);
+    feed.handleQuotes([{ ...tick, price: 250 }]);
+    await feed.utcOpenRequests.bybit;
+    finishOld({ ok: true, json: async () => ({ retCode: 0, result: { list: [[dayStart, "100"]] } }) });
+    await oldRequest;
+    assert.deepEqual(opens, ["MUUSDT", "MUSTOCKUSDT"]);
+    assert.equal(getPrice(feed, "bybit:MU-USDT-PERP").changeUtc, 25);
+  } finally {
+    feed.stop();
+  }
+});
 
 test("parses Coinbase Advanced Trade ticker payloads", () => {
   const quotes = parseCoinbaseMessage(JSON.stringify({
@@ -1008,6 +1111,61 @@ test("maps dynamically subscribed Coinbase and Kraken products to product ids", 
     ],
   }), 200, new Map([["SOL/USD", "SOL-USD"]]));
   assert.deepEqual(krakenQuotes.map((quote) => quote.asset), ["SOL-USD"]);
+});
+
+test("an empty watchlist stays idle, stops live subscriptions and can resume with just one venue", async () => {
+  FakeWebSocket.instances = [];
+  const requests: string[] = [];
+  const feed = new PriceFeed({
+    WebSocketImpl: FakeWebSocket,
+    products: [],
+    fetchImpl: async (url) => {
+      requests.push(url);
+      return { ok: false, status: 503, json: async () => null };
+    },
+  });
+  feed.start();
+  try {
+    feed.reconnectAll();
+    assert.deepEqual(feed.getState().prices, {});
+    assert.equal(FakeWebSocket.instances.length, 0);
+    assert.equal(requests.length, 0);
+    assert.equal(feed.staleTimer, null);
+    assert.equal(feed.restTimer, null);
+
+    feed.setProducts([{ ...BTC_PRODUCT, fixed: true }, ETH_PRODUCT]);
+    assert.equal(feed.products.every((product) => !product.fixed), true);
+    assert.equal(FakeWebSocket.instances.length, 4);
+    for (const socket of FakeWebSocket.instances) socket.open();
+    const pending = feed.restRequest;
+    assert.ok(pending);
+    const requested = requests.length;
+    assert.ok(requested > 0);
+    feed.setProducts([]);
+    assert.ok(pending.signal.aborted);
+    feed.reconnectAll();
+    await feed.pollRestFallback();
+    assert.equal(FakeWebSocket.instances.length, 4);
+    assert.ok(FakeWebSocket.instances.every((socket) => socket.readyState === 3));
+    assert.equal(requests.length, requested);
+    assert.deepEqual(feed.getState().prices, {});
+    assert.equal(feed.getState().lastUpdateAt, null);
+    assert.ok(Object.values(feed.getState().sources).every((status) => status === "idle"));
+    assert.equal(feed.staleTimer, null);
+    assert.equal(feed.restTimer, null);
+
+    feed.setProducts([{ ...SOL_PRODUCT, venue: "coinbase" }]);
+    assert.deepEqual(feed.getState().prices, { "coinbase:SOL-USD": null });
+    assert.equal(FakeWebSocket.instances.length, 5);
+    const socket = FakeWebSocket.instances[4];
+    socket.open();
+    assert.deepEqual(socket.sent[0].product_ids, ["SOL-USD"]);
+    assert.equal(requests.length, requested + 1);
+    assert.ok(requests[requested].includes("SOL-USD/ticker"));
+    assert.ok(feed.staleTimer && feed.restTimer);
+  } finally {
+    feed.stop();
+  }
 });
 
 test("builds dynamic subscriptions and safely rebuilds them in setProducts", () => {

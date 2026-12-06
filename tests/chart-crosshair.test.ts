@@ -7,6 +7,11 @@ const plot = { left: 16, top: 22, width: 1_200, height: 600 };
 const viewport = { start: 120, count: 120 };
 const prices = { low: 90, high: 150 };
 
+test("log crosshair reads the geometric midpoint as a real price", () => {
+  const position = projectChartCrosshair({ x: 28, y: 322 }, plot, viewport, 240, { low: 1, high: 100, mode: "log" });
+  assert.ok(position && Math.abs(position.price - 10) < 1e-10);
+});
+
 test("snaps the vertical guide to a candle while preserving the pointer price", () => {
   assert.deepEqual(projectChartCrosshair({ x: 28, y: 222 }, plot, viewport, 240, prices), {
     index: 121,

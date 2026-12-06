@@ -6,7 +6,7 @@ import {
   parseChartSelection,
   serializeChartSelection,
 } from "../src/chart-selection.ts";
-import type { Product } from "../src/watchlist.ts";
+import { DEFAULT_PRODUCTS, type Product } from "../src/watchlist.ts";
 
 const bitcoin: Product = {
   id: "BTC-USD",
@@ -15,7 +15,7 @@ const bitcoin: Product = {
   krakenSymbol: "BTC/USD",
   bitstampSymbol: "btcusd",
   bitfinexSymbol: "tBTCUSD",
-  fixed: true,
+  fixed: false,
 };
 
 const applePerpetual: Product = {
@@ -50,6 +50,16 @@ test("creates a canonical versioned spot selection and cleans remote text", () =
   assert.deepEqual(parseChartSelection(serializeChartSelection(selection)), selection);
 });
 
+test("opens removable USD defaults and reads legacy fixed chart selections", () => {
+  for (const product of DEFAULT_PRODUCTS) {
+    const selection = createChartSelection(product, "coinbase");
+    assert.equal(selection.product.fixed, false);
+    assert.deepEqual(parseChartSelection(serializeChartSelection(selection)), selection);
+    const legacy = { ...selection, product: { ...product, fixed: true } };
+    assert.deepEqual(parseChartSelection(legacy), selection);
+  }
+});
+
 test("round-trips exact perpetual mappings while removing bidi controls from names", () => {
   const selection = createChartSelection(applePerpetual, "bybit");
   const parsed = parseChartSelection(serializeChartSelection(selection));
@@ -59,6 +69,26 @@ test("round-trips exact perpetual mappings while removing bidi controls from nam
   assert.equal(parsed.product.bybitSymbol, "AAPLUSDT");
   assert.equal(parsed.product.gateSymbol, "AAPL_USDT");
   assert.equal(parsed.marketSource, "bybit");
+});
+
+test("a venue-bound chart opens on its selected exchange before the first quote", () => {
+  const gate: Product = { ...applePerpetual, venue: "gate", bybitSymbol: null };
+  const selection = createChartSelection(gate, null);
+  assert.equal(selection.marketSource, "gate");
+  assert.deepEqual(parseChartSelection(serializeChartSelection(selection)), selection);
+  assert.throws(() => createChartSelection(gate, "bybit"), /Invalid chart market source/);
+  assert.equal(parseChartSelection({ ...selection, marketSource: "bybit" }), null);
+  const usd: Product = { ...bitcoin, venue: "kraken", fixed: false };
+  assert.equal(parseChartSelection(serializeChartSelection(createChartSelection(usd, null)))?.marketSource, "kraken");
+});
+
+test("a delisted venue survives chart selection without an active source", () => {
+  const delisted: Product = { ...applePerpetual, venue: "gate", venueUnavailable: true,
+    bybitSymbol: null, gateSymbol: null };
+  const chart = parseChartSelection(serializeChartSelection(createChartSelection(delisted, null)));
+  assert.equal(chart?.marketSource, null);
+  assert.equal(chart?.product.venue, "gate");
+  assert.equal(chart?.product.venueUnavailable, true);
 });
 
 test("accepts null or every known live market source", () => {

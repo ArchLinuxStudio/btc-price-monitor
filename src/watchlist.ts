@@ -1,3 +1,6 @@
+import { productDisplaySymbol } from "./product-labels.js";
+import { MARKET_NAMES } from "./market-names.js";
+
 const STORAGE_KEY = "crypto-top.watchlist.v1";
 const STORAGE_VERSION = 1;
 const PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9._-]{0,63})-USD$/;
@@ -14,6 +17,8 @@ const GATE_CONTRACTS_ENDPOINT = "https://api.gateio.ws/api/v4/futures/usdt/contr
 const OKX_INSTRUMENTS_ENDPOINT = "https://www.okx.com/api/v5/public/instruments";
 
 export type ProductAssetClass = "crypto" | "equity" | "commodity" | "forex" | "bond";
+export const MARKET_VENUES = ["coinbase", "kraken", "bitstamp", "bitfinex", "bybit", "gate", "okx"] as const;
+export type MarketVenue = typeof MARKET_VENUES[number];
 
 export interface Product {
   id: string;
@@ -29,6 +34,8 @@ export interface Product {
   marketType?: "spot" | "perpetual";
   assetClass?: ProductAssetClass;
   fixed: boolean;
+  venue?: MarketVenue;
+  venueUnavailable?: boolean;
 }
 
 export interface BackupSourceMappings {
@@ -53,6 +60,7 @@ export interface SearchableProduct {
   id: string;
   symbol: string;
   name: string;
+  venue?: MarketVenue;
 }
 
 export type FetchImplementation = (url: string, options: RequestInit) => Promise<unknown>;
@@ -79,7 +87,7 @@ export const DEFAULT_PRODUCTS: readonly Readonly<Product>[] = Object.freeze([
     krakenSymbol: "BTC/USD",
     bitstampSymbol: "btcusd",
     bitfinexSymbol: "tBTCUSD",
-    fixed: true,
+    fixed: false,
   }),
   Object.freeze({
     id: "ETH-USD",
@@ -88,7 +96,7 @@ export const DEFAULT_PRODUCTS: readonly Readonly<Product>[] = Object.freeze([
     krakenSymbol: "ETH/USD",
     bitstampSymbol: "ethusd",
     bitfinexSymbol: "tETHUSD",
-    fixed: true,
+    fixed: false,
   }),
 ]);
 
@@ -97,7 +105,8 @@ function isRecord(value: unknown): value is UnknownRecord {
 }
 
 function cloneProduct(product: Readonly<Product>): Product {
-  return { ...product };
+  // Older v1 watchlists marked the two automatic USD rows as fixed.
+  return { ...product, fixed: false };
 }
 
 function defaultProducts(): Product[] {
@@ -112,13 +121,6 @@ function cleanText(value: unknown, fallback: string): string {
     .trim()
     .slice(0, 100);
   return cleaned || fallback;
-}
-
-function fixedProduct(id: string): Product | null {
-  for (const product of DEFAULT_PRODUCTS) {
-    if (product.id === id) return cloneProduct(product);
-  }
-  return null;
 }
 
 export function inferProduct(productId: unknown): Product | null {
@@ -163,8 +165,8 @@ export function inferProduct(productId: unknown): Product | null {
   const match = PRODUCT_ID_PATTERN.exec(id);
   if (!match) return null;
 
-  const fixed = fixedProduct(id);
-  if (fixed) return fixed;
+  const builtin = DEFAULT_PRODUCTS.find((product) => product.id === id);
+  if (builtin) return cloneProduct(builtin);
 
   const symbol = match[1];
   return {
@@ -254,11 +256,73 @@ export function getOkxSymbol(product: Readonly<Product>): string | null {
   return storedOkxSymbol(product.okxSymbol, inferred);
 }
 
-function normalizeProduct(value: unknown): Product | null {
+export function isMarketVenue(value: unknown): value is MarketVenue {
+  return MARKET_VENUES.some((venue) => venue === value);
+}
+
+export function productKey(product: Pick<Product, "id" | "venue">): string {
+  return product.venue ? `${product.venue}:${product.id}` : product.id;
+}
+
+export function venueSupportsProduct(product: Product, venue: MarketVenue): boolean {
+  if (venue === "okx") return product.quoteCurrency === "USDT";
+  if (venue === "bybit" || venue === "gate") return product.marketType === "perpetual" && product.assetClass === "equity";
+  return PRODUCT_ID_PATTERN.test(product.id);
+}
+
+export function venueInstrument(product: Product, venue: MarketVenue): string | null {
+  if (product.venueUnavailable || (product.venue && product.venue !== venue) || !venueSupportsProduct(product, venue)) return null;
+  switch (venue) {
+    case "coinbase": return product.id;
+    case "kraken": return product.krakenSymbol;
+    case "bitstamp": return storedBitstampSymbol(product.bitstampSymbol, product.symbol);
+    case "bitfinex": return storedBitfinexSymbol(product.bitfinexSymbol, product.symbol);
+    case "bybit": return storedBybitSymbol(product.bybitSymbol);
+    case "gate": return storedGateSymbol(product.gateSymbol, product.symbol.replace(/\.P$/, ""));
+    case "okx": return getOkxSymbol(product);
+  }
+}
+
+function venueListing(product: Product, venue: MarketVenue, available: boolean): Product {
+  const listing = { ...product, venue, fixed: false };
+  // A merged Bybit name can refer to a different issuer on another venue.
+  const directoryName = listing.assetClass === "equity" && venue !== "bybit"
+    ? listing.symbol.replace(/\.P$/, "") : listing.name.split(" · ")[0];
+  listing.name = MARKET_NAMES[productKey(listing)] ?? directoryName;
+  delete listing.venueUnavailable;
+  if (!available) listing.venueUnavailable = true;
+  if (!available || venue !== "kraken") listing.krakenSymbol = null;
+  if (!available || venue !== "bitstamp") listing.bitstampSymbol = null;
+  if (!available || venue !== "bitfinex") listing.bitfinexSymbol = null;
+  if ("bybitSymbol" in listing && (!available || venue !== "bybit")) listing.bybitSymbol = null;
+  if ("gateSymbol" in listing && (!available || venue !== "gate")) listing.gateSymbol = null;
+  if ("okxSymbol" in listing && (!available || venue !== "okx")) listing.okxSymbol = null;
+  return listing;
+}
+
+export function marketListings(products: readonly Product[]): Product[] {
+  const listings: Product[] = [];
+  for (const product of products) {
+    for (const venue of MARKET_VENUES) {
+      if (venueInstrument(product, venue)) listings.push(venueListing(product, venue, true));
+    }
+  }
+  return listings;
+}
+
+/** Extend the already-mapped online catalog with independently verified BTC/USD and ETH/USD backups. */
+export function searchableMarketListings(mappedCatalog: readonly Product[], backups: BackupSourceMappings): Product[] {
+  const missingDefaults = DEFAULT_PRODUCTS.filter((base) => !mappedCatalog.some((product) => product.id === base.id));
+  const independent = marketListings(applyBackupSourceMappings(missingDefaults, backups))
+    .filter((listing) => listing.venue !== "coinbase");
+  return marketListings(mappedCatalog).concat(independent);
+}
+
+function normalizeInstrument(value: unknown): Product | null {
   if (!isRecord(value)) return null;
   const inferred = inferProduct(value.id);
   if (!inferred) return null;
-  if (inferred.fixed) return inferred;
+  if (DEFAULT_PRODUCTS.some((product) => product.id === inferred.id)) return inferred;
   if (inferred.quoteCurrency === "USDT" && (
     (value.quoteCurrency !== undefined && value.quoteCurrency !== inferred.quoteCurrency)
     || (value.marketType !== undefined && value.marketType !== inferred.marketType)
@@ -277,7 +341,8 @@ function normalizeProduct(value: unknown): Product | null {
       inferred.bybitSymbol = storedBybitSymbol(value.bybitSymbol);
       inferred.gateSymbol = storedGateSymbol(value.gateSymbol, inferred.id.slice(0, -"-USDT-PERP".length));
     }
-    return inferred.bybitSymbol || inferred.gateSymbol || okxSymbol || inactiveOkxProduct ? inferred : null;
+    return inferred.bybitSymbol || inferred.gateSymbol || okxSymbol || inactiveOkxProduct
+      || (isMarketVenue(value.venue) && value.venueUnavailable === true) ? inferred : null;
   }
   if (inferred.quoteCurrency === "USDT") {
     inferred.name = cleanText(value.name, inferred.name);
@@ -289,6 +354,15 @@ function normalizeProduct(value: unknown): Product | null {
   return inferred;
 }
 
+function normalizeProduct(value: unknown): Product | null {
+  const product = normalizeInstrument(value);
+  if (!product || !isRecord(value) || value.venue === undefined) return product;
+  if (!isMarketVenue(value.venue) || !venueSupportsProduct(product, value.venue)) return null;
+  const unavailable = value.venueUnavailable === true;
+  if (!unavailable && !venueInstrument(product, value.venue)) return null;
+  return venueListing(product, value.venue, !unavailable);
+}
+
 function normalizeWatchlist(products: unknown): Product[] {
   if (!Array.isArray(products)) return defaultProducts();
 
@@ -296,15 +370,20 @@ function normalizeWatchlist(products: unknown): Product[] {
   const seen = new Set<string>();
 
   for (const value of products) {
-    const product = normalizeProduct(value);
-    if (!product || seen.has(product.id)) continue;
-    seen.add(product.id);
+    let product = normalizeProduct(value);
+    if (!product) continue;
+    if (!product.venue && product.id === "ANTA-USDT-PERP") {
+      if (product.bybitSymbol) product = venueListing(product, "bybit", true);
+      else if (product.gateSymbol) product = venueListing(product, "gate", true);
+    }
+    const key = productKey(product);
+    if (seen.has(key)) continue;
+    seen.add(key);
     normalized.push(product);
   }
 
-  const hasEveryDefault = DEFAULT_PRODUCTS.every((product) => seen.has(product.id));
-  if (hasEveryDefault) return normalized;
-  return defaultProducts().concat(normalized.filter((product) => !product.fixed));
+  // An explicit empty array is a saved choice. Recover only a wholly invalid list.
+  return products.length > 0 && normalized.length === 0 ? defaultProducts() : normalized;
 }
 
 function resolveStorage(storage?: unknown): unknown {
@@ -360,13 +439,13 @@ export function reorderWatchlist(
   placeAfter: boolean,
 ): Product[] {
   const normalized = normalizeWatchlist(products);
-  const movingIndex = normalized.findIndex((product) => product.id === movingProductId);
-  const targetIndex = normalized.findIndex((product) => product.id === targetProductId);
+  const movingIndex = normalized.findIndex((product) => productKey(product) === movingProductId);
+  const targetIndex = normalized.findIndex((product) => productKey(product) === targetProductId);
   if (movingIndex < 0 || targetIndex < 0 || movingIndex === targetIndex) return normalized;
 
   const reordered = normalized.slice();
   const [movingProduct] = reordered.splice(movingIndex, 1);
-  const remainingTargetIndex = reordered.findIndex((product) => product.id === targetProductId);
+  const remainingTargetIndex = reordered.findIndex((product) => productKey(product) === targetProductId);
   const insertionIndex = remainingTargetIndex + (placeAfter ? 1 : 0);
   reordered.splice(insertionIndex, 0, movingProduct);
   return reordered;
@@ -720,13 +799,21 @@ export function refreshProductsFromCatalog(
     const current = catalogById.get(product.id);
     const okxAvailable = product.marketType === "perpetual"
       ? snapshot.availability.okxSwap : snapshot.availability.okxSpot;
+    if (product.venue) {
+      const venue = product.venue;
+      // USD backup directories refresh independently of the Coinbase snapshot.
+      if (venue === "bitstamp" || venue === "bitfinex" || venue === "kraken") return cloneProduct(product);
+      if (current && venueInstrument(current, venue)) return venueListing(current, venue, true);
+      const available = venue === "okx" ? okxAvailable : snapshot.availability[venue];
+      return available ? venueListing(product, venue, false) : cloneProduct(product);
+    }
     if (!current) {
       // Keep the user's row/order while removing a mapping authoritatively
       // delisted by its own successful directory response.
       return product.okxSymbol && okxAvailable === true
         ? { ...product, okxSymbol: null } : cloneProduct(product);
     }
-    const next = { ...current, fixed: product.fixed || current.fixed };
+    const next = cloneProduct(current);
     if (product.marketType === "perpetual") {
       if (!snapshot.availability.bybit && !next.bybitSymbol) {
         next.bybitSymbol = product.bybitSymbol || null;
@@ -797,6 +884,17 @@ export function applyBackupSourceMappings(products: unknown, sourceMappings: unk
     const product = normalizeProduct(raw);
     if (!product) return raw;
     if (product.quoteCurrency === "USDT" || product.marketType === "perpetual") return product;
+    if (product.venue) {
+      if (product.venue === "bitstamp" && bitstamp instanceof Map) {
+        product.bitstampSymbol = storedBitstampSymbol(bitstamp.get(product.symbol), product.symbol);
+        return venueListing(product, product.venue, !!product.bitstampSymbol);
+      }
+      if (product.venue === "bitfinex" && bitfinex instanceof Map) {
+        product.bitfinexSymbol = storedBitfinexSymbol(bitfinex.get(product.symbol), product.symbol);
+        return venueListing(product, product.venue, !!product.bitfinexSymbol);
+      }
+      return product;
+    }
     if (bitstamp instanceof Map) {
       product.bitstampSymbol = bitstamp.get(product.symbol) || null;
     }
@@ -851,8 +949,9 @@ function searchRank(product: SearchableProduct, query: string): number | null {
   const underlying = symbol.endsWith(".p") ? symbol.slice(0, -2) : symbol;
   const id = product.id.toLowerCase();
   const name = product.name.toLowerCase();
-  if (symbol === query || underlying === query || id === query) return 0;
-  if (symbol.startsWith(query) || underlying.startsWith(query)) return 1;
+  const pair = productDisplaySymbol(product).toLowerCase();
+  if (symbol === query || underlying === query || id === query || pair === query) return 0;
+  if (symbol.startsWith(query) || underlying.startsWith(query) || pair.startsWith(query)) return 1;
   if (id.startsWith(query)) return 2;
   if (name.startsWith(query)) return 3;
   if (symbol.includes(query)) return 4;
@@ -885,13 +984,17 @@ export function searchProducts(
   limit?: unknown,
 ): SearchableProduct[] {
   if (!Array.isArray(catalog)) return [];
-  const normalizedQuery = query == null ? "" : String(query).trim().toLowerCase();
+  let normalizedQuery = query == null ? "" : String(query).trim().toLowerCase();
+  const venuePrefix = /^([a-z]+)(?::\s*|\s+|$)(.*)$/.exec(normalizedQuery);
+  const venue = venuePrefix && isMarketVenue(venuePrefix[1]) ? venuePrefix[1] : null;
+  if (venue && venuePrefix) normalizedQuery = venuePrefix[2].trim();
   const requestedLimit = limit == null ? catalog.length : Number(limit);
   if (!Number.isFinite(requestedLimit) || requestedLimit <= 0) return [];
   const resultLimit = Math.floor(requestedLimit);
 
   return catalog
     .filter(isSearchableProduct)
+    .filter((product) => !venue || product.venue === venue)
     .map((product) => ({ product, rank: searchRank(product, normalizedQuery) }))
     .filter((entry): entry is { product: SearchableProduct; rank: number } => entry.rank !== null)
     .sort((left, right) => left.rank - right.rank || compareProducts(left.product, right.product))

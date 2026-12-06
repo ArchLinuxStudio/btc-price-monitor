@@ -22,6 +22,8 @@ const staticFiles = new Map<string, string>([
   ["settings.css", resolve(sourceDirectory, "settings.css")],
   ["chart.html", resolve(sourceDirectory, "chart.html")],
   ["chart.css", resolve(sourceDirectory, "chart.css")],
+  ["chart-toolbar.css", resolve(sourceDirectory, "chart-toolbar.css")],
+  ["chart-sidebar.css", resolve(sourceDirectory, "chart-sidebar.css")],
   ["app-icon.svg", resolve(repositoryDirectory, "assets", "app-icon.svg")],
   ["LICENSE.txt", licensePath],
 ]);

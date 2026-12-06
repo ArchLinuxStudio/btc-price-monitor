@@ -151,6 +151,17 @@
       "sha256": "c435b2f25af3bc8a0c4de86405e8d00ecee57ded7c5554d19bc653551320ab5e"
     },
     {
+      "id": "AMDL-USDT-PERP",
+      "name": "GraniteShares",
+      "kind": "issuer favicon",
+      "file": "stock-graniteshares.svg",
+      "source": "https://graniteshares.com/granite-shares.svg",
+      "identity": "https://graniteshares.com/etfs/amdl/",
+      "resolution": "Original issuer website favicon. Fund ticker verified against the issuer's product directory.",
+      "observedAt": "2026-11-25",
+      "sha256": "da37388d33f47c177f945e1cd391527243b4b1371a9d87820d56bf0d549954ad"
+    },
+    {
       "id": "AMGN-USDT-PERP",
       "name": "Amgen",
       "domain": "amgen.com",
@@ -200,6 +211,17 @@
       "sha256": "34da642785d5d1eee5e4dfb8dd5e4f3d1eb97a5513f21a9315d804ef0aeb8cab"
     },
     {
+      "id": "ANT-USDT-PERP",
+      "name": "Anthropic",
+      "domain": null,
+      "file": "stock-anthropic.svg",
+      "source": "https://www.anthropic.com",
+      "resolution": "Gate and Bybit identify the new ANT equity perpetual as Anthropic. Reuses the existing Anthropic Simple Icons artwork.",
+      "sha256": "2654c99c824e231a3b8a8581be197b271fa5a433ab9ed97de583aaf0ec8a25f9",
+      "identity": "https://www.gate.com/help/annlist/others/102881/gate-announcement-on-migration-of-antusdt-pre-market-perpetual-contract-to-official-perpetual-contract-trading",
+      "observedAt": "2026-11-25"
+    },
+    {
       "id": "ANTHROPIC-USDT-PERP",
       "name": "Anthropic",
       "domain": null,
@@ -227,6 +249,17 @@
       "source": "https://logoapi.sh/ticker/ARM.svg",
       "resolution": "Exact ticker in source provider index",
       "sha256": "bc10ea64d7625d7297cdb848b0cf00ae74ef21fb23ce686cfb1458942de60ba1"
+    },
+    {
+      "id": "ARTY-USDT-PERP",
+      "name": "iShares",
+      "kind": "issuer favicon",
+      "file": "stock-ishares.ico",
+      "source": "https://www.ishares.com/blk-one02-c-assets/ishares-favicon.ico",
+      "identity": "https://www.ishares.com/us/products/297905/ishares-future-ai-tech-etf-arty",
+      "resolution": "Original issuer website favicon. Fund ticker verified against the issuer's product directory.",
+      "observedAt": "2026-11-25",
+      "sha256": "73afde737c0a0b55d12f1bb09b00a194d8df01b045810c5e0e7d2375cc61091e"
     },
     {
       "id": "ASML-USDT-PERP",
@@ -348,6 +381,16 @@
       "sha256": "9a179cad70c9da3d3bc4f89b99db3e6aebe4d7b73edade14b0374b0eda6edcc8"
     },
     {
+      "id": "BNC-USDT-PERP",
+      "name": "BNB Standard (CEA Industries Inc.)",
+      "file": "issuer-bnc.svg",
+      "source": "https://www.bnbstandard.com/icon.svg?icon.38qkjus3nwrfa.svg",
+      "identity": "https://www.sec.gov/Archives/edgar/data/1482541/000148254126000019/bncww-20260430.htm",
+      "resolution": "Issuer website favicon on the domain linked from its SEC-listed website. Original SVG.",
+      "sha256": "e4632ce32fb9074c6ff753ef79c1bcc82b21e1756f1bc6a7e54b7822a71b81d9",
+      "observedAt": "2026-11-25"
+    },
+    {
       "id": "BOTZ-USDT-PERP",
       "name": "Fund BOTZ",
       "domain": null,
@@ -365,6 +408,16 @@
       "source": "https://logoapi.sh/ticker/BSX.svg",
       "resolution": "Exact ticker in source provider index",
       "sha256": "f5b54a967d97a26dd92c7c28e7a92fcfa946902f7f2b19e567b37e59ecb89407"
+    },
+    {
+      "id": "BTDR-USDT-PERP",
+      "name": "Bitdeer Technologies Group",
+      "file": "issuer-bitdeer.ico",
+      "source": "https://www.bitdeer.com/favicon.ico",
+      "identity": "https://announcements.bybit.com/en/article/new-listing-btdrusdt-tradfi-perpetual-contract-with-up-to-25x-leverage--art527a866f714b/",
+      "resolution": "Original issuer website favicon.",
+      "sha256": "a19ae70f09bda8614f8c161d72a4298ae9eb38cb6365888855af1943146b2997",
+      "observedAt": "2026-11-25"
     },
     {
       "id": "BYD-USDT-PERP",
@@ -462,6 +515,17 @@
       "source": "https://logoapi.sh/ticker/COIN.svg",
       "resolution": "Exact ticker in source provider index",
       "sha256": "52d72681ca9618303aaaccfa12e2f79d216b93de13ee75c998004d64ec189f34"
+    },
+    {
+      "id": "CONL-USDT-PERP",
+      "name": "GraniteShares",
+      "kind": "issuer favicon",
+      "file": "stock-graniteshares.svg",
+      "source": "https://graniteshares.com/granite-shares.svg",
+      "identity": "https://graniteshares.com/etfs/conl/",
+      "resolution": "Original issuer website favicon. Fund ticker verified against the issuer's product directory.",
+      "observedAt": "2026-11-25",
+      "sha256": "da37388d33f47c177f945e1cd391527243b4b1371a9d87820d56bf0d549954ad"
     },
     {
       "id": "COP-USDT-PERP",
@@ -602,6 +666,16 @@
       "source": "https://logoapi.sh/ticker/EIDO.svg",
       "resolution": "Exact ticker in source provider index",
       "sha256": "ea8b82ec036e4f789d45cf93eeb12bc16ee11322b40d0f9de19050daf49bc389"
+    },
+    {
+      "id": "ETN-USDT-PERP",
+      "name": "Eaton Corporation",
+      "file": "issuer-eaton.svg",
+      "source": "https://unpkg.com/@brightlayer-ui/icons-svg@1.19.0/eaton.svg",
+      "identity": "https://announcements.bybit.com/en/article/new-listing-listing-of-etnusdt-on-bybit-tradfi-perpetual-on-nov-19-2026-1-00pm-utc--art8a62b1032a64/",
+      "resolution": "Eaton wordmark from the issuer's @brightlayer-ui/icons-svg 1.19.0 package. Original SVG, see LICENSE-brightlayer.txt.",
+      "sha256": "671f000c928ae9bdcd75fbab4ee7926a29b26620d935f9c0f0acac433cd4d122",
+      "observedAt": "2026-11-25"
     },
     {
       "id": "EWJ-USDT-PERP",
@@ -784,6 +858,20 @@
       "sha256": "936278300099bf4ef78723bbee5cd9891f3cf6756248a5c4f6d60f07bf3861ae"
     },
     {
+      "id": "GLXY-USDT-PERP",
+      "name": "Galaxy Digital Inc.",
+      "assetClass": "equity",
+      "instrument": "GLXY_USDT",
+      "listing": "https://www.gate.com/announcements/article/102893",
+      "issuerSite": "https://www.galaxy.com/",
+      "source": "https://www.galaxy.com/favicon.ico",
+      "originalSha256": "fffa52ac9bca9fa84e37a1c55ba472747acf20887a0db3e211e49e56444f09c5",
+      "file": "issuer-glxy.png",
+      "sha256": "e3364e14a56a62a0696229a28ba2c63cd2644bd0de53178c15c1942ab05c1b1f",
+      "observedAt": "2026-11-25",
+      "resolution": "Largest square frame from the issuer site's favicon, exported as PNG."
+    },
+    {
       "id": "GOOGL-USDT-PERP",
       "name": "Google",
       "domain": "google.com",
@@ -891,6 +979,17 @@
       "source": "https://logoapi.sh/ticker/IEFA.svg",
       "resolution": "Exact ticker in source provider index",
       "sha256": "c918f7168af2e386cbb4330e4112e57f138c2b24b0ff3b7f365e2d9f1a0fae5f"
+    },
+    {
+      "id": "IGV-USDT-PERP",
+      "name": "iShares",
+      "kind": "issuer favicon",
+      "file": "stock-ishares.ico",
+      "source": "https://www.ishares.com/blk-one02-c-assets/ishares-favicon.ico",
+      "identity": "https://www.ishares.com/us/products/239771/ishares-north-american-techsoftware-etf",
+      "resolution": "Original issuer website favicon. Fund ticker verified against the issuer's product directory.",
+      "observedAt": "2026-11-25",
+      "sha256": "73afde737c0a0b55d12f1bb09b00a194d8df01b045810c5e0e7d2375cc61091e"
     },
     {
       "id": "INTC-USDT-PERP",
@@ -1063,6 +1162,20 @@
       "source": "https://www.lg.com/global/our-brand/brand-expression/elements/logo/index.jsp",
       "resolution": "Simple Icons 16.37.0; explicit brand identity; local circle/inset treatment",
       "sha256": "4090b8fbe71bfa4a0cb67f3542932524ce55b1109861fda6041c6040e2bd190d"
+    },
+    {
+      "id": "LI-USDT-PERP",
+      "name": "Li Auto Inc.",
+      "assetClass": "equity",
+      "instrument": "LIUSDT",
+      "listing": "https://announcements.bybit.com/en/article/new-listing-listing-of-liusdt-on-bybit-tradfi-perpetual-on-nov-20-2026-11-30am-utc--artb3111b7c268e/",
+      "issuerSite": "https://www.lixiang.com/",
+      "source": "https://s.ampmake.com/fed/m01/lixiang3/favicon.ico",
+      "originalSha256": "14bc1beab5d33591b157f0f34b63d1000ac5b38d1a19a32f6949d304a56617f5",
+      "file": "issuer-li.png",
+      "sha256": "d69e354bb74d19fb144fd3f2196d7c5f381cbf22d5d785c45728859878b33458",
+      "observedAt": "2026-11-25",
+      "resolution": "Largest square frame from the issuer site's favicon, exported as PNG."
     },
     {
       "id": "LMT-USDT-PERP",
@@ -1306,16 +1419,6 @@
       "sha256": "c6f2d1c383b04a98090627de3020f5d6368c437317c2490dd27c7f01f0321fd4"
     },
     {
-      "id": "MU-USDT-PERP",
-      "name": "Micron",
-      "domain": "micron.com",
-      "kind": "icon",
-      "file": "stock-mu.svg",
-      "source": "https://logoapi.sh/ticker/MU.svg",
-      "resolution": "Exact ticker in source provider index",
-      "sha256": "d2dd152067bb4bdceca56005536e2c212e50d10ca6bfd0971f2d2f8ef2b00965"
-    },
-    {
       "id": "MUU-USDT-PERP",
       "name": "Fund MUU",
       "domain": null,
@@ -1373,6 +1476,20 @@
       "sha256": "6ec706594375e40d9c9358c7aac9eaaa21957ccfbc237e83d6f9a790838da2c8"
     },
     {
+      "id": "NEM-USDT-PERP",
+      "name": "Newmont Corporation",
+      "assetClass": "equity",
+      "instrument": "NEM_USDT",
+      "listing": "https://www.gate.com/announcements/article/102893",
+      "issuerSite": "https://www.newmont.com/home/default.aspx",
+      "source": "https://s24.q4cdn.com/382246808/files/favicon.ico",
+      "originalSha256": "9900fcda3081df65c06a8f982cb3b5680921fec73aeea51fe55ff1ed68d494fa",
+      "file": "issuer-nem.png",
+      "sha256": "d3993f814e50f58df3e8bff92d59f619211b42193e131b168c7846748bfd90cc",
+      "observedAt": "2026-11-25",
+      "resolution": "Largest square frame from the issuer site's favicon, exported as PNG."
+    },
+    {
       "id": "NET-USDT-PERP",
       "name": "CloudFlare",
       "domain": "cloudflare.com",
@@ -1400,6 +1517,20 @@
       "source": "https://logoapi.sh/ticker/NFLX.svg",
       "resolution": "Exact ticker in source provider index",
       "sha256": "df518b967881fc56d660e2b6f10ddc68198e55542d69708042d29981b4f6c11b"
+    },
+    {
+      "id": "NIO-USDT-PERP",
+      "name": "NIO Inc.",
+      "assetClass": "equity",
+      "instrument": "NIOSTOCKUSDT",
+      "listing": "https://announcements.bybit.com/en/article/new-listing-listing-of-niostockusdt-on-bybit-tradfi-perpetual-on-nov-20-2026-11-30am-utc--art37a70be62bb3/",
+      "issuerSite": "https://www.nio.io/",
+      "source": "https://cdn-udp-public.eu.nio.com/www-nio/cdn-static/mynio/nextjs/nio-favicon.ico",
+      "originalSha256": "0a8fd23ecc9a6f10f431f570b03b0af90cba3b86f2f6652034c7b4c4c8ce7a26",
+      "file": "issuer-nio.png",
+      "sha256": "c07724cedbba5d8524f89a470eb9111476f64139195bde78429217af976e5146",
+      "observedAt": "2026-11-25",
+      "resolution": "Largest square frame from the issuer site's favicon, exported as PNG."
     },
     {
       "id": "NKE-USDT-PERP",
@@ -1459,6 +1590,20 @@
       "source": "https://logoapi.sh/ticker/NVDL.svg",
       "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
       "sha256": "842b3fd7df98f7888d6be9e861abcb3d5dc35e29ab302c5d6ec8a9f56a8dfec4"
+    },
+    {
+      "id": "NXPI-USDT-PERP",
+      "name": "NXP Semiconductors N.V.",
+      "assetClass": "equity",
+      "instrument": "NXPIUSDT",
+      "listing": "https://announcements.bybit.com/en/article/new-listing-listing-of-nxpiusdt-on-bybit-tradfi-perpetual-on-nov-23-2026-10-30am-utc--arteaa21aa9c37a/",
+      "issuerSite": "https://www.nxp.com/",
+      "source": "https://www.nxp.com/favicon.ico",
+      "originalSha256": "6d189eb2e47c6acf30ddd492e2d631ece6f64fd6e9e1a7eb8fb0e459e4033c0a",
+      "file": "issuer-nxpi.png",
+      "sha256": "6cab4da47c60494286751d185990a54d1df3e244d9973e2cfe3e6ee2b020baa7",
+      "observedAt": "2026-11-25",
+      "resolution": "Largest square frame from the issuer site's favicon, exported as PNG."
     },
     {
       "id": "OKLO-USDT-PERP",
@@ -1811,6 +1956,20 @@
       "sha256": "e0f266c795f8ee5d09b38d6bed6cfec8007005837ed44e81ab97972f5ed74d8b"
     },
     {
+      "id": "SMTC-USDT-PERP",
+      "name": "Semtech Corporation",
+      "assetClass": "equity",
+      "instrument": "SMTCUSDT",
+      "listing": "https://announcements.bybit.com/en/article/new-listing-listing-of-smtcusdt-on-bybit-tradfi-perpetual-on-nov-23-2026-10-30am-utc--artf029551e6575/",
+      "issuerSite": "https://www.semtech.com/",
+      "source": "https://www.semtech.com/assets/img/favicon.ico",
+      "originalSha256": "58383e948e1caccb6dd4a46b27a9bacace90a1b3f3a84ca26cf86317abf6f3fd",
+      "file": "issuer-smtc.png",
+      "sha256": "38d4521499b3a909c4a27640c539b52e1346a40f073e466f69555cfc512d9ee9",
+      "observedAt": "2026-11-25",
+      "resolution": "Largest square frame from the issuer site's favicon, exported as PNG."
+    },
+    {
       "id": "SNDK-USDT-PERP",
       "name": "Sandisk",
       "domain": "sandisk.com",
@@ -1945,6 +2104,17 @@
       "source": "https://logoapi.sh/ticker/SQQQ.svg",
       "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
       "sha256": "ecc44758551c0d6d75c8b7f1afab293705a6905d4349c2a45cb7c969f8e8b317"
+    },
+    {
+      "id": "STRC-USDT-PERP",
+      "name": "Strategy Inc.",
+      "file": "issuer-strategy.png",
+      "source": "https://logoapi.sh/strategy.com.svg",
+      "identity": "https://www.strategy.com/stretch",
+      "sourceSha256": "218c549b638e9fcd2a85295cab7d32e90c23c7368169d91bfb9138c5c5784154",
+      "sha256": "d0b36cebd8faa825316e2f9b06ffcbe4e12d02d7f1fc37630a6d1bff8236cb23",
+      "resolution": "Original embedded PNG from the issuer domain. The upright black Strategy mark on orange also appears on Gate's exact STRC stock contract. Represents the issuer of Stretch preferred shares.",
+      "observedAt": "2026-11-25"
     },
     {
       "id": "STX-USDT-PERP",
@@ -2091,6 +2261,17 @@
       "sha256": "8cc155aa0f0a1a35dff37802737adcb2e1b8b6b054a4ef5bda171c0891c599f6"
     },
     {
+      "id": "TQQQ-USDT-PERP",
+      "name": "ProShares",
+      "kind": "issuer favicon",
+      "file": "stock-proshares.png",
+      "source": "https://www.proshares.com/contentassets/53d45dcd6816447eb9b1802a7690ca57/proshares-fav-icon.png",
+      "identity": "https://www.proshares.com/our-etfs/leveraged-and-inverse/tqqq",
+      "resolution": "Original issuer website favicon. Fund ticker verified against the issuer's product directory.",
+      "observedAt": "2026-11-25",
+      "sha256": "ecc44758551c0d6d75c8b7f1afab293705a6905d4349c2a45cb7c969f8e8b317"
+    },
+    {
       "id": "TSEM-USDT-PERP",
       "name": "Tower Semiconductor",
       "domain": "towersemi.com",
@@ -2226,6 +2407,16 @@
       "source": "https://logoapi.sh/ticker/URNM.svg",
       "resolution": "Exact ETF ticker source response; real issuer artwork, excluding name tiles",
       "sha256": "dcb8ab1f605c28f1750082b4ab2d30adbd8c970da5fe2dc5f3f5f9a1232db4f5"
+    },
+    {
+      "id": "USDE-USDT-PERP",
+      "name": "StablecoinX Inc.",
+      "file": "issuer-stablecoinx.svg",
+      "source": "https://stablecoinx.com/favicon.svg",
+      "identity": "https://announcements.bybit.com/en/article/new-listing-listing-of-usdexusdt-on-bybit-tradfi-perpetual-on-oct-9-2026-11-00am-utc--arte8b81c9e20e4/",
+      "resolution": "Original issuer website favicon. Bybit instrument USDEXUSDT identifies StablecoinX Inc.",
+      "sha256": "4c79e24238775789189de3862021afefb14b1581e79c4ca28c6f45b238324546",
+      "observedAt": "2026-11-25"
     },
     {
       "id": "UVXY-USDT-PERP",
@@ -2419,6 +2610,17 @@
       "source": "https://logoapi.sh/yageo.com.svg",
       "resolution": "Explicit company domain identity; real brand favicon/logo excluding provider name tiles; ETF uses verified issuer",
       "sha256": "932d1a8daf6411f273937f9172a2c44aaedd3eb99b661a8211497db70021fbb5"
+    },
+    {
+      "id": "ZCSH-USDT-PERP",
+      "name": "Grayscale",
+      "file": "issuer-grayscale.svg",
+      "source": "https://logoapi.sh/grayscale.com.svg",
+      "identity": "https://etfs.grayscale.com/zcsh",
+      "sourceSha256": "b4faeee3493989b1e5456b910a35e617d2dbe5b8d7b926d85267a286a4bf817a",
+      "sha256": "2053ca3fc8d213db9770aa2940cbc6061d29fcbcc684332d9d926197b321a171",
+      "resolution": "Leading G from the issuer wordmark, inset in a square for the list icon. Original path and color retained.",
+      "observedAt": "2026-11-25"
     },
     {
       "id": "ZS-USDT-PERP",

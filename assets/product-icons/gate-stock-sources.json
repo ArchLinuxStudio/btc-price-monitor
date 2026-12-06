@@ -1,0 +1,726 @@
+{
+  "observedAt": "2026-11-25",
+  "resolution": "Gate contractInfo names the stock contract, underlying and icon_url64 together. Local files preserve its art as lossless WebP within 64 by 64 pixels.",
+  "sources": [
+    {
+      "id": "AKESO-USDT-PERP",
+      "name": "AKESO 09926.HK",
+      "instrument": "AKESO_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/AKESO_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/akeso_1776139920.png",
+      "sourceSha256": "7a5b94ab208fb4764dc72925948e8b79dcfc52352ce1f74f7fad555b9e8b087e",
+      "file": "gate-akeso.webp",
+      "sha256": "4ab7316de0f12e1887ed76931b902c9d6185461e9cfab72d69f7bfeb8773f98b"
+    },
+    {
+      "id": "AMEC-USDT-PERP",
+      "name": "Advanced Micro-Fabrication Equipment Inc. 688012.SH",
+      "instrument": "AMEC_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/AMEC_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/amec_1785809496.png",
+      "sourceSha256": "950e8798ad711205a6fdcae75602a6bca882d62b06e069fb190432e45a4363d1",
+      "file": "gate-amec.webp",
+      "sha256": "2a6537568f979fc9b364108d694abc1b304e4f7cf9203f6953e8ff6b2f63cdfa"
+    },
+    {
+      "id": "BEIGENE-USDT-PERP",
+      "name": "BeiGene 688235.SH",
+      "instrument": "BEIGENE_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/BEIGENE_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/beigene_1786964456.png",
+      "sourceSha256": "30129227d4ed953338b72a15dfe8ebbbda94d2ab881b2931d02182eeeff8a062",
+      "file": "gate-beigene.webp",
+      "sha256": "40e882dd24ee3294494a305ca9a85ad0013ad914fb10fda03d7a6b9d3077f545"
+    },
+    {
+      "id": "BIWIN-USDT-PERP",
+      "name": "Biwin Storage Technology 688525.SH",
+      "instrument": "BIWIN_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/BIWIN_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/biwin_1786964598.png",
+      "sourceSha256": "ba8896c91e85ac6bfae6caf372ed88f4a70f4eac03ccafca6d1ec261e5642633",
+      "file": "gate-biwin.webp",
+      "sha256": "339c62220c61d927197bb1958a1d0376d38213abd9a5846a28b308204dd8d142"
+    },
+    {
+      "id": "BLSH-USDT-PERP",
+      "name": "Bullish",
+      "instrument": "BLSH_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/BLSH_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/blsh_1790216537.png",
+      "sourceSha256": "1419b989e0bff48df2555e133f880cf55afb2ee35045af074701da1694ed50c7",
+      "file": "gate-blsh.webp",
+      "sha256": "c872004baa3736c540074bc37e78e09450c7056f2a4218b4a47c6d1d96e721cd"
+    },
+    {
+      "id": "BLUEFOCUS-USDT-PERP",
+      "name": "BlueFocus Intelligent Creative Group 300058.SZ",
+      "instrument": "BLUEFOCUS_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/BLUEFOCUS_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/bluefocus_1785809630.png",
+      "sourceSha256": "80b57cc93cf9c4878dd83c2b95f9ebb78f3ecb32a3eb343536ad909722b79c07",
+      "file": "gate-bluefocus.webp",
+      "sha256": "7081046fc1c1e0cb8b5c7f5c9665b4e5fe80e406166aa90da73d0ac8f9a78028"
+    },
+    {
+      "id": "BMNR-USDT-PERP",
+      "name": "BitMine",
+      "instrument": "BMNR_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/BMNR_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/bmnr_1773832977.png",
+      "sourceSha256": "132d4d080b52ccfc363444f17418273707c302ccfb335b19bb72936771e2539c",
+      "file": "gate-bmnr.webp",
+      "sha256": "a590910ae96eef98e888faf73be6aeafd1d6d422de79d23e79670131a3e07957"
+    },
+    {
+      "id": "BOE-USDT-PERP",
+      "name": "BOE 000725.SZ",
+      "instrument": "BOE_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/BOE_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/boe_1785983218.png",
+      "sourceSha256": "e85b48a2ab857924ea1a7af30aa03a37c352232e5396fc9018129e72df31e6fc",
+      "file": "gate-boe.webp",
+      "sha256": "e0227b2dc2ecef2ded2763ccfd54f3bf0b6447f1d5691ccc460f8e2f8e46e58f"
+    },
+    {
+      "id": "BTGO-USDT-PERP",
+      "name": "BitGo Holdings, Inc.",
+      "instrument": "BTGO_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/BTGO_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/btgo_1788344612.png",
+      "sourceSha256": "368663b51c2e6499ccd721c2526a6c6e767ba5fee88c90888b4067e421adb45d",
+      "file": "gate-btgo.webp",
+      "sha256": "7b39be632aa517538c9a1c12ca92ef1b056097456afae8e0c2f2d35012eccc25"
+    },
+    {
+      "id": "CCTC-USDT-PERP",
+      "name": "Chaozhou Three-Circle (Group) 300408.SZ",
+      "instrument": "CCTC_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/CCTC_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/cctc_1786068182.png",
+      "sourceSha256": "033f1c65389ce5cd5e5400a693f4aabecaf383b88a0fb67948aafb7e6b58852f",
+      "file": "gate-cctc.webp",
+      "sha256": "63a73439f7d918e0d739900d3c512fcd9e36daefeb742a6d846888ca322a620b"
+    },
+    {
+      "id": "CIG-USDT-PERP",
+      "name": "Cambridge Industries Group 603083.SH",
+      "instrument": "CIG_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/CIG_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/cig_1787020174.png",
+      "sourceSha256": "7068266e26e99ca824b8878dd2d795a9f5fe1187fc7348bb2963fe9e7806a74a",
+      "file": "gate-cig.webp",
+      "sha256": "2815791a0473be5c0a40fb472b75d0f90650d7003d58e9774c368dacdba2253e"
+    },
+    {
+      "id": "CITIC-USDT-PERP",
+      "name": "CITIC 00267.HK",
+      "instrument": "CITIC_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/CITIC_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/citic_1776140019.png",
+      "sourceSha256": "a91b360b4c66dda71b1af9667179670db39bd5ddb71eded114f5c13695db8102",
+      "file": "gate-citic.webp",
+      "sha256": "e5f3a9f345a9d3cdf965bf933c83e431226d1e4d636f60e4db8fd4ff68a3b63c"
+    },
+    {
+      "id": "CJS-USDT-PERP",
+      "name": "China Jushi 600176.SH",
+      "instrument": "CJS_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/CJS_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/cjs_1786068345.png",
+      "sourceSha256": "347efd62db68de0cf3bb6f224ca81fda9f6c8c8e79d044689e148520d707105d",
+      "file": "gate-cjs.webp",
+      "sha256": "2ac4e0e81006b0483bd4e3832b61cd623600eae8ba346862991c4019cdb1b883"
+    },
+    {
+      "id": "CMOC-USDT-PERP",
+      "name": "China Molybdenum Company Limited 603993.SH",
+      "instrument": "CMOC_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/CMOC_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/cmoc_1785809609.png",
+      "sourceSha256": "eca72af39d89d99db6e097c36d5a9bc9076cc77f590776f14987b7e62e10c54d",
+      "file": "gate-cmoc.webp",
+      "sha256": "7be0cf78a2b43c1c83a73cde99696a3fd88e0dd435323af3136435a96fac47ad"
+    },
+    {
+      "id": "DANGOTE-USDT-PERP",
+      "name": "Dangote Group",
+      "instrument": "DANGOTE_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/DANGOTE_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/dangote_1794396169.png",
+      "sourceSha256": "36e7be8109a0f9ac6bed49c5bde9ef1c047680e319d7126f7cb1452a31c02144",
+      "file": "gate-dangote.webp",
+      "sha256": "3e55f30c6b22707756ee2901fc301a327f1500981260c8fc7ac83005710ae8b1"
+    },
+    {
+      "id": "DEEPTECH-USDT-PERP",
+      "name": "DEEPEXI TECH 01384.HK",
+      "instrument": "DEEPTECH_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/DEEPTECH_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/deeptech_1776139988.png",
+      "sourceSha256": "cbd0a6779b897ea8a18a456f6b430ce187ac2861fc79958843b490fc42691baf",
+      "file": "gate-deeptech.webp",
+      "sha256": "4bac9cc72ffff2f4aa6c1fb3cc8639c01ee21a8b14d9bacae91c9a94f32c7ec7"
+    },
+    {
+      "id": "DEMINGLI-USDT-PERP",
+      "name": "Demingli Technology 001309.SZ",
+      "instrument": "DEMINGLI_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/DEMINGLI_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/demingli_1786964641.png",
+      "sourceSha256": "bdcfe6b1a63562a4fad47a4b18c7debc9e0946b3438154c7287813fe4e06ac30",
+      "file": "gate-demingli.webp",
+      "sha256": "b817167cc8474b837ed12036cc0ecc5779d6325d119069e52ac0ccdea3e0974b"
+    },
+    {
+      "id": "DFDVX-USDT-PERP",
+      "name": "DFDV xStock",
+      "instrument": "DFDVX_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/DFDVX_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/dfdvx_1751678312.png",
+      "sourceSha256": "c395c7e3bdbe8308be9a96c11054e5f499387eec964b5a36cc237e84168e5ab2",
+      "file": "gate-dfdvx.webp",
+      "sha256": "4889a2f44e10eeeb7f01d6af092e84bbec79755b6a73037826f94612a90c59e8"
+    },
+    {
+      "id": "DSBJ-USDT-PERP",
+      "name": "Dongshan Precision 002384.SZ",
+      "instrument": "DSBJ_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/DSBJ_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/dsbj_1785982994.png",
+      "sourceSha256": "745dbb40c53632861e50c21410b42eb817a776b26b4c77c7045ac5d8ff8d1ee5",
+      "file": "gate-dsbj.webp",
+      "sha256": "f8de3d9433cb8fc47613bcde0c50fd0e37ef44157a5752ee39a4f4e925040b4f"
+    },
+    {
+      "id": "EOPTOLINK-USDT-PERP",
+      "name": "Eoptolink Technology 300502.SZ",
+      "instrument": "EOPTOLINK_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/EOPTOLINK_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/eoptolink_1785809209.png",
+      "sourceSha256": "b8872cff531f8e9e6740a94a76ee73b35a63a2c84eb284646a973b5aa5cbc693",
+      "file": "gate-eoptolink.webp",
+      "sha256": "aff12624728a6afdd2a0e6f70bc79503123ed07562f8a905ae34033e61b2f252"
+    },
+    {
+      "id": "FENGHUA-USDT-PERP",
+      "name": "Fenghua High-Tech 000636.SZ",
+      "instrument": "FENGHUA_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/FENGHUA_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/fenghua_1785983236.png",
+      "sourceSha256": "8df922ab914535476ecf67a0a8af1a4775efa09fcfd9814dac860fd959007288",
+      "file": "gate-fenghua.webp",
+      "sha256": "91b684ff27cca3922fc105269159b07ac2c3340c57457cae3189c32827fd0508"
+    },
+    {
+      "id": "FII-USDT-PERP",
+      "name": "Foxconn Industrial Internet 601138.SH",
+      "instrument": "FII_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/FII_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/fii_1785809566.png",
+      "sourceSha256": "02d3aa107fac56fa190da95e3c5fbb26b92c772ea0c7955bb88a0f392c08a44e",
+      "file": "gate-fii.webp",
+      "sha256": "e2254fa853f5b148ca3bb423c5948600ca4b4f91404bf66f667b2ba592325c7d"
+    },
+    {
+      "id": "HENGRUI-USDT-PERP",
+      "name": "Jiangsu Hengrui Pharmaceuticals 600276.SH",
+      "instrument": "HENGRUI_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/HENGRUI_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/hengrui_1786964529.png",
+      "sourceSha256": "37743eaac245d506477a6f717df627c8f50c19fcaacdaed6ae12a46d3d37cd35",
+      "file": "gate-hengrui.webp",
+      "sha256": "fd662b9cc3fc601d17c1d503558e0195b015b86fb80db5d4baa944cfcb5f2ee2"
+    },
+    {
+      "id": "HHGRACE-USDT-PERP",
+      "name": "Hua Hong Grace Semiconductor Limited 01347.HK",
+      "instrument": "HHGRACE_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/HHGRACE_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/hhgrace_1785738256.png",
+      "sourceSha256": "d0cfa12d89e5742663d18d9228252aaf4e1e7d4bfb1f920bdb8f42e2606cbe71",
+      "file": "gate-hhgrace.webp",
+      "sha256": "6191fd15d73816c3a3ea6ed788ed4c73538ff16c1874ccad912d878e44987091"
+    },
+    {
+      "id": "HPSP-USDT-PERP",
+      "name": "HPSP Co., Ltd.",
+      "instrument": "HPSP_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/HPSP_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/hpsp_1782278984.png",
+      "sourceSha256": "ef666281a8c3df691c27c302a420a26e567bfaae1d7fac8af010fe02b11ab0ff",
+      "file": "gate-hpsp.webp",
+      "sha256": "942f2f8ec2c9aaa52f210e1923ace61d0c71e63771e2841da33e0533b034e67a"
+    },
+    {
+      "id": "HTGD-USDT-PERP",
+      "name": "Hengtong Optic-electric 600487.SH",
+      "instrument": "HTGD_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/HTGD_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/htgd_1785983148.png",
+      "sourceSha256": "5dc35173185a05ac4d6d9af89413e8b907ef09ff0eb5a621a069062fd6cca5b9",
+      "file": "gate-htgd.webp",
+      "sha256": "1e56aecb09c4faa255bfbae613624b2bdfec93697adbc3d54543ab26c850eb9c"
+    },
+    {
+      "id": "HUAGONGTECH-USDT-PERP",
+      "name": "Huagong Tech 000988.SZ",
+      "instrument": "HUAGONGTECH_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/HUAGONGTECH_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/huagongtech_1787020125.png",
+      "sourceSha256": "5a5215e4d2602c1bf851c06c5a4ab6c999b71cc6f71c4d7e4b01ae3bb3ef82d3",
+      "file": "gate-huagongtech.webp",
+      "sha256": "50c97f4bdc154f938be142c34765ab09ee1ee82b887489d8d9903707b6522650"
+    },
+    {
+      "id": "HYGON-USDT-PERP",
+      "name": "Hygon Information Technology 688041.SH",
+      "instrument": "HYGON_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/HYGON_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/hygon_1786964392.png",
+      "sourceSha256": "46143f8eb31f7ea0d2343313e783d2f87cb13a96646c3c35db2094036e3b0ed7",
+      "file": "gate-hygon.webp",
+      "sha256": "1fdd4f349f852a3c2f70b5b2cec666a570fe3704118e9580394a8efeefcdab25"
+    },
+    {
+      "id": "IEIT-USDT-PERP",
+      "name": "IEIT SYSTEMS 000977.SZ",
+      "instrument": "IEIT_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/IEIT_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/ieit_1785809355.png",
+      "sourceSha256": "c78f76f393dfa1072bfe045f1bbbb539c8d27bee5972ab78ba90540fcbcd0d36",
+      "file": "gate-ieit.webp",
+      "sha256": "2b27654a19575a57b6ca527ef062976f71da71932691217c62c58b9502aeba26"
+    },
+    {
+      "id": "ITUB-USDT-PERP",
+      "name": "Itaú Unibanco Holding S.A.",
+      "instrument": "ITUB_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/ITUB_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/itub_1793330557.png",
+      "sourceSha256": "dfaeb6d95dc965f1526a69d5ebbc323ae28affd0191990cc1663f094ac488b95",
+      "file": "gate-itub.webp",
+      "sha256": "ad5b76aa07be6909e4029b36451b81139ca01859c47beb21c148e3451c0b7524"
+    },
+    {
+      "id": "JMKE-USDT-PERP",
+      "name": "Jersey Mike's Subs",
+      "instrument": "JMKE_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/JMKE_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/jmke_1785740483.png",
+      "sourceSha256": "1d03dd7f80085ecc78a951f71e8c38061a471a8e51598c1ac78e80959070d1c1",
+      "file": "gate-jmke.webp",
+      "sha256": "7292c67e430d3d30296334fed386a72aa2d0407067e64ac7b71a948a98cb01ff"
+    },
+    {
+      "id": "JUNZHENG-USDT-PERP",
+      "name": "Beijing Junzheng 300223.SZ",
+      "instrument": "JUNZHENG_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/JUNZHENG_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/junzheng_1787020218.png",
+      "sourceSha256": "a30cf080dbb2ededb2c34d0b3b28c01ebde65ef879e8a023e6eb53d7dead13fb",
+      "file": "gate-junzheng.webp",
+      "sha256": "0cf3805ede5c925fbc4348ca2d6826f5b347bff9d07e4edbf4114e30f7078b64"
+    },
+    {
+      "id": "JUSUNG-USDT-PERP",
+      "name": "Jusung Engineering Co., Ltd.",
+      "instrument": "JUSUNG_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/JUSUNG_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/jusung_1782279013.png",
+      "sourceSha256": "5686882e843bd06daf30f3deedf94c163394ce81ed6957e108b316856f8dd409",
+      "file": "gate-jusung.webp",
+      "sha256": "2b17537a6b430a1a039dd2dbb96d10ac0cc1af589355b9afc614bff0106ed717"
+    },
+    {
+      "id": "KALSHI-USDT-PERP",
+      "name": "Kalshi",
+      "instrument": "KALSHI_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/KALSHI_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/kalshi_1775731510.png",
+      "sourceSha256": "69845d28f1700a048a1dc6ca5f4cfcc8aa9d6ef98040778982cbee15e4b3a1ba",
+      "file": "gate-kalshi.webp",
+      "sha256": "068b173b30328ba0d042884cedc0c91f90bc0f17ab3a5637d07957ba261402ec"
+    },
+    {
+      "id": "KBHLD-USDT-PERP",
+      "name": "Kingboard Holdings Limited 00148.HK",
+      "instrument": "KBHLD_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/KBHLD_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/kbhld_1782446596.png",
+      "sourceSha256": "88c78511888a10d157e0f6f47a4bc713f085aa1ed14b1445a45f5b6cd80b70f6",
+      "file": "gate-kbhld.webp",
+      "sha256": "386353416e89115631e784659b44977fc5225c396e0fb7110f00ae523e718e8b"
+    },
+    {
+      "id": "KBLAM-USDT-PERP",
+      "name": "Kingboard Laminates 01888.HK",
+      "instrument": "KBLAM_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/KBLAM_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/kblam_1782446640.png",
+      "sourceSha256": "88c78511888a10d157e0f6f47a4bc713f085aa1ed14b1445a45f5b6cd80b70f6",
+      "file": "gate-kbhld.webp",
+      "sha256": "386353416e89115631e784659b44977fc5225c396e0fb7110f00ae523e718e8b"
+    },
+    {
+      "id": "LAOPU-USDT-PERP",
+      "name": "Laopu Gold 06181.HK",
+      "instrument": "LAOPU_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/LAOPU_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/laopu_1788407743.png",
+      "sourceSha256": "53e655018ffcbee7dba1914b423d2c3845fcfc1ce0936c7aa6a5d3552d573fcd",
+      "file": "gate-laopu.webp",
+      "sha256": "582f8e19af194a555412225d6b2a75683c0ebe5b326c1883b179fda11673a211"
+    },
+    {
+      "id": "LETTALL-USDT-PERP",
+      "name": "Jiangsu Lettall Electronic 603629.SH",
+      "instrument": "LETTALL_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/LETTALL_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/lettall_1786068491.png",
+      "sourceSha256": "de70ffbde6495a1dec0a4cfbdbe6a557c6e1920a6041fcca178e1f096477af12",
+      "file": "gate-lettall.webp",
+      "sha256": "21f4932bea49d163c3e204bfb0d07499f891d0bdb0d1cad669ac9dd14fa16e81"
+    },
+    {
+      "id": "LONGSYS-USDT-PERP",
+      "name": "Longsys 301308.SZ",
+      "instrument": "LONGSYS_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/LONGSYS_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/longsys_1785982979.png",
+      "sourceSha256": "711eb62b8c2a891ce0f6c5cf238b4503fc63d9c1f24d3fea3bb18ffd37352ba0",
+      "file": "gate-longsys.webp",
+      "sha256": "dcc3d7ead5fe5065c35398b68ef15b27b4bae443cd70e992d49842cd9673a5f1"
+    },
+    {
+      "id": "NAURA-USDT-PERP",
+      "name": "Naura Technology Group 002371.SZ",
+      "instrument": "NAURA_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/NAURA_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/naura_1785809527.png",
+      "sourceSha256": "f18229c6b64df8996112e5aed774d560a8903db28bf27d7ff7629af1cf340692",
+      "file": "gate-naura.webp",
+      "sha256": "970dd9a3238253213c0e35dedaf66cddb338502853a7c799782b8b3b69cc16c2"
+    },
+    {
+      "id": "PAYP-USDT-PERP",
+      "name": "PayPay",
+      "instrument": "PAYP_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/PAYP_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/payp_1774255227.png",
+      "sourceSha256": "fe174af115339dbbda7410a737c813059d2199dca6176c8875bc29354f7c90ab",
+      "file": "gate-payp.webp",
+      "sha256": "43e7bff7b9530341a87d464c8d45af1ec775b804a3b7abba57ab03000ee0ea05"
+    },
+    {
+      "id": "PERIC-USDT-PERP",
+      "name": "Peric Special Gases 688146.SH",
+      "instrument": "PERIC_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/PERIC_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/peric_1786068544.png",
+      "sourceSha256": "df3cb72f86599960f47017925a195af499edbc62fcca128e4754c103c53f2a15",
+      "file": "gate-peric.webp",
+      "sha256": "e62b610a7b5b7c58213860d02f26f7b2266df12067968225831805627cf2b555"
+    },
+    {
+      "id": "PUYA-USDT-PERP",
+      "name": "Puya Semiconductor 688766.SH",
+      "instrument": "PUYA_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/PUYA_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/puya_1787020101.png",
+      "sourceSha256": "61c640fcc3e370d33c9fcf25bf3c93a78dc8f7479dd1c9b8652f43feb98de183",
+      "file": "gate-puya.webp",
+      "sha256": "f1e37436dbb0cb62e0044f7dd8c7643a95604c49a4396b4902a9da28712e7f0d"
+    },
+    {
+      "id": "QNTX-USDT-PERP",
+      "name": "Quantinuum",
+      "instrument": "QNTX_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/QNTX_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/qntx_1780054252.png",
+      "sourceSha256": "c40230aa967e85f7d5c166e9f2e0c5307cf2776c43f312c0ffcd65645c00a2f2",
+      "file": "gate-qntx.webp",
+      "sha256": "adc335b213acb13d72578a9f6603896bebaeaf72097668f25713e6409a876cfb"
+    },
+    {
+      "id": "SAMSUNGEM-USDT-PERP",
+      "name": "Samsung Electro-Mechanics Co., Ltd.",
+      "instrument": "SAMSUNGEM_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/SAMSUNGEM_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/samsungem_1782278911.png",
+      "sourceSha256": "b7d947886ad1a329e43fb37f29d8249f86c26b0a0387169e3a018e93870474fd",
+      "file": "gate-samsungem.webp",
+      "sha256": "48400160ad106859f7e8dec43cb59f27bc2292122ea9ae533f14e259295f4d63"
+    },
+    {
+      "id": "SBP-USDT-PERP",
+      "name": "SBP GROUP 01177.HK",
+      "instrument": "SBP_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/SBP_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/sbp_1776140126.png",
+      "sourceSha256": "4c2c23b0a4559de83deb98a084dec9f7abc6a669d940f94c382ac8741f7555f1",
+      "file": "gate-sbp.webp",
+      "sha256": "de172d1c3dd52bccb1ef6c230d62eb1d48bce7c145038b06a41d824ae205ed73"
+    },
+    {
+      "id": "SHENHUA-USDT-PERP",
+      "name": "China Shenhua Energy 601088.SH",
+      "instrument": "SHENHUA_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/SHENHUA_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/shenhua_1786964323.png",
+      "sourceSha256": "7a11ad6049599faad93ed2c2fe9c32a7da597cf4994e5ac06a3d425981190821",
+      "file": "gate-shenhua.webp",
+      "sha256": "aa8a9501da47a079bfa000512302000db3ad290a51380014a7044fb0394ccdaf"
+    },
+    {
+      "id": "SHTECH-USDT-PERP",
+      "name": "Shenghong Technology 300476.SZ",
+      "instrument": "SHTECH_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/SHTECH_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/shtech_1785983149.png",
+      "sourceSha256": "75d7d2f329c45f6bfde3554939b71dffddafafa053d5f09d3a5fecb00caeacd8",
+      "file": "gate-shtech.webp",
+      "sha256": "6691b075d80d6e8e625468b58c003362716eafbd9d7358a8fa5c0b7031c0320b"
+    },
+    {
+      "id": "SINOCERA-USDT-PERP",
+      "name": "Shandong Sinocera Functional Material 300285.SZ",
+      "instrument": "SINOCERA_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/SINOCERA_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/sinocera_1786068297.png",
+      "sourceSha256": "5a75b125c12c2d46d5c0bf85f5e8a6a588d6efb2190adeb4a8d8057de37f41b4",
+      "file": "gate-sinocera.webp",
+      "sha256": "c3893af9da9ec543926cb24e93fe03c0790580c18acc2b4ff1702f220a9a1a1a"
+    },
+    {
+      "id": "SKSQUARE-USDT-PERP",
+      "name": "SK Square Co., Ltd.",
+      "instrument": "SKSQUARE_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/SKSQUARE_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/sksquare_1782278943.png",
+      "sourceSha256": "a1108a784e90b66a0c453ce0708f6ed3906702392b673d23e3fd5b5d22cfc6fa",
+      "file": "gate-sksquare.webp",
+      "sha256": "2f0fb4752e3f85e0a3ac3fcfe3158f8bd2814654c91795d7625ccd5e40b8c6cf"
+    },
+    {
+      "id": "SYTECH-USDT-PERP",
+      "name": "Shengyi Technology 600183.SH",
+      "instrument": "SYTECH_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/SYTECH_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/sytech_1786068264.png",
+      "sourceSha256": "044b96e698a3daee1196f558ee7b38c2d58cb43ae372051297111a377c27a5f0",
+      "file": "gate-sytech.webp",
+      "sha256": "e967c3fd1217f30120c91a38e2bb9813015271a51049a07c03b425cbc827d96f"
+    },
+    {
+      "id": "TAIJI-USDT-PERP",
+      "name": "Taiji Industry 600667.SH",
+      "instrument": "TAIJI_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/TAIJI_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/taiji_1786964685.png",
+      "sourceSha256": "519894cd8fa60f8797869e78b999ba47cad60a1e8d72b68788bed72e06ae5ab5",
+      "file": "gate-taiji.webp",
+      "sha256": "d3059bba6f093f0595f71fb9e94dcdb34f5c653cd1ef26f384f912823862f6e2"
+    },
+    {
+      "id": "TAIYOYUDEN-USDT-PERP",
+      "name": "Taiyo Yuden 6976",
+      "instrument": "TAIYOYUDEN_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/TAIYOYUDEN_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/taiyoyuden_1792573229.png",
+      "sourceSha256": "e38be33730ca979ac59401c84d417a90f0249c3bfafa327a6300b1ae21e8865a",
+      "file": "gate-taiyoyuden.webp",
+      "sha256": "d12fdffb2790ff71b226151e95a9102e37b4e30596a7266f252b6c73aa8390d6"
+    },
+    {
+      "id": "TFME-USDT-PERP",
+      "name": "Tongfu Microelectronics 002156.SZ",
+      "instrument": "TFME_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/TFME_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/tfme_1786068411.png",
+      "sourceSha256": "2777135ed0d3e1b28f4986c80cde7f6383a63864b5596406bb20140d121e8db6",
+      "file": "gate-tfme.webp",
+      "sha256": "929bac9c11a157b14e101776e2911486abe28eadccb594a3d943d62ff7550a93"
+    },
+    {
+      "id": "TONGGUAN-USDT-PERP",
+      "name": "Tongguan Copper Foil 301217.SZ",
+      "instrument": "TONGGUAN_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/TONGGUAN_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/tongguan_1787020196.png",
+      "sourceSha256": "c484b99f0969711756171f377fdbfbbe753f1c3b6ff146a6e2103f306fa6ab97",
+      "file": "gate-tongguan.webp",
+      "sha256": "77d24330396eba69ea6a4a34320d43ce11f77e14f11f0ceff9cb67d4d909bb62"
+    },
+    {
+      "id": "TQQQX-USDT-PERP",
+      "name": "TQQQ xStock",
+      "instrument": "TQQQX_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/TQQQX_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/tqqqx_1754111624.png",
+      "sourceSha256": "c3b93651ba5cee70be89942d0b33a3d5b5fc840219128873cd4b3214816bf226",
+      "file": "gate-tqqqx.webp",
+      "sha256": "baddd8d355b112ea3edfaccb544e74023985e959e8f250a4c9571dabbceebe6b"
+    },
+    {
+      "id": "TRAHK-USDT-PERP",
+      "name": "The Tracker Fund of Hong Kong",
+      "instrument": "TRAHK_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/TRAHK_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/trahk_1778564252.png",
+      "sourceSha256": "49b4f3153a599d4203785ae58420dcaca90813948cd8fb34bc344d3d321ab454",
+      "file": "gate-trahk.webp",
+      "sha256": "a644114e142c05b13e4ad228c78b1bc07f720325939ab6c05987c9c51690cab8"
+    },
+    {
+      "id": "TUNGSTEN-USDT-PERP",
+      "name": "China Tungsten and Hightech Materials 000657.SZ",
+      "instrument": "TUNGSTEN_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/TUNGSTEN_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/tungsten_1786068257.png",
+      "sourceSha256": "0f03bd4ddf4c0ba2df818a23884319e561e1ee51270668627f10c307f3e71590",
+      "file": "gate-tungsten.webp",
+      "sha256": "07a3fd34f520b1100cee528e2c484f65525d8b152f83da59fe6e592665b8dc3a"
+    },
+    {
+      "id": "TWDELTA-USDT-PERP",
+      "name": "Delta Electronics, Inc. 2308.TW",
+      "instrument": "TWDELTA_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/TWDELTA_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/twdelta_1793784676.png",
+      "sourceSha256": "ff9e642c897cd88e83754ebd154613668a9311473192404630ac0c843acb7cee",
+      "file": "gate-twdelta.webp",
+      "sha256": "1b79998c131d5526c8f06d8e7c6816acdff1b92a5efce1de5ab7359917939b9e"
+    },
+    {
+      "id": "UNIS-USDT-PERP",
+      "name": "Unigroup Inc 000938.SZ",
+      "instrument": "UNIS_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/UNIS_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/unis_1785983169.png",
+      "sourceSha256": "cabf3cc8dbf58c80f97be99ce451eba1134b956c6732806d42d2f7da8f4956e7",
+      "file": "gate-unis.webp",
+      "sha256": "19dcb5d9a22d9144026729fd06e69fb7a6ac24590fa92c29a978efc5feba18d6"
+    },
+    {
+      "id": "USDEX-USDT-PERP",
+      "name": "StablecoinX",
+      "instrument": "USDEX_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/USDEX_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/usdex_1791864256.png",
+      "sourceSha256": "dcb3cedaeb1a6a5ac256c62c97d3e2e7925177c26ea7d7fb2afd57b44016d2d1",
+      "file": "gate-usdex.webp",
+      "sha256": "2f8a63972312872ae74ba43762f0071a84fb00498441d35eed580a30eb2a3ffa"
+    },
+    {
+      "id": "VCX-USDT-PERP",
+      "name": "Fundrise Innovation Fund",
+      "instrument": "VCX_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/VCX_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/vcx_1774460744.png",
+      "sourceSha256": "cba4abaf0159e3e95d21a85d2d35fce2476771662a5a65ce909bcf86eacbb104",
+      "file": "gate-vcx.webp",
+      "sha256": "24f76d398621ef872013c508fead1dd8c187879e7a52fc5eee0bc761e60c2c2b"
+    },
+    {
+      "id": "WANGSU-USDT-PERP",
+      "name": "Wangsu Science & Technology 300017.SZ",
+      "instrument": "WANGSU_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/WANGSU_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/wangsu_1787020148.png",
+      "sourceSha256": "4c04dd860569a430cd931845a5de1a4c4b601c61bc6ece11794bdc9edb60ba2b",
+      "file": "gate-wangsu.webp",
+      "sha256": "1410b3055f5c0b6de6d5049aa6ee7e7798545bf84ffcbcfa34e67a6217324184"
+    },
+    {
+      "id": "XIECHUANG-USDT-PERP",
+      "name": "Xiechuang Data Technology 300857.SZ",
+      "instrument": "XIECHUANG_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/XIECHUANG_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/xiechuang_1787020241.png",
+      "sourceSha256": "412c4c7cfb74466b23e6fb686408b658ef4279cfba6f384113832af582f2432c",
+      "file": "gate-xiechuang.webp",
+      "sha256": "b5a0e3e403abfef94fe0bb12a8acd8bdffafac264f2b95e7b01d1b36c34c3ca9"
+    },
+    {
+      "id": "XUNCE-USDT-PERP",
+      "name": "XUNCE 03317.HK",
+      "instrument": "XUNCE_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/XUNCE_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/xunce_1776058836.png",
+      "sourceSha256": "648fef948e21ee1dd271784594c4d7603772c804ad1dda3e7e93e15ae9a65cee",
+      "file": "gate-xunce.webp",
+      "sha256": "9b25dca72267b39abc336b70c4c8c15b98792133150e52248619f0d008432ae6"
+    },
+    {
+      "id": "YANGTZE-USDT-PERP",
+      "name": "China Yangtze Power 600900.SH",
+      "instrument": "YANGTZE_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/YANGTZE_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/yangtze_1786964352.png",
+      "sourceSha256": "772b121d3a55318dc4f849a499eb573aa3042c931362cb4bb6e2e533e23c213b",
+      "file": "gate-yangtze.webp",
+      "sha256": "cf032e659fa7c45300a99f0d61eaeccf5849caf2091219af4f245ab5483ab2f3"
+    },
+    {
+      "id": "YJTECH-USDT-PERP",
+      "name": "Yuanjie Technology 688498.SH",
+      "instrument": "YJTECH_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/YJTECH_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/yjtech_1785983130.png",
+      "sourceSha256": "ebdbca4d144484583448a6fba45cac1cccd1fe6d601120b743d1a0c7f4b35950",
+      "file": "gate-yjtech.webp",
+      "sha256": "9173bdd874e6dea64e2025db071f66c4104757e68833f7aed4629aa9bd73dd4e"
+    },
+    {
+      "id": "YOFC-USDT-PERP",
+      "name": "Yangtze Optical Fibre and Cable Joint Stock Limited Company 06869.HK",
+      "instrument": "YOFC_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/YOFC_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/yofc_1785738021.png",
+      "sourceSha256": "5b3b965c602a813c770360634c7914bd007b11d59fe859ad9e3edd07ba86c224",
+      "file": "gate-yofc.webp",
+      "sha256": "985e8270f7148a63261ae37fe76c2189aff83971692f443661cf6d529c849478"
+    },
+    {
+      "id": "YONGDING-USDT-PERP",
+      "name": "Yongding 600105.SH",
+      "instrument": "YONGDING_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/YONGDING_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/yongding_1787020266.png",
+      "sourceSha256": "5a0c19b9c7f35e5b90a2291ea3e8ba46f9826487c60d4d3351a68aac6c6156f2",
+      "file": "gate-yongding.webp",
+      "sha256": "eb7674549b0e6065b2fe6d0e1d668b7510e5631114a1cd7ef98195d69a5fe272"
+    },
+    {
+      "id": "ZHIPUHKD-USDT-PERP",
+      "name": "ZhiPu 02513.HK",
+      "instrument": "ZHIPUHKD_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/ZHIPUHKD_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/zhipuhkd_1784620790.png",
+      "sourceSha256": "3ad938eb54dc84962a3ba5e8af631bce50c5fbf77f9e5ed5b5694aca3d34a1b7",
+      "file": "gate-zhipuhkd.webp",
+      "sha256": "b36bd733cd1299680c6af499735913a424e2eb9ac6255a6ee3c90883769d8391"
+    },
+    {
+      "id": "ZIJINMINING-USDT-PERP",
+      "name": "Zijin Mining Group Co., Ltd. 02899.HK",
+      "instrument": "ZIJINMINING_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/ZIJINMINING_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/zijinmining_1785738168.png",
+      "sourceSha256": "d22bd1855153b857b0566f3f69726ed2f03c8de7a086f8e68ed8ce30983c84b2",
+      "file": "gate-zijinmining.webp",
+      "sha256": "13d948bab1a699a7ac449073d4a734432b3565123397a9aae59b4e357e37cb62"
+    },
+    {
+      "id": "ZTT-USDT-PERP",
+      "name": "Jiangsu Zhongtian Technology 600522.SH",
+      "instrument": "ZTT_USDT",
+      "identityUrl": "https://miniapp.gate.com/futures/USDT/ZTT_USDT",
+      "source": "https://icon.staticimgs.com/images/coin_icon/64/ztt_1786068451.png",
+      "sourceSha256": "6d0380a1e9bd01bfda8a4f6d7bb39e53345fc532853200a8583e3c55b22f0953",
+      "file": "gate-ztt.webp",
+      "sha256": "1568ddef5e0c1136e081155474c24e9c4532951527ee66d0d08bf3be12f9424c"
+    }
+  ]
+}

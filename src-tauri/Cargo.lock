@@ -581,6 +581,8 @@ dependencies = [
 name = "crypto-top-monitor"
 version = "1.7.0"
 dependencies = [
+ "base64 0.22.1",
+ "dispatch2",
  "libloading",
  "plist",
  "serde",

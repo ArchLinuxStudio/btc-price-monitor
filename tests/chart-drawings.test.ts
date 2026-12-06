@@ -1,0 +1,236 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  DrawingStore, channelCorners, drawingAnchorAt, drawingAnchorCount, drawingRangeLabel,
+  drawingSegments, projectDrawingAnchor,
+} from "../src/chart-drawings.ts";
+import type { ChartDrawing, DrawingView } from "../src/chart-drawings.ts";
+
+const hour = 3_600_000;
+const start = Date.UTC(2026, 10, 19);
+const hourly: DrawingView = {
+  candles: [0, 1, 2, 3].map((index) => ({ openTime: start + index * hour })),
+  intervalMs: hour, viewport: { start: 0, count: 4 },
+  plot: { left: 20, top: 10, width: 400, height: 100 }, low: 100, high: 200,
+};
+const anchor = { time: start + hour, price: 175 };
+const trend: ChartDrawing = {
+  tool: "trend", start: anchor, end: { time: start + 2 * hour, price: 125 },
+};
+
+test("placement uses an actual visible candle, with the crosshair price, and rejects blank margins", () => {
+  assert.deepEqual(drawingAnchorAt({ x: 170, y: 35 }, hourly), anchor);
+  assert.equal(drawingAnchorAt({ x: 19, y: 35 }, hourly), null);
+  const panned = { ...hourly, viewport: { start: -2, count: 4 } };
+  assert.equal(drawingAnchorAt({ x: 70, y: 35 }, panned), null);
+  assert.equal(drawingAnchorAt({ x: 270, y: 35 }, panned)?.time, start);
+});
+
+test("stored UTC/price anchors survive prepending, different interval sizes and price-scale changes", () => {
+  assert.deepEqual(projectDrawingAnchor(anchor, hourly), { x: 170, y: 35 });
+  const prepended = {
+    ...hourly, candles: [{ openTime: start - hour }, ...hourly.candles], viewport: { start: 1, count: 4 },
+  };
+  assert.deepEqual(projectDrawingAnchor(anchor, prepended), { x: 170, y: 35 });
+  const coarse = {
+    ...hourly, candles: [{ openTime: start }, { openTime: start + 2 * hour }],
+    intervalMs: 2 * hour, viewport: { start: 0, count: 2 }, low: 150,
+  };
+  assert.deepEqual(projectDrawingAnchor(anchor, coarse), { x: 120, y: 60 });
+  assert.deepEqual(projectDrawingAnchor(anchor, hourly), { x: 170, y: 35 });
+});
+
+test("missing market buckets occupy the real gap and out-of-history times do not stick to edge candles", () => {
+  const sparse = { ...hourly, candles: [{ openTime: start }, { openTime: start + 4 * hour }] };
+  assert.equal(projectDrawingAnchor({ ...anchor, time: start + 2 * hour }, sparse).x, 120);
+  assert.equal(projectDrawingAnchor({ ...anchor, time: start - hour }, sparse).x, -30);
+  assert.equal(projectDrawingAnchor({ ...anchor, time: start + 9 * hour }, sparse).x, 670);
+});
+
+test("log drawing anchors round-trip through the crosshair and Fibonacci lines preserve their prices", () => {
+  const log: DrawingView = { ...hourly, low: 10, high: 1000, mode: "log" };
+  const middle = { time: start + hour, price: 100 };
+  const point = projectDrawingAnchor(middle, log);
+  assert.ok(Math.abs(point.y - 60) < 1e-9);
+  assert.ok(Math.abs(drawingAnchorAt(point, log)!.price - 100) < 1e-9);
+  const fib: ChartDrawing = { tool: "fibonacci", start: { ...anchor, price: 25 }, end: { ...trend.end!, price: 225 } };
+  const half = drawingSegments(fib, log).find(segment => segment.label === "50%")!;
+  assert.ok(Math.abs(half.start.y - projectDrawingAnchor({ ...anchor, price: 125 }, log).y) < 1e-9);
+});
+
+test("both offscreen endpoints can make a visible trend segment, preserving the real slope", () => {
+  const crossing: ChartDrawing = {
+    tool: "trend", start: { time: start - hour, price: 100 },
+    end: { time: start + 4 * hour, price: 200 },
+  };
+  assert.deepEqual(drawingSegments(crossing, hourly), [{ start: { x: 20, y: 100 }, end: { x: 420, y: 20 } }]);
+  const offscreen = { ...crossing, start: { time: start + 6 * hour, price: 150 } };
+  assert.deepEqual(drawingSegments(offscreen, hourly), []);
+});
+
+test("horizontal and vertical lines span the plot and disappear when their price or time leaves the scale", () => {
+  assert.deepEqual(drawingSegments({ tool: "horizontal", start: anchor }, hourly),
+    [{ start: { x: 20, y: 35 }, end: { x: 420, y: 35 } }]);
+  assert.deepEqual(drawingSegments({ tool: "vertical", start: anchor }, hourly),
+    [{ start: { x: 170, y: 10 }, end: { x: 170, y: 110 } }]);
+  assert.deepEqual(drawingSegments({ tool: "horizontal", start: { ...anchor, price: 210 } }, hourly), []);
+  assert.deepEqual(drawingSegments({ tool: "vertical", start: { ...anchor, time: start - hour } }, hourly), []);
+});
+
+test("rectangles preserve four boundaries and Fibonacci levels retrace from the second price", () => {
+  const rectangle = drawingSegments({ ...trend, tool: "rectangle" }, hourly);
+  assert.equal(rectangle.length, 4);
+  assert.deepEqual(rectangle[0], { start: { x: 170, y: 35 }, end: { x: 270, y: 35 } });
+  assert.deepEqual(rectangle[3].end, rectangle[0].start);
+  const retracement = drawingSegments({ ...trend, tool: "fibonacci" }, hourly);
+  assert.deepEqual(retracement.map((s) => s.label), ["0%", "23.6%", "38.2%", "50%", "61.8%", "78.6%", "100%"]);
+  assert.deepEqual(retracement[0], { start: { x: 170, y: 85 }, end: { x: 270, y: 85 }, label: "0%" });
+  assert.equal(retracement[3].start.y, 60);
+  assert.equal(retracement[6].end.y, 35);
+  const reversed = drawingSegments({ tool: "fibonacci", start: trend.end!, end: trend.start }, hourly);
+  assert.equal(reversed[0].start.y, 35);
+  assert.equal(reversed[6].end.y, 85);
+});
+
+function memoryStorage() {
+  const values = new Map<string, string>();
+  return { values, getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); } };
+}
+
+test("rays are clipped in their actual direction and extended lines reach both edges", () => {
+  assert.deepEqual(drawingSegments({ tool: "horizontal-ray", start: anchor }, hourly),
+    [{ start: { x: 170, y: 35 }, end: { x: 420, y: 35 } }]);
+  assert.deepEqual(drawingSegments({ tool: "horizontal-ray", start: { ...anchor, time: start + 8 * hour } }, hourly), []);
+  assert.deepEqual(drawingSegments({ tool: "horizontal-ray", start: { ...anchor, time: start - hour } }, hourly),
+    [{ start: { x: 20, y: 35 }, end: { x: 420, y: 35 } }]);
+  assert.deepEqual(drawingSegments({ ...trend, tool: "ray" }, hourly),
+    [{ start: { x: 170, y: 35 }, end: { x: 320, y: 110 } }]);
+  const reversed = { tool: "ray", start: trend.end!, end: anchor } as const;
+  assert.deepEqual(drawingSegments(reversed, hourly),
+    [{ start: { x: 270, y: 85 }, end: { x: 120, y: 10 } }]);
+  assert.deepEqual(drawingSegments({ ...trend, tool: "extended" }, hourly),
+    [{ start: { x: 120, y: 10 }, end: { x: 320, y: 110 } }]);
+  assert.deepEqual(drawingSegments({ ...reversed, end: reversed.start }, hourly), []);
+  const vertical = { ...trend, tool: "extended", end: { ...anchor, price: 130 } } as const;
+  assert.deepEqual(drawingSegments(vertical, hourly),
+    [{ start: { x: 170, y: 10 }, end: { x: 170, y: 110 } }]);
+  const collapsed = { ...trend, tool: "ray", start: { ...anchor, time: start + hour / 4 },
+    end: { ...anchor, time: start + hour / 2 } } as const;
+  assert.deepEqual(drawingSegments(collapsed, hourly),
+    [{ start: { x: 70, y: 35 }, end: { x: 420, y: 35 } }]);
+});
+
+test("a parallel channel passes through each handle, spans an outside third anchor, and clips its midline", () => {
+  const channel: ChartDrawing = {
+    tool: "channel", start: { time: start + hour, price: 160 }, end: { time: start + 2 * hour, price: 170 },
+    third: { time: start + 3 * hour, price: 160 },
+  };
+  assert.deepEqual(channelCorners(channel, hourly), [
+    { x: 170, y: 50 }, { x: 370, y: 30 }, { x: 370, y: 50 }, { x: 170, y: 70 },
+  ]);
+  assert.deepEqual(drawingSegments(channel, hourly), [
+    { start: { x: 170, y: 50 }, end: { x: 370, y: 30 } },
+    { start: { x: 170, y: 70 }, end: { x: 370, y: 50 } },
+    { start: { x: 170, y: 60 }, end: { x: 370, y: 40 }, dashed: true },
+  ]);
+  assert.deepEqual(drawingSegments({ ...channel, third: undefined }, hourly),
+    [{ start: { x: 170, y: 50 }, end: { x: 270, y: 40 } }]);
+  assert.deepEqual(drawingSegments({ ...channel, third: { time: start, price: 240 } }, hourly)
+    .map(s => s.dashed), [undefined, true]);
+  const vertical = { ...channel, end: { time: start + hour, price: 140 } };
+  assert.deepEqual(channelCorners(vertical, hourly),
+    [{ x: 170, y: 50 }, { x: 170, y: 70 }, { x: 370, y: 70 }, { x: 370, y: 50 }]);
+});
+
+test("range labels measure signed prices, elapsed UTC time and observed bar distances across trading gaps", () => {
+  const view = { ...hourly, candles: [0, 1, 58].map(h => ({ openTime: start + h * hour })) };
+  const range: ChartDrawing = { tool: "range", start: { time: start + hour, price: 150 },
+    end: { time: start + 58 * hour, price: 120 } };
+  assert.equal(drawingSegments(range, view).length, 4);
+  assert.deepEqual(drawingRangeLabel(range, view), ["价差 −30.00（−20.00%）", "2天 9小时 · 1 根"]);
+  assert.deepEqual(drawingRangeLabel({ ...range, start: range.end!, end: range.start }, view),
+    ["价差 +30.00（+25.00%）", "2天 9小时 · 1 根"]);
+  const outside = { ...range, end: { time: start + 76 * hour, price: 150 } };
+  assert.deepEqual(drawingRangeLabel(outside, view), ["价差 0.00（0.00%）", "3天 3小时"]);
+  assert.deepEqual(drawingRangeLabel({ ...range, end: { time: start + 17 * hour, price: 150 } }, view),
+    ["价差 0.00（0.00%）", "16小时"]);
+  assert.deepEqual(drawingRangeLabel({ tool: "range", start: { time: start, price: 0 },
+    end: { time: start, price: 110 } }, view), ["价差 +110.00", "0分 · 0 根"]);
+});
+
+test("all new tools round trip alongside existing v1 drawings and reject missing or foreign handles", () => {
+  const storage = memoryStorage();
+  const models: ChartDrawing[] = [trend, { tool: "horizontal-ray", start: anchor },
+    { ...trend, tool: "ray" }, { ...trend, tool: "extended" }, { ...trend, tool: "range" },
+    { ...trend, tool: "channel", third: { time: start, price: 155 } }];
+  assert.deepEqual(models.map(d => drawingAnchorCount(d.tool)), [2, 1, 2, 2, 2, 3]);
+  const store = new DrawingStore(() => storage);
+  assert.equal(store.write("BTC-USD", "coinbase", models), true);
+  for (const invalid of [
+    { ...trend, tool: "channel" }, { ...trend, tool: "horizontal-ray" }, { ...trend, third: anchor },
+    { tool: "ray", start: anchor }, { tool: "toString", start: anchor, end: anchor },
+  ]) assert.equal(store.write("BTC-USD", "coinbase", [invalid as ChartDrawing]), false);
+  assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), models);
+});
+
+test("completed drawings round trip, stay scoped by exchange and product, and deletions persist", () => {
+  const storage = memoryStorage();
+  const store = new DrawingStore(() => storage);
+  assert.equal(store.write("BTC-USD", "coinbase", [trend]), true);
+  const reopened = new DrawingStore(() => storage);
+  assert.deepEqual(reopened.read("BTC-USD", "coinbase"), [trend]);
+  assert.deepEqual(reopened.read("BTC-USD", "bybit"), []);
+  assert.deepEqual(reopened.read("BTC-USDT", "coinbase"), []);
+  assert.equal(reopened.write("BTC-USD", "coinbase", []), true);
+  assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), []);
+});
+
+test("malformed and future snapshots are preserved while session edits stay usable", () => {
+  const storage = memoryStorage();
+  new DrawingStore(() => storage).write("BTC-USD", "coinbase", [trend]);
+  const [key] = storage.values.keys();
+  const incomplete = { tool: "rectangle", start: anchor };
+  const badPrice = { tool: "horizontal", start: { price: "1", time: start } };
+  const mixed = JSON.stringify({ version: 1, drawings: [trend, incomplete, badPrice] });
+  for (const raw of ["{", JSON.stringify({ version: 2, drawings: [] }), mixed]) {
+    storage.setItem(key, raw);
+    const store = new DrawingStore(() => storage);
+    assert.deepEqual(store.read("BTC-USD", "coinbase"), raw === mixed ? [trend] : []);
+    assert.equal(store.canPersist("BTC-USD", "coinbase"), false);
+    assert.equal(store.write("BTC-USD", "coinbase", [trend]), false);
+    assert.deepEqual(store.read("BTC-USD", "coinbase"), [trend]);
+    assert.equal(storage.getItem(key), raw);
+  }
+});
+
+test("a blocked storage getter and quota errors retain session drawings; a later successful write saves them", () => {
+  const blocked = new DrawingStore(() => { throw new Error("Storage blocked"); });
+  assert.deepEqual(blocked.read("BTC-USD", "coinbase"), []);
+  assert.equal(blocked.write("BTC-USD", "coinbase", [trend]), false);
+  assert.deepEqual(blocked.read("BTC-USD", "coinbase"), [trend]);
+  const storage = memoryStorage();
+  let quotaFull = true;
+  const store = new DrawingStore(() => ({
+    getItem: storage.getItem,
+    setItem: (key, value) => {
+      if (quotaFull) throw new Error("Quota exceeded");
+      storage.setItem(key, value);
+    },
+  }));
+  assert.equal(store.write("BTC-USD", "coinbase", [trend]), false);
+  assert.deepEqual(store.read("BTC-USD", "coinbase"), [trend]);
+  quotaFull = false;
+  assert.equal(store.write("BTC-USD", "coinbase", [trend]), true);
+  assert.equal(store.canPersist("BTC-USD", "coinbase"), true);
+});
+
+test("an already loaded session preserves a later external update to the same document", () => {
+  const storage = memoryStorage();
+  const first = new DrawingStore(() => storage);
+  const second = new DrawingStore(() => storage);
+  first.read("BTC-USD", "coinbase");
+  assert.equal(second.write("BTC-USD", "coinbase", [trend]), true);
+  assert.equal(first.write("BTC-USD", "coinbase", []), false);
+  assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), [trend]);
+});

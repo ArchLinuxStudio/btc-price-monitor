@@ -30,6 +30,24 @@ test("covers Micron plus company, fund and crypto identities without crossing ma
     productIcon({ id: "IBIT-USDT-PERP", symbol: "IBIT.P" }).source);
 });
 
+test("shows verified OKB, Anthropic and Micron artwork for their listed markets", () => {
+  const source = (id: string) => productIcon({ id, symbol: id.split("-")[0] }).source;
+  assert.equal(source("OKB-USDT"), "./product-icons/okx-okb.png");
+  assert.equal(source("OKB-USDT-CRYPTO-PERP"), source("OKB-USDT"));
+  assert.equal(source("ANT-USDT-PERP"), "./product-icons/stock-anthropic.svg");
+  assert.equal(source("ANTHROPIC-USDT-PERP"), source("ANT-USDT-PERP"));
+  assert.equal(source("MU-USDT-PERP"), "./product-icons/okx-tradfi-mu.png");
+  assert.ok(source("LINK-USDT"));
+  assert.equal(source("LINK-USDT-CRYPTO-PERP"), source("LINK-USDT"));
+  assert.ok(source("XAU-USDT-COMMODITY-PERP"));
+  assert.equal(source("AKESO-USDT-PERP"), "./product-icons/gate-akeso.webp");
+  assert.notEqual(source("USDE-USDT-PERP"), source("USDE-USDT"));
+  // Bybit ANTA tracks Antalpha, while Gate ANTA tracks ANTA Sports.
+  for (const id of ["ANTA-USDT-PERP", "OKB-USDT-PERP", "ANT-USDT-CRYPTO-PERP", "MU-USDT", "XAU-USDT-PERP"]) {
+    assert.equal(source(id), null, id);
+  }
+});
+
 test("unknown or untrusted identities get stable local initials with no image request", () => {
   const product = { id: "NEWCOIN-USD", symbol: "NEWCOIN" };
   const icon = productIcon(product);

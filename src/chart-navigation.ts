@@ -424,7 +424,7 @@ export class ChartNavigation {
         this.historyComplete = page.historyComplete === true
           || (page.historyComplete !== false && page.nextBefore === 0);
         const prepended = this.prependPage(page);
-        const densePage = prepended >= CANDLE_HISTORY_LIMIT && page.nextBefore < before;
+        const densePage = prepended >= (page.capacity ?? CANDLE_HISTORY_LIMIT) && page.nextBefore < before;
         if (densePage) densePages += 1;
         if (prepended === 0) {
           this.prefetchPaused = true;

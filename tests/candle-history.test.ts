@@ -6,6 +6,7 @@ import {
   CandleHistoryError,
   candleIntervalLabel,
   candleSourceLabel,
+  supportedCandleIntervals,
   createCandleHistoryLoader,
   fetchCandleHistory,
   fetchCandleHistoryPage,
@@ -57,14 +58,16 @@ async function rejectsWithCode(
   ));
 }
 
-test("exports the five common candle intervals and supported source labels", () => {
-  assert.deepEqual(CANDLE_INTERVALS, [
-    { value: "1m", label: "1分" },
-    { value: "5m", label: "5分" },
-    { value: "15m", label: "15分" },
-    { value: "1h", label: "1小时" },
-    { value: "1d", label: "1天" },
-  ]);
+test("exposes only intervals supported for the selected source", () => {
+  const intervals = (source: MarketSource | null) => supportedCandleIntervals(source).map(({ value }) => value);
+  assert.deepEqual(CANDLE_INTERVALS.map(({ value }) => value),
+    ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "1w"]);
+  assert.deepEqual(intervals("coinbase"), ["1m", "5m", "15m", "30m", "1h", "4h", "6h", "1d", "1w"]);
+  assert.deepEqual(intervals("gate"), ["1m", "5m", "15m", "30m", "1h", "4h", "8h", "1d", "1w"]);
+  assert.deepEqual(intervals("bybit"), ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "12h", "1d", "1w"]);
+  assert.deepEqual(intervals("okx"), intervals("bybit"));
+  assert.deepEqual(intervals(null), []);
+  assert.deepEqual(intervals("bitfinex"), []);
   assert.equal(candleIntervalLabel("15m"), "15分");
   assert.equal(candleSourceLabel("coinbase"), "Coinbase");
   assert.equal(candleSourceLabel("bybit"), "Bybit");
@@ -72,10 +75,90 @@ test("exports the five common candle intervals and supported source labels", () 
   assert.equal(candleSourceLabel("kraken"), null);
   assert.equal(candleSourceLabel(null), null);
   assert.throws(
-    () => candleIntervalLabel("30m" as CandleInterval),
+    () => candleIntervalLabel("11m" as CandleInterval),
     (error: unknown) => error instanceof CandleHistoryError && error.code === "invalid-interval",
   );
 });
+
+test("uses exact native durations and UTC weekly mappings for new source intervals", async () => {
+  const monday = Date.UTC(2026, 10, 23);
+  const now = () => monday + 180_000;
+  const swaps = { ...MU_PRODUCT, okxSymbol: "MU-USDT-SWAP" };
+  for (const [source, product, mapping] of [
+    ["bybit", MU_PRODUCT, { "3m": "3", "30m": "30", "2h": "120", "4h": "240", "6h": "360", "12h": "720", "1w": "W" }],
+    ["gate", MU_PRODUCT, { "30m": "30m", "4h": "4h", "8h": "8h", "1w": "1w" }],
+    ["okx", swaps, { "3m": "3m", "30m": "30m", "2h": "2H", "4h": "4H", "6h": "6Hutc", "12h": "12Hutc", "1w": "1Wutc" }],
+    ["coinbase", BTC_PRODUCT, { "6h": "21600" }],
+  ] as const) {
+    for (const [interval, expected] of Object.entries(mapping)) {
+      let called = false;
+      await fetchCandleHistoryPage({ product, marketSource: source, interval: interval as CandleInterval, now,
+        fetchImpl: async (url) => {
+          called = true;
+          const query = new URL(url).searchParams;
+          assert.equal(query.get(source === "okx" ? "bar" : source === "coinbase" ? "granularity" : "interval"), expected);
+          if (source === "okx") return response({ code: "0", data: [] });
+          if (source === "bybit") return response({ retCode: 0, result: { symbol: "MUUSDT", list: [] } });
+          return response([]);
+        },
+      });
+      assert.ok(called);
+    }
+  }
+  await rejectsWithCode(fetchRecentCandleHistory({
+    product: BTC_PRODUCT, marketSource: "coinbase", interval: "8h", now,
+    fetchImpl: async () => { throw new Error("unexpected request"); },
+  }), "invalid-interval");
+  await rejectsWithCode(fetchRecentCandleHistory({
+    product: MU_PRODUCT, marketSource: "gate", interval: "1w", now,
+    fetchImpl: async () => response([{ t: monday / 1000 - 86_400, o: 10, h: 11, l: 9, c: 10 }]),
+  }), "malformed-response");
+});
+
+for (const [interval, componentMinutes, count] of [
+  ["30m", 15, 2], ["4h", 60, 4], ["1w", 1440, 7],
+] as const) {
+  test(`Coinbase ${interval} combines sorted real components, preserves gaps and pages at full bucket boundaries`, async () => {
+    const start = Date.UTC(2026, 10, 23);
+    const component = componentMinutes * 60_000;
+    const duration = count * component;
+    const capacity = Math.floor(240 / count);
+    const expectedStart = start - (capacity - 1) * duration;
+    const until = start + component - 1;
+    const row = (t: number, o: number, h: number, l: number, c: number) => [t / 1000, l, h, o, c, 1];
+    const queries: URL[] = [];
+    // Empty intervening bucket; oldest row of the older group has the opening price.
+    const data = [
+      row(start, 100, 111, 99, 110),
+      row(start - duration - component, 100, 120, 97, 108),
+      row(start - 2 * duration, 104, 106, 90, 100),
+      row(start, 1, 999, 1, 999),
+      row(expectedStart - component, 201, 210, 200, 205),
+    ];
+    const opts = {
+      marketSource: "coinbase" as const, product: BTC_PRODUCT, interval, now: () => until,
+      fetchImpl: async (url: string) => { queries.push(new URL(url)); return response(data); },
+    };
+    const loader = createCandleHistoryLoader(opts);
+    const page = await loader();
+    const expected = [
+      { openTime: start - 2 * duration, open: 104, high: 120, low: 90, close: 108 },
+      { openTime: start, open: 100, high: 111, low: 99, close: 110 },
+    ];
+    assert.deepEqual(page.candles, expected);
+    assert.equal(page.nextBefore, expectedStart);
+    assert.equal(page.capacity, capacity);
+    data.push(row(start + component, 110, 115, 102, 114));
+    const recent = await fetchRecentCandleHistory({ ...opts, now: () => start + component });
+    assert.deepEqual(recent.candles, [expected[0], { ...expected[1], high: 115, close: 114 }]);
+    const older = await loader(page.nextBefore);
+    assert.deepEqual(older.candles, [{ openTime: expectedStart - duration, open: 201, high: 210, low: 200, close: 205 }]);
+    for (const url of queries) assert.equal(url.searchParams.get("granularity"), String(component / 1000));
+    assert.equal(queries[0].searchParams.get("start"), new Date(expectedStart).toISOString());
+    assert.equal(queries[2].searchParams.get("end"), new Date(expectedStart - 1).toISOString());
+    assert.equal(older.nextBefore, expectedStart - capacity * duration);
+  });
+}
 
 test("fetches, validates, de-duplicates, and sorts Coinbase USD spot candles", async () => {
   const now = Date.parse("2026-09-01T12:34:56.789Z");
