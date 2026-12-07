@@ -142,17 +142,17 @@ for (const [interval, componentMinutes, count] of [
     const loader = createCandleHistoryLoader(opts);
     const page = await loader();
     const expected = [
-      { openTime: start - 2 * duration, open: 104, high: 120, low: 90, close: 108 },
-      { openTime: start, open: 100, high: 111, low: 99, close: 110 },
+      { openTime: start - 2 * duration, open: 104, high: 120, low: 90, close: 108, volume: 2 },
+      { openTime: start, open: 100, high: 111, low: 99, close: 110, volume: 1 },
     ];
     assert.deepEqual(page.candles, expected);
     assert.equal(page.nextBefore, expectedStart);
     assert.equal(page.capacity, capacity);
     data.push(row(start + component, 110, 115, 102, 114));
     const recent = await fetchRecentCandleHistory({ ...opts, now: () => start + component });
-    assert.deepEqual(recent.candles, [expected[0], { ...expected[1], high: 115, close: 114 }]);
+    assert.deepEqual(recent.candles, [expected[0], { ...expected[1], high: 115, close: 114, volume: 2 }]);
     const older = await loader(page.nextBefore);
-    assert.deepEqual(older.candles, [{ openTime: expectedStart - duration, open: 201, high: 210, low: 200, close: 205 }]);
+    assert.deepEqual(older.candles, [{ openTime: expectedStart - duration, open: 201, high: 210, low: 200, close: 205, volume: 1 }]);
     for (const url of queries) assert.equal(url.searchParams.get("granularity"), String(component / 1000));
     assert.equal(queries[0].searchParams.get("start"), new Date(expectedStart).toISOString());
     assert.equal(queries[2].searchParams.get("end"), new Date(expectedStart - 1).toISOString());
@@ -182,8 +182,8 @@ test("fetches, validates, de-duplicates, and sorts Coinbase USD spot candles", a
   });
 
   assert.deepEqual(candles, [
-    { openTime: bucket - 120_000, open: 100, high: 105, low: 99, close: 104 },
-    { openTime: bucket - 60_000, open: 102, high: 110, low: 101, close: 109 },
+    { openTime: bucket - 120_000, open: 100, high: 105, low: 99, close: 104, volume: 3 },
+    { openTime: bucket - 60_000, open: 102, high: 110, low: 101, close: 109, volume: 2 },
   ]);
   assert.equal(calls.length, 1);
   const url = new URL(calls[0].url);
@@ -226,6 +226,7 @@ test("fetches Bybit candles with the exact catalog symbol and provider interval"
   });
 
   assert.deepEqual(candles.map((candle) => candle.openTime), [bucket - 3_600_000, bucket]);
+  assert.deepEqual(candles.map(candle => candle.volume), [3, 4]);
   const url = new URL(requestedUrl);
   assert.equal(url.origin, "https://api.bybit.com");
   assert.equal(url.pathname, "/v5/market/kline");
@@ -249,13 +250,14 @@ test("fetches Gate candles with the exact catalog contract and second timestamps
     fetchImpl: async (url) => {
       requestedUrl = url;
       return response([
-        { t: String(bucket / 1_000), o: "100", h: "110", l: "99", c: "109" },
+        { t: String(bucket / 1_000), o: "100", h: "110", l: "99", c: "109", v: "0" },
         { t: String((bucket - 86_400_000) / 1_000), o: "98", h: "105", l: "95", c: "101" },
       ]);
     },
   });
 
   assert.deepEqual(candles.map((candle) => candle.openTime), [bucket - 86_400_000, bucket]);
+  assert.deepEqual(candles.map(candle => candle.volume), [undefined, 0]);
   const url = new URL(requestedUrl);
   assert.equal(url.origin, "https://api.gateio.ws");
   assert.equal(url.pathname, "/api/v4/futures/usdt/candlesticks");

@@ -341,7 +341,9 @@ test("provides one switchable candlestick window with native controls and a comp
     assert.match(chartHtml, new RegExp(`id="${id}"`));
   }
   const topToolbar = chartHtml.match(/<header class="chart-header"[^>]*>[\s\S]*?<\/header>/)?.[0] ?? "";
-  assert.match(topToolbar, /id="chart-symbol"[\s\S]*?id="interval-toolbar"[\s\S]*?id="toggle-grid"/);
+  for (const id of ["chart-symbol", "interval-toolbar", "undo-drawing", "redo-drawing", "toggle-horizontal-grid", "toggle-vertical-grid", "toggle-volume"]) {
+    assert.ok(topToolbar.includes(`id="${id}"`));
+  }
   const toolRail = chartHtml.match(/<nav class="chart-tool-rail"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
   assert.match(toolRail, /id="toggle-crosshair"[\s\S]*?data-drawing-tool="trend"[\s\S]*?id="delete-drawing"/);
   const plotPane = chartHtml.match(/<section class="chart-stage"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";

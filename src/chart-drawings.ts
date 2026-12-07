@@ -80,6 +80,48 @@ export function projectDrawingAnchor(anchor: DrawingAnchor, view: DrawingView): 
   };
 }
 
+// Beyond the cache, use the same nominal slots as projectDrawingAnchor.
+function slotOpen(index: number, { candles, intervalMs }: DrawingView): number {
+  const nearest = Math.max(0, Math.min(index, candles.length - 1));
+  return candles[nearest].openTime + (index - nearest) * intervalMs;
+}
+
+function shiftDrawingTime(time: number, bars: number, view: DrawingView): number {
+  if (bars === 0) return time;
+  const position = candleSlot(time, view);
+  const index = Math.floor(position);
+  const target = index + bars;
+  const open = slotOpen(target, view);
+  if (Number.isInteger(position)) {
+    // Preserve a finer-period anchor's offset within its displayed candle.
+    return open + (time - slotOpen(index, view));
+  }
+  // An existing anchor in a compressed gap keeps its relative position in
+  // the destination interval. It may now fall within an observed candle.
+  return open + Math.round((position - index) * (slotOpen(target + 1, view) - open));
+}
+
+/** Translate by observed chart columns so a session gap cannot stretch a drawing. */
+export function translateDrawing(
+  drawing: ChartDrawing, from: DrawingAnchor, to: DrawingAnchor, view: DrawingView,
+): ChartDrawing | null {
+  const bars = candleSlot(to.time, view) - candleSlot(from.time, view);
+  if (!Number.isSafeInteger(bars)) return null;
+  const move = (anchor: DrawingAnchor): DrawingAnchor => ({
+    time: shiftDrawingTime(anchor.time, bars, view),
+    price: view.mode === "log"
+      ? anchor.price * (to.price / from.price)
+      : anchor.price + (to.price - from.price),
+  });
+  const translated: ChartDrawing = {
+    ...drawing,
+    start: move(drawing.start),
+    ...(drawing.end && { end: move(drawing.end) }),
+    ...(drawing.third && { third: move(drawing.third) }),
+  };
+  return isDrawing(translated) ? translated : null;
+}
+
 // Clip each segment parametrically to the plot, keeping the slope even when
 // both stored endpoints are outside the viewport and history is incomplete.
 function clipSegment(start: ChartPoint, end: ChartPoint, plot: ChartPlot, enter = 0, leave = 1): DrawingSegment | null {

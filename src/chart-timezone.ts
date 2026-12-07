@@ -1,3 +1,5 @@
+import type { ChartTimeMark } from "./chart-time-axis.js";
+
 /** The IANA Etc/GMT names use the POSIX sign convention (west is positive). */
 export const DEFAULT_CHART_TIME_ZONE = "Etc/GMT-8";
 export const CHART_TIME_ZONE_STORAGE_KEY = "crypto-top.chart-time-zone.v1";
@@ -31,10 +33,17 @@ export function resolveChartTimeZone(value: unknown): string {
 
 export interface ChartTimeFormatter {
   axis(epochMs: number, daily: boolean): string;
-  tick(epochMs: number, previousMs: number | null, daily: boolean): string;
+  tickMark(epochMs: number, previousMs: number | null, daily: boolean): ChartTimeMark;
   detail(epochMs: number): string;
   clock(epochMs: number): string;
   offset(epochMs: number): string;
+}
+
+const intradayPeriods = [720, 360, 180, 60, 30, 15, 5];
+
+function calendarWeek(parts: Record<string, string>): number {
+  const day = Date.UTC(+parts.year, +parts.month - 1, +parts.day) / 86_400_000;
+  return Math.floor((day + 3) / 7); // Monday is the first day of the week.
 }
 
 /** Format exchange epochs for display without changing candle buckets or history cursors. */
@@ -46,6 +55,44 @@ export function createChartTimeFormatter(zone: string): ChartTimeFormatter {
   });
   function partsAt(epochMs: number): Record<string, string> {
     return Object.fromEntries(formatter.formatToParts(epochMs).map(({ type, value }) => [type, value]));
+  }
+
+  // Candles keep the same wall-clock label through pan, zoom and live quotes.
+  // Cache the predecessor too: a history prepend can change the first mark.
+  const marks = new Map<number, { previous: number | null; daily: boolean; mark: ChartTimeMark }>();
+  let lastEpoch: number | undefined;
+  let lastParts: Record<string, string> | undefined;
+
+  function timeMark(epoch: number, previousEpoch: number | null, daily: boolean): ChartTimeMark {
+    const cached = marks.get(epoch);
+    if (cached && cached.previous === previousEpoch && cached.daily === daily) return cached.mark;
+    const previous = previousEpoch === null ? null : previousEpoch === lastEpoch ? lastParts : partsAt(previousEpoch);
+    const current = partsAt(epoch);
+    lastEpoch = epoch;
+    lastParts = current;
+    const month = Number(current.month);
+    const day = Number(current.day);
+    const initialDay = !previous && (daily || (current.hour === "00" && current.minute === "00"));
+    let mark: ChartTimeMark;
+    if ((previous && current.year !== previous.year) || (initialDay && month === 1 && day === 1)) {
+      mark = { label: current.year, weight: 100, major: true };
+    } else if ((previous && current.month !== previous.month) || (initialDay && day === 1)) {
+      mark = { label: month + "月", weight: (month - 1) % 3 === 0 ? 90 : 80, major: true };
+    } else if ((previous && current.day !== previous.day) || daily || initialDay) {
+      // Prioritize the first observed session of a week, including after holidays.
+      const weekStart = previous && calendarWeek(current) !== calendarWeek(previous);
+      mark = { label: String(day), weight: weekStart ? 70 : 60, major: !daily };
+    } else {
+      const minutes = +current.hour * 60 + +current.minute;
+      const preceding = previous ? +previous.hour * 60 + +previous.minute : minutes - 1;
+      // The first real bar after a clock boundary owns its mark, even when
+      // the exchange's candles open at :15 or :45 in the display timezone.
+      const level = intradayPeriods.findIndex(period => Math.floor(minutes / period) !== Math.floor(preceding / period));
+      mark = { label: current.hour + ":" + current.minute, weight: level < 0 ? 0 : intradayPeriods.length - level, major: false };
+    }
+    if (marks.size >= 8192) marks.clear();
+    marks.set(epoch, { previous: previousEpoch, daily, mark });
+    return mark;
   }
 
   // Compute the offset at the instant shown. This also works on WebViews that
@@ -69,15 +116,7 @@ export function createChartTimeFormatter(zone: string): ChartTimeFormatter {
       const { year, month, day, hour, minute } = partsAt(epochMs);
       return daily ? `${year.slice(-2)}-${month}-${day}` : `${month}-${day} ${hour}:${minute}`;
     },
-    tick(epochMs, previousMs, daily) {
-      const current = partsAt(epochMs);
-      const previous = previousMs === null ? null : partsAt(previousMs);
-      if (previous && previous.year !== current.year) return current.year + "年";
-      if (daily || !previous || current.month !== previous.month || current.day !== previous.day) {
-        return Number(current.month) + "月" + Number(current.day) + "日";
-      }
-      return current.hour + ":" + current.minute;
-    },
+    tickMark: timeMark,
     detail(epochMs) {
       const parts = partsAt(epochMs);
       const { year, month, day, hour, minute } = parts;

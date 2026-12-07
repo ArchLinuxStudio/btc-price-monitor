@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { productDisplaySymbol, productQuoteCurrency, productMarketBadge, productMarketDescription } from "../src/product-labels.js";
+import { candleVolumeUnit, productDisplaySymbol, productQuoteCurrency, productMarketBadge, productMarketDescription } from "../src/product-labels.js";
 import { DEFAULT_PRODUCTS, inferProduct, type Product } from "../src/watchlist.js";
 
 test("display pairs distinguish real USD, USDT spot, perpetuals and exact Bybit aliases", () => {
@@ -10,6 +10,10 @@ test("display pairs distinguish real USD, USDT spot, perpetuals and exact Bybit 
   const aliased: Product = { ...inferProduct("AMD-USDT-PERP")!, bybitSymbol: "AMDSTOCKUSDT", venue: "bybit" };
   assert.equal(productDisplaySymbol(aliased), "AMDSTOCKUSDT.P");
   assert.equal(productDisplaySymbol(aliased, "gate"), "AMDUSDT.P");
+  assert.equal(candleVolumeUnit(aliased, "bybit"), "AMDSTOCK");
+  assert.equal(candleVolumeUnit(aliased, "gate"), "张");
+  assert.equal(candleVolumeUnit(inferProduct("ETH-USDT-CRYPTO-PERP")!, "okx"), "张");
+  assert.equal(candleVolumeUnit(inferProduct("ETH-USDT")!, "okx"), "ETH");
 });
 
 test("OKX market labels distinguish USD, USDT spot and every perpetual class", () => {

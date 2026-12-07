@@ -22,6 +22,13 @@ export function productQuoteCurrency(product: Pick<Product, "quoteCurrency">): "
   return product.quoteCurrency === "USDT" ? "USDT" : "USD";
 }
 
+/** Unit of the quantity field returned by this venue's candle endpoint. */
+export function candleVolumeUnit(product: Product, source: MarketSource | null): string {
+  if (source === "gate" || (source === "okx" && product.marketType === "perpetual")) return "张";
+  if (source === "bybit" && product.bybitSymbol) return product.bybitSymbol.slice(0, -"USDT".length);
+  return product.symbol.replace(/(?:\/USDT|\.P)$/, "");
+}
+
 export function productMarketDescription(product: Product): string {
   if (product.marketType !== "perpetual") return "现货";
   const classes: Record<string, string> = {

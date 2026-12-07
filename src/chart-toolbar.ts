@@ -72,6 +72,7 @@ export function bindChartMenu(toggle: HTMLButtonElement, panel: HTMLElement, sid
 export function createChartToolbar(
   selectInterval: (value: CandleInterval) => void,
   selectStyle: (style: "candles" | "line") => void,
+  redraw: () => void,
 ) {
   const intervalToggle = document.querySelector<HTMLButtonElement>("#interval-menu-toggle")!;
   const intervalPanel = document.querySelector<HTMLElement>("#interval-options")!;
@@ -97,14 +98,42 @@ export function createChartToolbar(
   bindChartMenu(document.querySelector<HTMLButtonElement>("#chart-display-toggle")!,
     document.querySelector<HTMLElement>("#chart-display-options")!, "below");
 
+  const grid = { horizontal: true, vertical: true };
+  for (const axis of ["horizontal", "vertical"] as const) {
+    const button = document.querySelector<HTMLButtonElement>(`#toggle-${axis}-grid`)!;
+    const key = `crypto-top.chart-grid.${axis}.v1`;
+    try { grid[axis] = localStorage.getItem(key) !== "off"; } catch { /* Use the visible grid by default. */ }
+    button.setAttribute("aria-pressed", String(grid[axis]));
+    button.addEventListener("click", () => {
+      grid[axis] = !grid[axis];
+      button.setAttribute("aria-pressed", String(grid[axis]));
+      try { localStorage.setItem(key, grid[axis] ? "on" : "off"); } catch { /* The chart can still redraw. */ }
+      redraw();
+    });
+  }
+
   const ohlcToggle = document.querySelector<HTMLButtonElement>("#toggle-ohlc")!;
+  const volumeToggle = document.querySelector<HTMLButtonElement>("#toggle-volume")!;
+  const volumeKey = "crypto-top.chart-volume.v1";
+  let volumeVisible = true;
+  try { volumeVisible = localStorage.getItem(volumeKey) !== "off"; } catch { /* Optional preference. */ }
+  volumeToggle.setAttribute("aria-pressed", String(volumeVisible));
+  volumeToggle.addEventListener("click", () => {
+    volumeVisible = !volumeVisible;
+    volumeToggle.setAttribute("aria-pressed", String(volumeVisible));
+    try { localStorage.setItem(volumeKey, volumeVisible ? "on" : "off"); } catch { /* Keep the session preference. */ }
+    redraw();
+  });
   const stage = document.querySelector<HTMLElement>("#chart-stage")!;
   ohlcToggle.addEventListener("click", () => {
     const hidden = stage.classList.toggle("hide-ohlc");
     ohlcToggle.setAttribute("aria-pressed", String(!hidden));
+    redraw();
   });
 
   return {
+    grid,
+    get volumeVisible() { return volumeVisible; },
     setIntervals(supported: readonly CandleIntervalOption[], selected: CandleInterval): void {
       intervalMenu.close();
       intervalToggle.disabled = supported.length === 0;

@@ -144,6 +144,7 @@ test("OKX history uses UTC bars, exclusive older cursors and distinct recent end
     const options={product:spot,marketSource:'okx' as const,interval,now:()=>NOW,fetchImpl};
     const page=await fetchCandleHistoryPage(options);
     assert.equal(page.candles[0].open,100); assert.equal(page.nextBefore,DAY);
+    assert.equal(page.candles[0].volume, 1);
     assert.equal(new URL(urls[0]).searchParams.get('bar'),bar);
     await fetchCandleHistoryPage({...options,before:DAY,fetchImpl:async url=>{urls.push(url);return response(envelope([]));}});
     assert.equal(new URL(urls[1]).searchParams.get('after'),String(DAY));

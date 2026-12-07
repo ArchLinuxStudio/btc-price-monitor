@@ -2,24 +2,26 @@ import type { ChartPriceRange, PriceScaleMode } from "./chart-price-scale.js";
 import { priceToY } from "./chart-price-scale.js";
 import { formatUsdPrice } from "./price-format.js";
 
-const PRICE_TICK_SPACING = 64;
-const MAX_PRICE_TICKS = 12;
-const NICE_STEP_MULTIPLIERS = [1, 2, 2.5, 5, 10] as const;
+// A 12px axis label gets two and a half lines of room on the price scale.
+const PRICE_TICK_SPACING = 30;
+const MIN_LINEAR_TICK_SPACING = 24;
+const MAX_PRICE_TICKS = 256;
+const NICE_STEP_MULTIPLIERS = [1, 2, 2.5, 4, 5, 10] as const;
 const preciseFormats = new Map<number, Intl.NumberFormat>();
 
-/** Add precision only when the ordinary quote format would repeat at this zoom. */
+/** Align decimals down the scale and add precision as a manual zoom narrows. */
 export function formatAxisPrice(price: number, range?: ChartPriceRange, height = PRICE_TICK_SPACING): string {
   if (price === 0) return "0.00";
-  const ordinary = formatUsdPrice(price);
-  if (!range || !(price > 0) || !(height > 0)) return ordinary;
+  if (!range || !Number.isFinite(price) || !(price > 0) || !(height > 0)) return formatUsdPrice(price);
   const intervals = Math.max(1, Math.min(MAX_PRICE_TICKS, height / PRICE_TICK_SPACING));
   const step = range.mode === "log" && range.high > range.low * 2
     ? price * Math.expm1((Math.log(range.high) - Math.log(range.low)) / intervals)
     : (range.high - range.low) / intervals;
-  if (!(step > 0) || ordinary !== formatUsdPrice(price + step / 2)) return ordinary;
-  const digits = Math.max(0, Math.ceil(-Math.log10(step)) + 1);
-  if (price < 1e-8 || digits > 20) {
-    const precision = Math.min(16, Math.max(2, Math.ceil(Math.log10(price) - Math.log10(step)) + 1));
+  const logStep = Math.log10(Math.max(Number.MIN_VALUE, step));
+  const ordinaryDigits = price >= 100 ? 2 : price >= 0.01 ? 4 : price >= 0.0001 ? 6 : 8;
+  const digits = Math.max(ordinaryDigits, Math.ceil(-logStep) + 1);
+  if (price < 1e-8 || price >= 1e12 || digits > 20) {
+    const precision = Math.min(16, Math.max(2, Math.ceil(Math.log10(price) - logStep) + 1));
     return price.toExponential(precision);
   }
   let format = preciseFormats.get(digits);
@@ -33,7 +35,7 @@ export function formatAxisPrice(price: number, range?: ChartPriceRange, height =
 function logarithmicTicks(low: number, high: number, height: number, targetCount: number): readonly number[] {
   const range = { low, high, mode: "log" } as const;
   const plot = { top: 0, height };
-  const minGap = Math.min(height, PRICE_TICK_SPACING) * 0.8;
+  const minGap = Math.min(height, PRICE_TICK_SPACING);
   if (high < low * 5) {
     // Within one small price band use familiar decimal amounts at their true log positions.
     const ticks: number[] = [];
@@ -70,7 +72,7 @@ export function chartPriceTicks(low: number, high: number, height: number, mode:
     || height <= 0 || high <= 0 || low > high || (mode === "log" && low <= 0)) return [];
   if (low === high) return [high];
 
-  const targetCount = Math.max(2, Math.min(MAX_PRICE_TICKS, Math.floor(height / PRICE_TICK_SPACING) + 1));
+  const targetCount = Math.max(2, Math.min(MAX_PRICE_TICKS, height / PRICE_TICK_SPACING + 1));
   if (mode === "log") return logarithmicTicks(low, high, height, targetCount);
   const intervals = targetCount - 1;
   const span = high - low;
@@ -84,7 +86,17 @@ export function chartPriceTicks(low: number, high: number, height: number, mode:
   const [coefficientText, exponentText] = rawStep.toExponential().split("e");
   const coefficient = Number(coefficientText);
   const exponent = Number(exponentText);
-  let multiplier = NICE_STEP_MULTIPLIERS.find((candidate) => candidate >= coefficient) ?? 10;
+  const upperIndex = NICE_STEP_MULTIPLIERS.findIndex(candidate => candidate >= coefficient);
+  let multiplier = NICE_STEP_MULTIPLIERS[upperIndex] ?? 10;
+  const lower = NICE_STEP_MULTIPLIERS[upperIndex - 1];
+  // Prefer the closer round price when it still leaves two label heights of room.
+  // Keep the same numerical precision floor and work bound on huge canvases.
+  if (lower !== undefined && coefficient - lower < multiplier - coefficient && Number.isFinite(span)) {
+    const lowerStep = Number(`${lower}e${exponent}`);
+    if (lowerStep >= high * Number.EPSILON && span / lowerStep <= Math.min(MAX_PRICE_TICKS - 1, height / MIN_LINEAR_TICK_SPACING)) {
+      multiplier = lower;
+    }
+  }
   let step = Number(`${multiplier}e${exponent}`);
   if (!Number.isFinite(step)) {
     // The next nice step above 1e308 is outside JavaScript's finite range.

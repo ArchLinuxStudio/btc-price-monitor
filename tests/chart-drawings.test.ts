@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DrawingStore, channelCorners, drawingAnchorAt, drawingAnchorCount, drawingRangeLabel,
-  drawingSegments, projectDrawingAnchor,
+  drawingSegments, projectDrawingAnchor, translateDrawing,
 } from "../src/chart-drawings.ts";
 import type { ChartDrawing, DrawingView } from "../src/chart-drawings.ts";
 
@@ -45,6 +45,40 @@ test("missing market buckets occupy the real gap and out-of-history times do not
   assert.equal(projectDrawingAnchor({ ...anchor, time: start + 2 * hour }, sparse).x, 120);
   assert.equal(projectDrawingAnchor({ ...anchor, time: start - hour }, sparse).x, -30);
   assert.equal(projectDrawingAnchor({ ...anchor, time: start + 9 * hour }, sparse).x, 670);
+});
+
+test("dragging a drawing across a weekend moves all three handles by the same number of chart columns", () => {
+  const view = { ...hourly, candles: [0, 1, 58, 59].map(h => ({ openTime: start + h * hour })) };
+  const channel: ChartDrawing = {
+    tool: "channel", start: { time: start, price: 150 }, end: { time: start + hour, price: 160 },
+    third: { time: start + 58 * hour, price: 145 },
+  };
+  const from = { time: start + hour, price: 155 };
+  const to = { time: start + 58 * hour, price: 160 };
+  const moved = translateDrawing(channel, from, to, view)!;
+  for (const handle of ["start", "end", "third"] as const) {
+    const before = projectDrawingAnchor(channel[handle]!, view);
+    const after = projectDrawingAnchor(moved[handle]!, view);
+    assert.equal(after.x - before.x, 100);
+    assert.equal(after.y - before.y, -5);
+  }
+  assert.deepEqual(translateDrawing(moved, to, from, view), channel);
+  const range = translateDrawing({ tool: "range", start: channel.start, end: channel.end }, from, to, view)!;
+  assert.equal(drawingRangeLabel(range, view)[1], "2天 9小时 · 1 根");
+});
+
+test("body drags retain finer-period offsets, move uncached handles and use ratios on a log axis", () => {
+  const view: DrawingView = { ...hourly, mode: "log", candles: [0, 4, 5].map(h => ({ openTime: start + h * hour })) };
+  const from = { time: start, price: 100 };
+  const to = { time: start + 4 * hour, price: 150 };
+  const finer = { tool: "trend", start: { time: start + hour / 4, price: 30 },
+    end: { time: start + 6.5 * hour, price: 100 } } as const;
+  assert.deepEqual(translateDrawing(finer, from, to, view), {
+    tool: "trend", start: { time: start + 4.25 * hour, price: 45 }, end: { time: start + 7.5 * hour, price: 150 },
+  });
+  const gap = { tool: "vertical", start: { time: start + 2 * hour, price: 100 } } as const;
+  assert.equal(translateDrawing(gap, from, to, view)!.start.time, start + 4.5 * hour);
+  assert.equal(translateDrawing(finer, to, from, { ...view, mode: "linear" }), null);
 });
 
 test("log drawing anchors round-trip through the crosshair and Fibonacci lines preserve their prices", () => {

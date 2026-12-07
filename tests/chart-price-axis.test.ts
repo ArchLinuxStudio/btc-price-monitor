@@ -47,7 +47,7 @@ test("automatic range pads in active scale units, including flat and tiny prices
 });
 
 test("log grid prices are bounded, readable, and spaced in screen pixels across decades", () => {
-  assert.deepEqual(chartPriceTicks(1, 100_000, 320, "log"), [100000, 10000, 1000, 100, 10, 1]);
+  assert.deepEqual(chartPriceTicks(1, 100_000, 320, "log"), [100000, 30000, 10000, 3000, 1000, 300, 100, 30, 10, 3, 1]);
   assert.ok(chartPriceTicks(100, 210, 640, "log").length >= 5);
   assert.deepEqual(chartPriceTicks(0, 100, 320, "log"), []);
   for (const [low, high] of [[0.1, 0.19], [7, 700], [1e-20, 5e19], [Number.MIN_VALUE, Number.MAX_VALUE]]) {
@@ -56,7 +56,7 @@ test("log grid prices are bounded, readable, and spaced in screen pixels across 
     assert.ok(ticks.length > 0);
     assertVisibleTicks(ticks, low, high);
     for (let i = 1; i < ticks.length; i++) {
-      assert.ok(priceToY(ticks[i], plot, range) - priceToY(ticks[i - 1], plot, range) > 45);
+      assert.ok(priceToY(ticks[i], plot, range) - priceToY(ticks[i - 1], plot, range) >= 29.99);
     }
   }
 });
@@ -72,7 +72,7 @@ test("narrow logarithmic and linear windows retain distinct neighboring price la
 });
 
 function assertVisibleTicks(ticks: readonly number[], low: number, high: number): void {
-  assert.ok(ticks.length <= 12, "price labels stay bounded on arbitrarily tall plots");
+  assert.ok(ticks.length <= 256, "price labels stay bounded on arbitrarily tall plots");
   for (const [index, price] of ticks.entries()) {
     assert.ok(Number.isFinite(price) && price > 0 && price >= low && price <= high);
     if (index > 0) assert.ok(price < ticks[index - 1], "ticks are unique and descend");
@@ -81,8 +81,21 @@ function assertVisibleTicks(ticks: readonly number[], low: number, high: number)
 
 test("BTC grid uses readable round prices without expanding the visible scale", () => {
   const ticks = chartPriceTicks(63_240, 64_860, 480);
-  assert.deepEqual(ticks, [64_750, 64_500, 64_250, 64_000, 63_750, 63_500, 63_250]);
+  assert.deepEqual(ticks, Array.from({ length: 16 }, (_, i) => 64_800 - i * 100));
   assertVisibleTicks(ticks, 63_240, 64_860);
+});
+
+test("desktop density uses the available height and keeps round prices fixed while panning", () => {
+  const ticks = chartPriceTicks(60_000, 85_000, 790);
+  assert.equal(ticks.length, 26);
+  assert.equal(ticks[0] - ticks[1], 1_000);
+  const panned = chartPriceTicks(60_400, 85_400, 790);
+  assert.deepEqual(panned, ticks.slice(0, -1));
+  assert.equal(formatAxisPrice(0.12, { low: 0.1, high: 0.15 }, 790), "0.1200");
+  const large = { low: 1e100, high: 1.01e100 };
+  const formatted = chartPriceTicks(large.low, large.high, 790).map(tick => formatAxisPrice(tick, large, 790));
+  assert.equal(new Set(formatted).size, formatted.length);
+  assert.ok(formatted.every(label => label.includes("e+100") && label.length < 16));
 });
 
 test("a taller chart adds grid rows while retaining readable spacing", () => {
@@ -93,23 +106,23 @@ test("a taller chart adds grid rows while retaining readable spacing", () => {
   assert.ok(tall.length > short.length);
   for (const [ticks, height] of [[short, 180], [tall, 640]] as const) {
     assertVisibleTicks(ticks, low, high);
-    assert.ok((ticks[0] - ticks[1]) / (high - low) * height >= 60);
+    assert.ok((ticks[0] - ticks[1]) / (high - low) * height >= 24);
   }
 });
 
 test("fractional boundary prices remain included without binary rounding noise", () => {
-  assert.deepEqual(chartPriceTicks(0.1, 0.3, 192), [0.3, 0.2, 0.1]);
-  assert.deepEqual(chartPriceTicks(0, 1, 256), [1, 0.75, 0.5, 0.25]);
+  assert.deepEqual(chartPriceTicks(0.1, 0.3, 72), [0.3, 0.2, 0.1]);
+  assert.deepEqual(chartPriceTicks(0, 1, 256), [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]);
 });
 
 test("tiny crypto prices retain distinct decimal ticks below 1e-8", () => {
-  const ticks = chartPriceTicks(8e-12, 1.35e-11, 400);
+  const ticks = chartPriceTicks(8e-12, 1.35e-11, 200);
   assert.deepEqual(ticks, [1.3e-11, 1.2e-11, 1.1e-11, 1e-11, 9e-12, 8e-12]);
   assertVisibleTicks(ticks, 8e-12, 1.35e-11);
 });
 
 test("positive labels keep full-scale spacing when padding extends below zero", () => {
-  assert.deepEqual(chartPriceTicks(-100, 100, 256), [100, 50]);
+  assert.deepEqual(chartPriceTicks(-100, 100, 256), [100, 75, 50, 25]);
   assert.deepEqual(chartPriceTicks(-100, 0, 256), []);
 });
 

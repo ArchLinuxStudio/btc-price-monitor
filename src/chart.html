@@ -15,7 +15,7 @@
       <header class="chart-header" aria-label="图表工具栏">
         <h1 class="symbol-heading">
           <button id="show-symbol-details" type="button" aria-label="显示品种详情" aria-expanded="false" aria-controls="chart-sidebar-panel">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 19.5h17M5 16l4-5 3 2 6-8m-4 0h4v4"/></svg><span id="chart-symbol">K线图</span>
+            <span id="toolbar-product-icon" aria-hidden="true"></span><span id="chart-symbol">K线图</span>
             <span id="market-badge" class="market-badge">行情</span>
           </button>
         </h1>
@@ -44,17 +44,31 @@
             </button>
           </div>
         </div>
+        <div class="drawing-history" role="group" aria-label="绘图编辑历史">
+          <button id="undo-drawing" type="button" aria-label="撤销绘图编辑" aria-keyshortcuts="Control+Z Meta+Z" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-5 5 5 5M5 10h9a6 6 0 0 1 6 6v2"/></svg>
+          </button>
+          <button id="redo-drawing" type="button" aria-label="重做绘图编辑" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5m4-5h-9a6 6 0 0 0-6 6v2"/></svg>
+          </button>
+        </div>
         <div class="chart-display">
           <button id="chart-display-toggle" type="button" aria-label="图表设置" aria-expanded="false" aria-controls="chart-display-options">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 1-2h4l1 2 2 1 2.1.2 2 3.4-1.1 1.9V13l1.1 2-2 3.4-2.1.2-2 1-1 2h-4l-1-2-2-1-2.1-.2-2-3.4L4 13v-2.5l-1.1-1.9 2-3.4L7 5Z"/><circle cx="12" cy="11.8" r="3.35"/></svg>
           </button>
           <div id="chart-display-options" class="chart-tool-popup" role="group" aria-label="图表设置" hidden>
             <div class="tool-popup-heading">图表显示</div>
-            <button id="toggle-grid" type="button" aria-label="显示网格" aria-pressed="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></svg><span>网格线</span>
+            <button id="toggle-horizontal-grid" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>水平网格线</span>
+            </button>
+            <button id="toggle-vertical-grid" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18m6-18v18m6-18v18"/></svg><span>垂直网格线</span>
             </button>
             <button id="toggle-ohlc" type="button" aria-label="显示开高低收数据" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v16m6-13v16m6-19v13M3 8h3m0 4h3m0 1h3m0 3h3m0-10h3m0 4h3"/></svg><span>开高低收数据</span>
+            </button>
+            <button id="toggle-volume" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 17v-7m5 7V4m5 13v-5m5 5V7"/></svg><span>成交量</span>
             </button>
           </div>
         </div>
@@ -159,6 +173,7 @@
               <span id="legend-change" aria-label="相对前收盘的涨跌幅"></span>
             </div>
             <span class="legend-time" id="legend-time">最新 K 线</span>
+            <div class="legend-volume" id="legend-volume" hidden><span id="volume-unit">成交量</span> <span id="volume-value"></span></div>
           </div>
           <span class="axis-currency" id="axis-currency" aria-label="价格单位">USD</span>
         </header>

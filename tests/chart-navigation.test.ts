@@ -103,6 +103,9 @@ test("recent candles replace known buckets and append sorted real buckets withou
   navigation.mergeRecentCandles([updated, appended]);
   assert.equal(navigation.candles, previous);
   assert.deepEqual(changes, [0]);
+  navigation.mergeRecentCandles([{ ...updated, volume: 17 }]);
+  assert.equal(navigation.candles[1].volume, 17);
+  assert.deepEqual(changes, [0, 0]);
 });
 
 test("new real buckets follow an aligned latest viewport without changing its scale", () => {

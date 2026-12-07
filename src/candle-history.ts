@@ -9,6 +9,8 @@ export interface Candle {
   high: number;
   low: number;
   close: number;
+  /** Exchange-reported quantity for this candle, in its venue's native unit. */
+  volume?: number;
 }
 
 export interface CandleIntervalOption {
@@ -304,6 +306,7 @@ function parseCandle(
   highValue: unknown,
   lowValue: unknown,
   closeValue: unknown,
+  volumeValue: unknown,
 ): Candle | null {
   const openTime = normalizedOpenTime(openTimeValue, multiplier);
   const open = finiteNumber(openValue);
@@ -324,7 +327,12 @@ function parseCandle(
     || high < Math.max(open, close)
     || low > Math.min(open, close)
   ) return null;
-  return { openTime, open, high, low, close };
+  const candle: Candle = { openTime, open, high, low, close };
+  if (typeof volumeValue === "number" || (typeof volumeValue === "string" && volumeValue.trim() !== "")) {
+    const volume = Number(volumeValue);
+    if (Number.isFinite(volume) && volume >= 0) candle.volume = volume;
+  }
+  return candle;
 }
 
 function parseCoinbasePayload(payload: unknown): Candle[] {
@@ -333,7 +341,7 @@ function parseCoinbasePayload(payload: unknown): Candle[] {
   }
   return payload.map((row) => (
     Array.isArray(row)
-      ? parseCandle(row[0], 1_000, row[3], row[2], row[1], row[4])
+      ? parseCandle(row[0], 1_000, row[3], row[2], row[1], row[4], row[5])
       : null
   )).filter((candle): candle is Candle => candle !== null);
 }
@@ -362,7 +370,7 @@ function parseBybitPayload(payload: unknown, expectedSymbol: string): Candle[] {
   }
   return resultRecord.list.map((row) => (
     Array.isArray(row)
-      ? parseCandle(row[0], 1, row[1], row[2], row[3], row[4])
+      ? parseCandle(row[0], 1, row[1], row[2], row[3], row[4], row[5])
       : null
   )).filter((candle): candle is Candle => candle !== null);
 }
@@ -374,7 +382,7 @@ function parseGatePayload(payload: unknown): Candle[] {
   return payload.map((row) => {
     if (!row || typeof row !== "object") return null;
     const candle = row as Record<string, unknown>;
-    return parseCandle(candle.t, 1_000, candle.o, candle.h, candle.l, candle.c);
+    return parseCandle(candle.t, 1_000, candle.o, candle.h, candle.l, candle.c, candle.v);
   }).filter((candle): candle is Candle => candle !== null);
 }
 
@@ -397,7 +405,7 @@ function parseOkxPayload(payload: unknown): Candle[] {
       || !row.slice(1, 8).every((entry: unknown) => typeof entry === "string"
         && entry.trim() !== "" && Number.isFinite(Number(entry)) && Number(entry) >= 0)
       || (row[8] !== "0" && row[8] !== "1")) return null;
-    return parseCandle(row[0], 1, row[1], row[2], row[3], row[4]);
+    return parseCandle(row[0], 1, row[1], row[2], row[3], row[4], row[5]);
   }).filter((candle): candle is Candle => candle !== null);
 }
 
@@ -445,6 +453,9 @@ function aggregateCandles(rows: readonly Candle[], interval: CandleInterval): Ca
       last.high = Math.max(last.high, row.high);
       last.low = Math.min(last.low, row.low);
       last.close = row.close;
+      const volume = (last.volume ?? NaN) + (row.volume ?? NaN);
+      if (Number.isFinite(volume)) last.volume = volume;
+      else delete last.volume;
     } else {
       candles.push({ ...row, openTime });
     }

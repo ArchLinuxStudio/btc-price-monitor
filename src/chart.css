@@ -1,25 +1,25 @@
 :root {
   color-scheme: dark;
-  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, "Microsoft YaHei", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --pane: #101318;
-  --chrome: #191c22;
-  --gutter: #07090c;
-  --hover: #292d35;
-  --ink: #e1e3e8;
+  --pane: #000;
+  --chrome: #000;
+  --gutter: #222;
+  --hover: #292929;
+  --ink: #dbdbdb;
   --focus: #87b1ff;
   --selected: #7eabff;
-  --chart-grid: #20242b;
-  --chart-border: #32363e;
-  --chart-axis-text: #b8bcc4;
-  --chart-up: #26a69a;
-  --chart-down: #ef5350;
+  --chart-grid: #303030;
+  --chart-border: #303030;
+  --chart-axis-text: #b8b8b8;
+  --chart-up: #089981;
+  --chart-down: #f23645;
   --chart-muted: #969aa5;
   --chart-crosshair: #89909c;
   --rail-width: 52px;
-  --price-axis-width: 94px;
-  --time-axis-height: 30px;
+  --price-axis-width: 72px;
+  --time-axis-height: 28px;
   color: var(--ink);
   background: var(--pane);
 }
@@ -39,11 +39,11 @@ button:focus-visible, select:focus-visible, #candle-canvas:focus-visible {
 .chart-shell {
   display: grid;
   grid-template:
-    "toolbar toolbar toolbar" 46px
+    "toolbar toolbar toolbar" 38px
     "drawing chart sidebar" minmax(0, 1fr)
-    "drawing footer sidebar" 34px / var(--rail-width) minmax(0, 1fr) max-content;
-  column-gap: 3px;
-  row-gap: 2px;
+    "drawing footer sidebar" 39px / var(--rail-width) minmax(0, 1fr) max-content;
+  column-gap: 4px;
+  position: relative;
   height: 100%;
   background: var(--gutter);
 }
@@ -69,6 +69,8 @@ button, select { -webkit-tap-highlight-color: transparent; }
   min-height: 0;
   position: relative;
   overflow: hidden;
+  margin-top: 4px;
+  border-radius: 4px 4px 0 0;
   background: var(--pane);
 }
 #candle-canvas {
@@ -100,9 +102,9 @@ button, select { -webkit-tap-highlight-color: transparent; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 12px;
+  gap: 0 8px;
   min-width: 0;
-  padding: 6px 10px;
+  padding: 4px 8px;
   font-variant-numeric: tabular-nums;
 }
 .legend-instrument, .legend-values, .legend-time {
@@ -113,8 +115,8 @@ button, select { -webkit-tap-highlight-color: transparent; }
 .legend-instrument {
   min-width: 0;
   gap: 6px;
-  font-size: 14px;
-  font-weight: 550;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 23px;
 }
 #product-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -131,8 +133,11 @@ button, select { -webkit-tap-highlight-color: transparent; }
 #feed-indicator[data-stale="true"] { background: var(--chart-muted); box-shadow: none; }
 .legend-values { flex-wrap: wrap; column-gap: 7px; font-size: 12px; line-height: 19px; }
 .legend-values > span { display: inline-flex; gap: 2px; }
-.legend-values[data-direction="up"], #legend-change[data-direction="up"] { color: #40b9ac; }
-.legend-values[data-direction="down"], #legend-change[data-direction="down"] { color: #ff7771; }
+.legend-values[data-direction="up"], #legend-change[data-direction="up"], #volume-value[data-direction="up"] { color: var(--chart-up); }
+.legend-values[data-direction="down"], #legend-change[data-direction="down"], #volume-value[data-direction="down"] { color: var(--chart-down); }
+.legend-volume { flex-basis: 100%; font-size: 12px; line-height: 18px; }
+.legend-volume span { background: var(--pane); }
+#volume-value { margin-left: 4px; }
 .ohlc-label, #legend-change[data-direction="flat"] { color: var(--chart-axis-text); }
 .legend-time { color: var(--chart-muted); font-size: 11px; }
 .axis-currency {
@@ -173,16 +178,17 @@ button, select { -webkit-tap-highlight-color: transparent; }
 #current-price-marker, #history-start-marker, .crosshair-marker {
   position: absolute;
   padding: 0 6px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 2px;
-  font: 500 12px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: 12px/20px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
 }
-#current-price-marker { color: #041110; background: var(--chart-up); }
-#current-price-marker[data-direction="down"] { color: #190304; background: var(--chart-down); }
+#current-price-marker, #crosshair-price { padding-left: 8px; text-align: left; }
+#current-price-marker { color: white; background: var(--chart-up); }
+#current-price-marker[data-direction="down"] { background: var(--chart-down); }
 #current-price-marker[data-direction="stale"] { color: #101113; background: #a1a4ab; }
 #current-price-status { display: block; padding-bottom: 2px; font-size: 10px; line-height: 14px; }
 
@@ -206,7 +212,7 @@ button, select { -webkit-tap-highlight-color: transparent; }
 }
 #history-start-marker svg { width: 12px; height: 12px; flex: none; }
 #history-start-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.crosshair-marker { height: 24px; color: #fff; background: #535861; }
+.crosshair-marker { height: 20px; color: #fff; background: #474747; }
 
 #price-axis-drag {
   position: absolute;
@@ -365,6 +371,7 @@ button, select { -webkit-tap-highlight-color: transparent; }
   gap: 7px;
   padding: 0 8px;
   background: var(--pane);
+  border-top: 1px solid var(--gutter);
   font-variant-numeric: tabular-nums;
 }
 .date-ranges, .history-navigation { flex: none; gap: 1px; }
@@ -427,7 +434,10 @@ button, select { -webkit-tap-highlight-color: transparent; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 800px) {
-  :root { --rail-width: 44px; }
+  .chart-shell {
+    grid-template: "toolbar toolbar" 38px "drawing chart" minmax(0, 1fr)
+      "drawing footer" 39px / var(--rail-width) minmax(0, 1fr);
+  }
   .chart-legend { column-gap: 7px; padding: 4px 7px; }
   .legend-instrument { font-size: 13px; }
   .chart-footer { gap: 4px; padding: 0 5px; }

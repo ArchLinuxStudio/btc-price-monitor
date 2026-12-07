@@ -1,5 +1,5 @@
 .chart-sidebar {
-  --rail-width: 46px;
+  --rail-width: 45px;
   grid-area: sidebar;
   position: relative;
   z-index: 5;
@@ -8,6 +8,8 @@
   min-height: 0;
   color: var(--ink);
   background: var(--chrome);
+  margin-top: 4px;
+  border-radius: 4px 0 0 0;
 }
 .chart-sidebar [hidden] { display: none; }
 .chart-sidebar button {
@@ -129,5 +131,18 @@
     max-width: calc(100vw - 94px);
     border-left: 1px solid var(--chart-border, #30343d);
     box-shadow: -4px 0 14px rgb(0 0 0 / 20%);
+  }
+}
+@media (max-width: 800px) {
+  .chart-sidebar { position: absolute; inset: 0 0 auto auto; height: 38px; margin: 0; }
+  .sidebar-rail { flex-direction: row; align-items: center; width: auto; flex-basis: auto; padding: 0 3px; }
+  .sidebar-rail button { width: 34px; height: 32px; }
+  #chart-sidebar-panel {
+    top: 42px;
+    right: 0;
+    bottom: auto;
+    height: calc(100vh - 81px);
+    border: 1px solid var(--chart-border);
+    border-radius: 4px;
   }
 }

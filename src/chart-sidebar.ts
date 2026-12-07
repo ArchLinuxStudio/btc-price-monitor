@@ -1,14 +1,16 @@
 import type { Candle } from "./candle-history.js";
 import { toolNames, type ChartDrawingController } from "./chart-drawing-controller.js";
 import type { ChartDrawing } from "./chart-drawings.js";
+import { formatAxisPrice } from "./chart-price-axis.js";
 import type { ChartSelection } from "./chart-selection.js";
+import type { ChartTimeFormatter } from "./chart-timezone.js";
 import { formatUsdPrice } from "./price-format.js";
 import { createProductIcon } from "./product-icons.js";
 import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 
 type Panel = "data" | "objects";
 
-export function createChartSidebar(controller: ChartDrawingController) {
+export function createChartSidebar(controller: ChartDrawingController, clock: { readonly formatter: ChartTimeFormatter }) {
   const side = document.querySelector<HTMLElement>(".chart-sidebar")!;
   const field = (name: string) => side.querySelector<HTMLElement>("#sidebar-" + name)!;
   const panel = side.querySelector<HTMLElement>("#chart-sidebar-panel")!;
@@ -43,6 +45,7 @@ export function createChartSidebar(controller: ChartDrawingController) {
   let shownSelection: ChartSelection | null | undefined;
   let drawings: readonly ChartDrawing[] = [];
   let shownDrawings: readonly ChartDrawing[] | undefined;
+  let shownFormatter: ChartTimeFormatter | undefined;
   let selected = -1;
   let editable = false;
 
@@ -83,8 +86,9 @@ export function createChartSidebar(controller: ChartDrawingController) {
     if (active !== "objects") return;
     const focused = document.activeElement;
     const focusIndex = focused instanceof HTMLButtonElement && list.contains(focused) ? focused.dataset.objectIndex : undefined;
-    if (shownDrawings !== drawings) {
+    if (shownDrawings !== drawings || shownFormatter !== clock.formatter) {
       shownDrawings = drawings;
+      shownFormatter = clock.formatter;
       const fragment = document.createDocumentFragment();
       for (let index = drawings.length - 1; index >= 0; index--) {
         const drawing = drawings[index];
@@ -96,11 +100,11 @@ export function createChartSidebar(controller: ChartDrawingController) {
         const label = document.createElement("span");
         label.textContent = toolNames[drawing.tool];
         button.append(label);
-        if (drawing.tool !== "vertical") {
-          const price = document.createElement("small");
-          price.textContent = formatUsdPrice(drawing.start.price);
-          button.append(price);
-        }
+        const value = document.createElement("small");
+        value.textContent = drawing.tool === "vertical"
+          ? clock.formatter.detail(drawing.start.time)
+          : formatAxisPrice(drawing.start.price);
+        button.append(value);
         const item = document.createElement("li");
         item.append(button);
         fragment.append(item);
@@ -188,6 +192,7 @@ export function createChartSidebar(controller: ChartDrawingController) {
       inspecting = inspection;
       previousClose = priorClose;
       showValues();
+      if (active === "objects" && shownFormatter !== clock.formatter) showObjects();
     },
   };
 }

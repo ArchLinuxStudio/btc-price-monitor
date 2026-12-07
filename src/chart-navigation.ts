@@ -170,7 +170,7 @@ export class ChartNavigation {
     const updated = this.candleData.map((current) => {
       const next = byTime.get(current.openTime);
       if (!next || (next.open === current.open && next.high === current.high
-        && next.low === current.low && next.close === current.close)) return current;
+        && next.low === current.low && next.close === current.close && next.volume === current.volume)) return current;
       changed = true;
       return { ...next };
     });

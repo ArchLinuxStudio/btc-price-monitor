@@ -9,14 +9,26 @@ import {
 const plot = { left: 16, width: 1_200 };
 const measureDate = (): number => 100;
 
+const hour = 3_600_000;
+const firstOpen = Date.UTC(2026, 0, 1);
+const utc = createChartTimeFormatter("UTC");
+
+function hourlyLayout(viewport: { start: number; count: number }, total: number,
+  bounds: typeof plot, measure: (label: string, major: boolean) => number, marker: number | null) {
+  return layoutChartTimeAxis(viewport, total, bounds, index => {
+    const time = firstOpen + index * hour;
+    return utc.tickMark(time, index > 0 ? time - hour : null, false);
+  }, measure, marker);
+}
+
 test("chart dates and the clock cross midnight together in the default fixed UTC+8 zone", () => {
   const epoch = Date.parse("2026-12-31T16:00:01.500Z");
   const format = createChartTimeFormatter(DEFAULT_CHART_TIME_ZONE);
   assert.equal(format.axis(epoch, false), "01-01 00:00");
   assert.equal(format.axis(epoch, true), "27-01-01");
-  assert.equal(format.tick(epoch, epoch - 60_000, false), "2027年");
-  assert.equal(format.tick(epoch, null, false), "1月1日");
-  assert.equal(format.tick(epoch + 60_000, epoch, false), "00:01");
+  assert.equal(format.tickMark(epoch, epoch - 60_000, false).label, "2027");
+  assert.equal(format.tickMark(epoch, null, false).label, "2027");
+  assert.equal(format.tickMark(epoch + 60_000, epoch, false).label, "00:01");
   assert.equal(format.detail(epoch), "2027-01-01 00:00 UTC+8");
   assert.equal(format.clock(epoch), "00:00:01");
   assert.equal(format.offset(epoch), "UTC+8");
@@ -46,27 +58,53 @@ test("all offered zones format valid times and unknown settings restore the defa
   }
 });
 
+test("an hourly chart keeps half-day grids on local noon and midnight through fractional pans", () => {
+  const chart = (start: number) => hourlyLayout({ start, count: 160 }, 480, { left: 0, width: 960 }, () => 32, null);
+  const first = chart(48);
+  const panned = chart(49.75);
+  const interior = (ticks: typeof first.ticks) => ticks.filter(tick => tick.index > 60 && tick.index < 196);
+  assert.deepEqual(interior(first.ticks).map(tick => tick.index), interior(panned.ticks).map(tick => tick.index));
+  for (const tick of interior(first.ticks)) {
+    assert.equal(tick.index % 12, 0);
+    assert.equal(tick.label, tick.index % 24 === 0 ? String(1 + tick.index / 24) : "12:00");
+    assert.equal(tick.major, tick.index % 24 === 0);
+  }
+  assert.equal(first.ticks[3].x - first.ticks[2].x, 72);
+});
+
+test("sparse candles mark actual session opens at local month and year changes", () => {
+  const shanghai = createChartTimeFormatter("Asia/Shanghai");
+  const times = ["2026-11-27T07:00Z", "2026-12-01T01:00Z", "2026-12-31T07:00Z", "2027-01-04T01:00Z"].map(Date.parse);
+  const marks = times.map((time, index) => shanghai.tickMark(time, times[index - 1] ?? null, false));
+  assert.deepEqual(marks.map(mark => mark.label), ["15:00", "12月", "31", "2027"]);
+  assert.ok(marks[3].weight > marks[1].weight && marks[1].weight > marks[2].weight);
+  const axis = layoutChartTimeAxis({ start: 0, count: 4 }, times.length, plot, index => marks[index], () => 32, null);
+  assert.deepEqual(axis.ticks.map(tick => tick.index), [0, 1, 2, 3]);
+  const shiftedOpen = shanghai.tickMark(times[1], null, false);
+  assert.equal(shiftedOpen.label, "09:00", "history prepend and truncation invalidate a changed predecessor");
+});
+
 test("an unconfirmed loaded edge gets an ordinary date instead of an origin flag", () => {
-  const layout = layoutChartTimeAxis({ start: -119, count: 120 }, 240, plot, measureDate, null);
+  const layout = hourlyLayout({ start: -119, count: 120 }, 240, plot, measureDate, null);
   assert.deepEqual(layout, {
-    ticks: [{ index: 0, x: 1_166, width: 100 }],
+    ticks: [{ index: 0, x: 1_166, width: 100, label: "2026", major: true }],
     startMarker: null,
   });
-  const pageEdge = layoutChartTimeAxis({ start: 0, count: 120 }, 240, plot, measureDate, null);
+  const pageEdge = hourlyLayout({ start: 0, count: 120 }, 240, plot, measureDate, null);
   assert.equal(pageEdge.startMarker, null);
   assert.equal(pageEdge.ticks[0]?.index, 0);
 });
 
 test("latest-only pan leaves the future blank and retains its real date", () => {
-  const layout = layoutChartTimeAxis({ start: 239, count: 120 }, 240, plot, measureDate, 220);
+  const layout = hourlyLayout({ start: 239, count: 120 }, 240, plot, measureDate, 220);
   assert.deepEqual(layout, {
-    ticks: [{ index: 239, x: 66, width: 100 }],
+    ticks: [{ index: 239, x: 66, width: 100, label: "23:00", major: false }],
     startMarker: null,
   });
 });
 
 test("oldest-only pan anchors the start marker to its candle at the right edge", () => {
-  const layout = layoutChartTimeAxis({ start: -119, count: 120 }, 240, plot, measureDate, 220);
+  const layout = hourlyLayout({ start: -119, count: 120 }, 240, plot, measureDate, 220);
   assert.deepEqual(layout, {
     ticks: [],
     startMarker: { x: 1_211, left: 996, width: 220 },
@@ -75,22 +113,22 @@ test("oldest-only pan anchors the start marker to its candle at the right edge",
 
 test("centers exactly on either plot edge still have an axis annotation", () => {
   assert.deepEqual(
-    layoutChartTimeAxis({ start: 239.5, count: 120 }, 240, plot, measureDate, 220),
-    { ticks: [{ index: 239, x: 66, width: 100 }], startMarker: null },
+    hourlyLayout({ start: 239.5, count: 120 }, 240, plot, measureDate, 220),
+    { ticks: [{ index: 239, x: 66, width: 100, label: "23:00", major: false }], startMarker: null },
   );
   assert.deepEqual(
-    layoutChartTimeAxis({ start: -119.5, count: 120 }, 240, plot, measureDate, 220),
+    hourlyLayout({ start: -119.5, count: 120 }, 240, plot, measureDate, 220),
     { ticks: [], startMarker: { x: 1_216, left: 996, width: 220 } },
   );
 });
 
 test("partly blank ranges use only visible real candle indices", () => {
-  const older = layoutChartTimeAxis({ start: -60, count: 120 }, 240, plot, measureDate, 220);
+  const older = hourlyLayout({ start: -60, count: 120 }, 240, plot, measureDate, 220);
   assert.deepEqual(older.startMarker, { x: 621, left: 511, width: 220 });
   assert.ok(older.ticks.length >= 2);
   assert.ok(older.ticks.every((tick) => tick.index >= 0 && tick.index < 60));
 
-  const newer = layoutChartTimeAxis({ start: 180, count: 120 }, 240, plot, measureDate, 220);
+  const newer = hourlyLayout({ start: 180, count: 120 }, 240, plot, measureDate, 220);
   assert.equal(newer.startMarker, null);
   assert.ok(newer.ticks.length >= 2);
   assert.ok(newer.ticks.every((tick) => tick.index >= 180 && tick.index <= 239));
@@ -98,22 +136,25 @@ test("partly blank ranges use only visible real candle indices", () => {
 });
 
 test("fractional pan excludes dates whose candle centers are clipped", () => {
-  const layout = layoutChartTimeAxis({ start: 10.75, count: 12.5 }, 100, plot, measureDate, 220);
-  assert.deepEqual(layout.ticks.map((tick) => tick.index), [11, 13, 15, 18, 20, 22]);
+  const layout = hourlyLayout({ start: 10.75, count: 12.5 }, 100, plot, measureDate, 220);
+  assert.ok(layout.ticks.length >= 4);
+  assert.ok(layout.ticks.every(tick => tick.index >= 11 && tick.index <= 22));
   assert.equal(layout.startMarker, null);
-  assert.equal(layout.ticks[0]?.x, 88);
-  assert.equal(layout.ticks.at(-1)?.x, 1_144);
+  for (const tick of layout.ticks) {
+    const center = plot.left + (tick.index + 0.5 - 10.75) * plot.width / 12.5;
+    assert.ok(Math.abs(tick.x - center) < 1e-9);
+  }
 });
 
 test("compact layout prioritizes the marker and prevents overlapping date labels", () => {
   const compactPlot = { left: 10, width: 300 };
-  const layout = layoutChartTimeAxis({ start: 0, count: 120 }, 240, compactPlot, measureDate, 150);
+  const layout = hourlyLayout({ start: 0, count: 120 }, 240, compactPlot, measureDate, 150);
   assert.deepEqual(layout.startMarker, { x: 11.25, left: 10, width: 150 });
   assert.equal(layout.ticks.length, 1);
-  assert.equal(layout.ticks[0]?.index, 119);
+  assert.ok(layout.ticks[0].index >= 85);
   assert.ok((layout.ticks[0]?.x ?? 0) - 50 >= 172);
 
-  const dates = layoutChartTimeAxis({ start: 120, count: 120 }, 240, compactPlot, measureDate, 150);
+  const dates = hourlyLayout({ start: 120, count: 120 }, 240, compactPlot, measureDate, 150);
   assert.ok(dates.ticks.length > 0 && dates.ticks.length <= 3);
   for (let index = 1; index < dates.ticks.length; index += 1) {
     assert.ok(dates.ticks[index]!.x - dates.ticks[index - 1]!.x >= 112);
@@ -122,22 +163,21 @@ test("compact layout prioritizes the marker and prevents overlapping date labels
 
 test("date density grows with real plot width and falls for longer labels", () => {
   const countTicks = (width: number, labelWidth: number, start = 0) =>
-    layoutChartTimeAxis({ start, count: 120 }, 240, { left: 12, width }, () => labelWidth, null).ticks.length;
-  assert.equal(countTicks(600, 70), 6);
-  assert.equal(countTicks(1200, 70), 11);
-  assert.equal(countTicks(1200, 140), 7);
+    hourlyLayout({ start, count: 120 }, 240, { left: 12, width }, () => labelWidth, null).ticks.length;
+  assert.ok(countTicks(1200, 70) > countTicks(600, 70));
+  assert.ok(countTicks(1200, 140) < countTicks(1200, 70));
   assert.ok(countTicks(1200, 70, -60) <= countTicks(600, 70));
 });
 
 test("ultrawide tick layout bounds measurement work and checks each actual label", () => {
   let measurements = 0;
-  const layout = layoutChartTimeAxis({ start: 0, count: 4800 }, 4800, { left: 0, width: 7680 },
-    (index) => {
+  const layout = hourlyLayout({ start: 0, count: 4800 }, 4800, { left: 0, width: 7680 },
+    (label) => {
       measurements += 1;
-      return index % 3 === 0 ? 70 : 240;
+      return label.endsWith("月") ? 240 : 70;
     }, null);
   assert.ok(layout.ticks.length > 16);
-  assert.ok(measurements <= 40);
+  assert.ok(measurements <= 75, "repeat calendar labels reuse their measured width");
   for (let i = 1; i < layout.ticks.length; i += 1) {
     const left = layout.ticks[i - 1];
     const right = layout.ticks[i];
@@ -146,7 +186,7 @@ test("ultrawide tick layout bounds measurement work and checks each actual label
 });
 
 test("marker rectangle stays in a narrow plot while its anchor remains exact", () => {
-  const layout = layoutChartTimeAxis({ start: -11, count: 12 }, 24, { left: 16, width: 80 }, measureDate, 220);
+  const layout = hourlyLayout({ start: -11, count: 12 }, 24, { left: 16, width: 80 }, measureDate, 220);
   assert.ok(layout.startMarker);
   assert.equal(layout.startMarker.left, 16);
   assert.equal(layout.startMarker.width, 80);
@@ -155,10 +195,10 @@ test("marker rectangle stays in a narrow plot while its anchor remains exact", (
 });
 
 test("prepending history moves the marker to the new oldest candle without moving the old one", () => {
-  const before = layoutChartTimeAxis({ start: -60, count: 120 }, 240, plot, measureDate, 220);
-  const after = layoutChartTimeAxis({ start: -59, count: 120 }, 241, plot, measureDate, 220);
+  const before = hourlyLayout({ start: -60, count: 120 }, 240, plot, measureDate, 220);
+  const after = hourlyLayout({ start: -59, count: 120 }, 241, plot, measureDate, 220);
   assert.equal(before.startMarker!.x - after.startMarker!.x, 10);
-  const fullyBuffered = layoutChartTimeAxis({ start: 180, count: 120 }, 480, plot, measureDate, 220);
+  const fullyBuffered = hourlyLayout({ start: 180, count: 120 }, 480, plot, measureDate, 220);
   assert.equal(fullyBuffered.startMarker, null);
   assert.ok(fullyBuffered.ticks.every((tick) => tick.index >= 180 && tick.index <= 299));
 });
@@ -167,7 +207,7 @@ test("returns no manufactured labels when no candle center is visible", () => {
   for (const viewport of [
     { start: 240, count: 120 }, { start: -121, count: 120 }, { start: 0.6, count: 0.3 },
   ]) {
-    assert.deepEqual(layoutChartTimeAxis(viewport, 240, plot, measureDate, 220), {
+    assert.deepEqual(hourlyLayout(viewport, 240, plot, measureDate, 220), {
       ticks: [], startMarker: null,
     });
   }
@@ -177,24 +217,24 @@ test("invalid dimensions and ranges are empty and invalid date measurements are 
   const viewport = { start: 120, count: 120 };
   const empty = { ticks: [], startMarker: null };
   for (const total of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_VALUE]) {
-    assert.deepEqual(layoutChartTimeAxis(viewport, total, plot, measureDate, 220), empty);
+    assert.deepEqual(hourlyLayout(viewport, total, plot, measureDate, 220), empty);
   }
   for (const invalidViewport of [
     { start: Number.NaN, count: 120 }, { start: Number.POSITIVE_INFINITY, count: 120 },
     { start: 120, count: 0 }, { start: 120, count: -1 }, { start: 120, count: Number.POSITIVE_INFINITY },
   ]) {
-    assert.deepEqual(layoutChartTimeAxis(invalidViewport, 240, plot, measureDate, 220), empty);
+    assert.deepEqual(hourlyLayout(invalidViewport, 240, plot, measureDate, 220), empty);
   }
   for (const invalidPlot of [
     { left: Number.NaN, width: 1_200 }, { left: 16, width: 0 },
     { left: 16, width: -1 }, { left: 16, width: Number.POSITIVE_INFINITY },
   ]) {
-    assert.deepEqual(layoutChartTimeAxis(viewport, 240, invalidPlot, measureDate, 220), empty);
+    assert.deepEqual(hourlyLayout(viewport, 240, invalidPlot, measureDate, 220), empty);
   }
   for (const width of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
-    assert.deepEqual(layoutChartTimeAxis(viewport, 240, plot, measureDate, width), empty);
+    assert.deepEqual(hourlyLayout(viewport, 240, plot, measureDate, width), empty);
   }
   for (const width of [-1, Number.NaN, Number.POSITIVE_INFINITY, 1_201]) {
-    assert.deepEqual(layoutChartTimeAxis(viewport, 240, plot, () => width, 220), empty);
+    assert.deepEqual(hourlyLayout(viewport, 240, plot, () => width, 220), empty);
   }
 });
