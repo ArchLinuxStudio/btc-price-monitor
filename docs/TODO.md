@@ -16,9 +16,10 @@ None. Current implementation, package delivery and verification state are record
 - [ ] Collect user-performed settings and elevated login-autostart acceptance from the latest local preview.
   - Verify tray “设置” opens one reusable window, closing hides it, and the switch enables/disables launch on the next user login. Windows preview and automated results are in `CURRENT_STATE.md`; macOS 12/Linux acceptance requires a suitable target package. Do not launch/install or change this machine's autostart settings on the user's behalf without an explicit request.
 
-- [ ] Collect user-performed Windows acceptance of the preview linked in `CURRENT_STATE.md`.
+- [ ] Collect user-performed Windows acceptance of the preview identified in [the source handoff](CURRENT_STATE.md).
   - On login, verify that the saved list and footer fit the screen. Check addition, empty-list persistence, flags and separate price/change columns.
   - Open the chart from a secondary-screen monitor. Check its primary-screen placement, native window controls, right-side data window and object tree, interval and date-range selection, price-axis dragging and timezone clock.
+  - At the display's normal scaling, check the price and time labels while zooming. Place a drawing, move it across a gap, then undo and redo the move.
   - If the user opts into live GitHub backup, confirm setup guidance or account detection, creation/reuse of the private drawing repository, and save/restore with that account. Automated acceptance used mock GitHub responses.
 
 - [ ] Collect user-performed runtime acceptance on supported macOS and Linux environments after the next relevant release candidate.
