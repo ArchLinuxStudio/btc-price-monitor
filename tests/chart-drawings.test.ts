@@ -18,12 +18,31 @@ const trend: ChartDrawing = {
   tool: "trend", start: anchor, end: { time: start + 2 * hour, price: 125 },
 };
 
-test("placement uses an actual visible candle, with the crosshair price, and rejects blank margins", () => {
+test("placement uses the crosshair price and rejects the margin before loaded history", () => {
   assert.deepEqual(drawingAnchorAt({ x: 170, y: 35 }, hourly), anchor);
   assert.equal(drawingAnchorAt({ x: 19, y: 35 }, hourly), null);
   const panned = { ...hourly, viewport: { start: -2, count: 4 } };
   assert.equal(drawingAnchorAt({ x: 70, y: 35 }, panned), null);
   assert.equal(drawingAnchorAt({ x: 270, y: 35 }, panned)?.time, start);
+});
+
+test("future anchors count intervals from the newest actual open and snap to a visible column", () => {
+  const view = {
+    ...hourly, candles: [0, 1, 8, 9].map(h => ({ openTime: start + h * hour })),
+    viewport: { start: 1.25, count: 4 },
+  };
+  const at = (x: number) => drawingAnchorAt({ x, y: 35 }, view);
+  assert.equal(at(295)?.time, start + 9 * hour);
+  const future = { time: start + 10 * hour, price: 175 };
+  assert.deepEqual(at(296), future);
+  assert.deepEqual(at(420), future); // The following center is beyond the right edge.
+  const narrow = { ...view, viewport: { start: 0.25, count: 4 } };
+  assert.equal(drawingAnchorAt({ x: 420, y: 35 }, narrow)?.time, start + 9 * hour);
+  assert.deepEqual(projectDrawingAnchor(future, view), { x: 345, y: 35 });
+  const updated = { ...view, candles: [...view.candles, { openTime: future.time }] };
+  assert.deepEqual(drawingAnchorAt({ x: 345, y: 35 }, updated), future);
+  assert.deepEqual(projectDrawingAnchor(future, updated), { x: 345, y: 35 });
+  assert.equal(drawingAnchorAt({ x: 345, y: 35 }, { ...view, candles: [] }), null);
 });
 
 test("stored UTC/price anchors survive prepending, different interval sizes and price-scale changes", () => {

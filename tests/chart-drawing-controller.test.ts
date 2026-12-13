@@ -178,3 +178,23 @@ test("the horizontal line moves from blank space and axis-line body drags preser
   chart.press("pointerup", 150, 70);
   assert.deepEqual(chart.saved()[1].start, { time: 2, price: 180 });
 });
+
+test("a trend line can start in the future, extend across the latest candle and move back into the future", async t => {
+  const chart = await fixture(t);
+  chart.choose("trend");
+  chart.press("pointerdown", 450, 20);
+  chart.press("pointerup", 550, 60);
+  assert.deepEqual(chart.saved(), [{
+    tool: "trend", start: { time: 5, price: 180 }, end: { time: 6, price: 140 },
+  }]);
+  chart.press("pointerdown", 450, 20);
+  chart.press("pointerup", 250, 30);
+  assert.deepEqual(chart.saved()[0].start, { time: 3, price: 170 });
+  // Grab the line body in a real column, then drag it two columns into the future.
+  chart.press("pointerdown", 350, 40);
+  chart.press("pointermove", 550, 40);
+  chart.press("pointerup", 550, 40);
+  assert.deepEqual(chart.saved(), [{
+    tool: "trend", start: { time: 5, price: 170 }, end: { time: 8, price: 140 },
+  }]);
+});

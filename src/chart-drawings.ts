@@ -44,11 +44,14 @@ export interface DrawingSegment {
   readonly dashed?: boolean;
 }
 
-/** New anchors use the same real candle and price scale as the crosshair. */
+/** Snap to observed candle opens, then to the selected interval in the future margin. */
 export function drawingAnchorAt(point: ChartPoint, view: DrawingView): DrawingAnchor | null {
   const hit = projectChartCrosshair(point, view.plot, view.viewport, view.candles.length, view);
-  if (!hit || hit.index === null) return null;
-  return { time: view.candles[hit.index].openTime, price: hit.price };
+  if (!hit) return null;
+  const index = hit.index ?? hit.rightMarginIndex;
+  if (index === undefined) return null;
+  const anchor = { time: slotOpen(index, view), price: hit.price };
+  return isAnchor(anchor) ? anchor : null;
 }
 
 function candleSlot(time: number, { candles, intervalMs }: DrawingView): number {

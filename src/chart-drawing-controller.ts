@@ -261,7 +261,7 @@ export class ChartDrawingController {
       return;
     }
     const anchor = this.pointerAnchor(point, view, hit);
-    // Panning can start in a blank chart margin, but a new anchor needs a candle.
+    // Leave the margin before loaded history available for panning.
     if (this.tool && !anchor) return;
     try {
       this.canvas.setPointerCapture(event.pointerId);

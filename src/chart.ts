@@ -579,7 +579,9 @@ function drawTimeLabel(candle: Candle): string {
 }
 
 /** Shows real OHLC for the inspected candle, or the latest bar when not inspecting. */
-function updateLegend(index: number | null = candles.length - 1, inspecting = false): void {
+function updateLegend(inspectedIndex?: number | null): void {
+  const inspecting = inspectedIndex !== undefined;
+  const index = inspecting ? inspectedIndex : candles.length - 1;
   elements.legend.hidden = selection === null;
   elements.legendValues.hidden = candles.length === 0;
   elements.legendTime.hidden = !inspecting;
@@ -727,7 +729,7 @@ function drawCrosshair(latestLegendShown = false): void {
     if (!latestLegendShown) updateLegend();
     return;
   }
-  updateLegend(position.index, true);
+  updateLegend(position.rightMarginIndex === undefined ? position.index : undefined);
 
   context.strokeStyle = CHART_COLORS.crosshair;
   strokeAxisLines(context, "vertical", [position.x], 0, plot.top + plot.height, "dashed");
