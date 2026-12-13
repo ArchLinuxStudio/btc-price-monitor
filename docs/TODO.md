@@ -20,6 +20,7 @@ None. Current implementation, package delivery and verification state are record
   - On login, verify that the saved list and footer fit the screen. Check addition, empty-list persistence, flags and separate price/change columns.
   - Open the chart from a secondary-screen monitor. Check its primary-screen placement, native window controls, right-side data window and object tree, interval and date-range selection, price-axis dragging and timezone clock.
   - At the display's normal scaling, check the price and time labels while zooming. Place a drawing, move it across a gap, then undo and redo the move.
+  - Pan left to expose space after the latest candle. Check that the legend follows live updates there. Draw a line into that space, move its endpoint, reopen the chart and pan back to verify the saved position.
   - If the user opts into live GitHub backup, confirm setup guidance or account detection, creation/reuse of the private drawing repository, and save/restore with that account. Automated acceptance used mock GitHub responses.
 
 - [ ] Collect user-performed runtime acceptance on supported macOS and Linux environments after the next relevant release candidate.

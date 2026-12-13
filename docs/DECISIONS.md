@@ -356,6 +356,8 @@ The chart supports trend lines, horizontal and vertical lines, rectangles and Fi
 
 For this single chart window, store small, versioned JSON records in the WebView’s localStorage. Commit completed changes when placing, editing or deleting a drawing. Drag previews stay in memory. This works offline with the existing app permissions. The data belongs to the local WebView profile and clearing that profile removes it.
 
+In the blank area after the newest candle, the legend shows that candle’s OHLC. Drawing tools can place and move anchors into this area. Each successive column represents one selected chart interval after the last observed opening time. These projected timestamps belong to drawing annotations only. Market data continues to come from observed candles.
+
 When moving a drawing as a whole, shift its anchors by the same number of chart columns. The time axis gives adjacent observed candles one column each even across a market closure. Preserve finer-interval offsets within a candle and use the displayed interval to project beyond loaded history. The date-range tool still reports the actual elapsed time between the resulting UTC anchors. Moving the body of a horizontal line changes its price, while moving the body of a vertical line changes its time.
 
 The chart keeps up to 50 completed edits for undo in memory. Undo and redo save the restored snapshot through the ordinary per-market drawing store, including its sync receipt when enabled. A fresh edit clears redo. Switching product or exchange, or receiving a different drawing snapshot through sync, clears both stacks so an old undo cannot overwrite another market or a newly received edit.
