@@ -6,7 +6,7 @@ import {
   parseChartSelection,
   serializeChartSelection,
 } from "../src/chart-selection.ts";
-import { DEFAULT_PRODUCTS, type Product } from "../src/watchlist.ts";
+import { DEFAULT_PRODUCTS, parseBitgetForexCatalog, type Product } from "../src/watchlist.ts";
 
 const bitcoin: Product = {
   id: "BTC-USD",
@@ -89,6 +89,27 @@ test("a delisted venue survives chart selection without an active source", () =>
   assert.equal(chart?.marketSource, null);
   assert.equal(chart?.product.venue, "gate");
   assert.equal(chart?.product.venueUnavailable, true);
+});
+
+test("a Bitget forex chart preserves the exact pair, currency and CFD identity through serialization", () => {
+  const [yen] = parseBitgetForexCatalog({ code: "00000", data: [
+    { symbol: "USDJPY", bid1: "162.012", ask1: "162.015", quoteTime: "1797401200298" },
+  ] });
+  const selection = createChartSelection(yen, null);
+  assert.equal(selection.marketSource, "bitget");
+  assert.deepEqual(parseChartSelection(serializeChartSelection(selection)), { version: 1, product: yen, marketSource: "bitget" });
+  const inactive = { ...yen, bitgetSymbol: null, venueUnavailable: true };
+  const delisted = createChartSelection(inactive, "bitget");
+  assert.deepEqual(parseChartSelection(serializeChartSelection(delisted)), { version: 1, product: inactive, marketSource: null });
+  for (const altered of [
+    { symbol: "USDJPY" }, { bitgetSymbol: "EURUSD" }, { bitgetSymbol: "USDJPY.s" }, { bitgetSymbol: null },
+    { quoteCurrency: "USD" }, { assetClass: "crypto" }, { marketType: "perpetual" }, { id: "USD-JPY" },
+    { venue: "coinbase" }, { venue: undefined }, { krakenSymbol: "USD/JPY" }, { okxSymbol: "USDJPY-USDT-SWAP" },
+  ]) assert.equal(parseChartSelection({ ...selection, product: { ...yen, ...altered } }), null);
+  assert.equal(parseChartSelection({ ...selection, marketSource: "coinbase" }), null);
+  assert.equal(parseChartSelection({ ...selection, product: bitcoin }), null);
+  assert.throws(() => createChartSelection(bitcoin, "bitget"), /Invalid chart market source/);
+  assert.throws(() => createChartSelection({ ...bitcoin, bitgetSymbol: "USDJPY" }, "coinbase"), /Invalid chart product/);
 });
 
 test("accepts null or every known live market source", () => {

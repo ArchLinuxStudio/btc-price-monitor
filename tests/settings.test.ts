@@ -49,10 +49,23 @@ test("failed reads keep state unknown and can be retried", async () => {
   assert.equal(settings.getState().enabled, null);
   assert.equal(settings.getState().phase, "error");
   assert.match(settings.getState().message, /读取/);
+  assert.doesNotMatch(settings.getState().message, /unavailable/);
   fail = false;
   await settings.refresh();
   assert.equal(settings.getState().enabled, false);
   assert.equal(settings.getState().phase, "ready");
+});
+
+test("a conflicting login task explains where to check it and leaves the switch unknown", async () => {
+  const settings = new AutostartSettings({
+    getEnabled: async () => { throw new Error("AUTOSTART_TASK_CONFLICT"); },
+    setEnabled: async (value) => value,
+  }, () => {});
+
+  await settings.refresh();
+  assert.equal(settings.getState().enabled, null);
+  assert.equal(settings.getState().phase, "error");
+  assert.match(settings.getState().message, /任务计划程序.*同名任务/);
 });
 
 test("enabling and disabling wait for native confirmation before changing the toggle", async () => {
@@ -95,6 +108,42 @@ test("failed writes read the actual state back instead of leaving an optimistic 
   assert.equal(settings.getState().enabled, false);
   assert.equal(settings.getState().phase, "error");
   assert.match(settings.getState().message, /当前状态/);
+  assert.doesNotMatch(settings.getState().message, /permission denied/);
+});
+
+test("a repair error recommends reinstalling on the same drive and uses the system readback", async () => {
+  let reads = 0;
+  const settings = new AutostartSettings({
+    getEnabled: async () => ++reads > 1,
+    setEnabled: async () => { throw "AUTOSTART_REPAIR"; },
+  }, () => {});
+
+  await settings.refresh();
+  await settings.setEnabled(true);
+  assert.equal(settings.getState().enabled, true);
+  assert.equal(settings.getState().phase, "error");
+  assert.match(settings.getState().message, /新版安装包.*重新安装.*无需换盘/);
+});
+
+test("a failed readback can explain an unknown write failure without exposing native details", async () => {
+  let failRead = false;
+  const settings = new AutostartSettings({
+    getEnabled: async () => {
+      if (failRead) throw "AUTOSTART_ACCESS";
+      return false;
+    },
+    setEnabled: async () => {
+      failRead = true;
+      throw new Error("AUTOSTART_REPAIR: private path");
+    },
+  }, () => {});
+
+  await settings.refresh();
+  await settings.setEnabled(true);
+  assert.equal(settings.getState().enabled, null);
+  assert.equal(settings.getState().phase, "error");
+  assert.match(settings.getState().message, /权限不足.*管理员/);
+  assert.doesNotMatch(settings.getState().message, /private path|AUTOSTART/);
 });
 
 test("a partial native failure uses the readback value rather than a stale rollback", async () => {

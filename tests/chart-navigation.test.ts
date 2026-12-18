@@ -18,8 +18,8 @@ function page(start: number, count = 240): CandleHistoryPage {
 
 test("date presets use a supported resolution and fit the actual time span", () => {
   for (const preset of ["1D", "5D", "1M", "3M", "6M", "1Y"] as const) {
-    for (const source of ["coinbase", "okx", "gate", "bybit"] as const) {
-      assert.ok(supportedCandleIntervals(source).some(({ value }) => value === rangeInterval(preset)));
+    for (const source of ["coinbase", "okx", "gate", "bybit", "bitget"] as const) {
+      assert.ok(supportedCandleIntervals(source).some(({ value }) => value === rangeInterval(preset, source)));
     }
   }
   const hour = 3_600_000;
@@ -28,6 +28,17 @@ test("date presets use a supported resolution and fit the actual time span", () 
   const sparse = [...series.slice(0, 120), candle(500 * hour)];
   assert.deepEqual(dateRangeViewport(sparse, "5D"), { start: 120, count: 12 });
   assert.deepEqual(dateRangeViewport([], "5D"), { start: 0, count: 0 });
+});
+
+test("the Bitget one-year preset uses daily candles and counts leap days at daily resolution", () => {
+  const interval = rangeInterval("1Y", "bitget");
+  assert.equal(interval, "1d");
+  assert.equal(rangeInterval("1Y", "coinbase"), "1w");
+  const end = Date.UTC(2025, 0, 1);
+  const series = Array.from({ length: 400 }, (_, i) => candle(end - (400 - i) * 86_400_000));
+  const view = dateRangeViewport(series, "1Y", interval);
+  assert.equal(series[view.start].openTime, Date.UTC(2024, 0, 1));
+  assert.equal(view.count, 366);
 });
 
 test("a one-month preset clamps March 31 to the last day of February", () => {

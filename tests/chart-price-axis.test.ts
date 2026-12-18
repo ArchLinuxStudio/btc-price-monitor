@@ -4,6 +4,15 @@ import assert from "node:assert/strict";
 import { chartPriceTicks, formatAxisPrice } from "../src/chart-price-axis.ts";
 import { autoPriceRange, panPriceRange, priceToY, yToPrice, zoomPriceRange } from "../src/chart-price-scale.ts";
 
+test("forex axis and crosshair keep quote precision and distinguish ticks at high zoom", () => {
+  assert.equal(formatAxisPrice(1.08123, { low: 1, high: 1.2 }, 600, 5), "1.08123");
+  assert.equal(formatAxisPrice(154.003, { low: 130, high: 165 }, 600, 3), "154.003");
+  const zoom = { low: 1.08001, high: 1.08002 };
+  const ticks = chartPriceTicks(zoom.low, zoom.high, 600);
+  assert.ok(ticks.length > 2);
+  assert.equal(new Set(ticks.map(tick => formatAxisPrice(tick, zoom, 600, 5))).size, ticks.length);
+});
+
 const plot = { top: 10, height: 600 };
 
 function near(value: number, expected: number): void {

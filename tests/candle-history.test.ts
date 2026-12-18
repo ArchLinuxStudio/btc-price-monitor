@@ -4,6 +4,7 @@ import {
   CANDLE_HISTORY_LIMIT,
   CANDLE_INTERVALS,
   CandleHistoryError,
+  bitgetCandlesUrl,
   candleIntervalLabel,
   candleSourceLabel,
   supportedCandleIntervals,
@@ -11,10 +12,11 @@ import {
   fetchCandleHistory,
   fetchCandleHistoryPage,
   fetchRecentCandleHistory,
+  parseBitgetCandles,
   type CandleInterval,
 } from "../src/candle-history.ts";
+import { MARKET_VENUES, type Product } from "../src/watchlist.ts";
 import type { MarketSource } from "../src/price-feed.ts";
-import type { Product } from "../src/watchlist.ts";
 
 const BTC_PRODUCT: Product = {
   id: "BTC-USD",
@@ -39,6 +41,12 @@ const MU_PRODUCT: Product = {
   marketType: "perpetual",
   assetClass: "equity",
   fixed: false,
+};
+
+const EURUSD_PRODUCT: Product = {
+  id: "EUR-USD-CFD", symbol: "EUR/USD", name: "欧元兑美元 外汇 CFD",
+  venue: "bitget", marketType: "cfd", assetClass: "forex", quoteCurrency: "USD",
+  krakenSymbol: null, bitstampSymbol: null, bitfinexSymbol: null, bitgetSymbol: "EURUSD", fixed: false,
 };
 
 function response(payload: unknown, status = 200) {
@@ -66,18 +74,126 @@ test("exposes only intervals supported for the selected source", () => {
   assert.deepEqual(intervals("gate"), ["1m", "5m", "15m", "30m", "1h", "4h", "8h", "1d", "1w"]);
   assert.deepEqual(intervals("bybit"), ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "12h", "1d", "1w"]);
   assert.deepEqual(intervals("okx"), intervals("bybit"));
+  assert.deepEqual(intervals("bitget"), ["1m", "15m", "1h", "4h", "1d"]);
   assert.deepEqual(intervals(null), []);
   assert.deepEqual(intervals("bitfinex"), []);
   assert.equal(candleIntervalLabel("15m"), "15分");
   assert.equal(candleSourceLabel("coinbase"), "Coinbase");
   assert.equal(candleSourceLabel("bybit"), "Bybit");
   assert.equal(candleSourceLabel("gate"), "Gate");
+  assert.equal(candleSourceLabel("bitget"), "Bitget");
   assert.equal(candleSourceLabel("kraken"), null);
   assert.equal(candleSourceLabel(null), null);
   assert.throws(
     () => candleIntervalLabel("11m" as CandleInterval),
     (error: unknown) => error instanceof CandleHistoryError && error.code === "invalid-interval",
   );
+});
+
+test("Bitget CFD uses the same bid-side endpoint for all chart intervals and UTC daily opens", async () => {
+  const midnight = Date.UTC(2026, 11, 16);
+  const row = [String(midnight), "1.075940000000", "1.07625", "1.07582", "1.07603"];
+  const payload = { code: "00000", data: [row] };
+  const expected = { openTime: midnight, open: 1.07594, high: 1.07625, low: 1.07582, close: 1.07603 };
+  const daily = new URL(bitgetCandlesUrl("EURUSD", "1d", 2));
+  assert.equal(daily.origin, "https://api.bitget.com");
+  assert.equal(daily.pathname, "/api/v3/cfd/market/history-candlestick");
+  assert.deepEqual(Object.fromEntries(daily.searchParams), { symbol: "EURUSD", interval: "1d", side: "buy", limit: "2" });
+  assert.deepEqual(parseBitgetCandles(payload, "1d"), [expected]);
+  for (const { value: interval } of supportedCandleIntervals("bitget")) {
+    const calls: URL[] = [];
+    const options = {
+      product: EURUSD_PRODUCT, marketSource: "bitget" as const, interval, now: () => midnight + 40_000,
+      fetchImpl: async (url: string, init: RequestInit) => {
+        calls.push(new URL(url));
+        assert.deepEqual(init.headers, { Accept: "application/json" });
+        assert.equal(init.cache, "no-store");
+        return response(payload);
+      },
+    };
+    const page = await createCandleHistoryLoader(options)();
+    assert.deepEqual(page.candles, [expected]);
+    assert.equal(page.capacity, interval === "1d" ? 90 : 100);
+    assert.equal(page.nextBefore, midnight);
+    assert.equal(page.historyComplete, undefined);
+    assert.deepEqual((await fetchRecentCandleHistory(options)).candles, [expected]);
+    assert.equal(calls.length, 2);
+    for (const url of calls) {
+      assert.equal(url.origin + url.pathname, daily.origin + daily.pathname);
+      assert.equal(url.searchParams.get("symbol"), "EURUSD");
+      assert.equal(url.searchParams.get("side"), "buy");
+      assert.equal(url.searchParams.get("interval"), interval);
+      assert.equal(url.searchParams.get("limit"), String(page.capacity));
+      assert.equal(url.searchParams.has("startTime"), false);
+    }
+  }
+});
+
+test("Bitget pages skip closed weekends, filter overlaps and only stop on a successful empty older page", async () => {
+  const friday = Date.UTC(2026, 11, 11, 21, 56);
+  const sunday = Date.UTC(2026, 11, 13);
+  const row = (time: number) => [String(time), "1.07828", "1.07838", "1.07827", "1.07831"];
+  const calls: URL[] = [];
+  let data = [row(friday), row(friday - 60_000), row(friday)];
+  const options = {
+    product: EURUSD_PRODUCT, marketSource: "bitget" as const, interval: "1m" as const, now: () => sunday,
+    fetchImpl: async (url: string) => { calls.push(new URL(url)); return response({ code: "00000", data }); },
+  };
+  const load = createCandleHistoryLoader(options);
+  const first = await load();
+  assert.deepEqual(first.candles.map(c => c.openTime), [friday - 60_000, friday]);
+  assert.equal(first.nextBefore, friday - 60_000);
+  data = [row(friday - 60_000), row(friday - 120_000)];
+  const older = await load(first.nextBefore);
+  assert.equal(calls[1].searchParams.get("endTime"), String(first.nextBefore));
+  assert.equal(calls[1].searchParams.has("startTime"), false);
+  assert.deepEqual(older.candles.map(c => c.openTime), [friday - 120_000]);
+  await rejectsWithCode(load(older.nextBefore), "malformed-response");
+  data = [];
+  const end = await load(older.nextBefore);
+  assert.equal(end.historyComplete, true);
+  assert.equal(end.nextBefore, 0);
+  assert.equal((await fetchRecentCandleHistory(options)).historyComplete, false);
+  assert.equal(calls.length, 5);
+});
+
+test("Bitget rejects invalid symbols, cross-market fallbacks and unsupported intervals before requesting", async () => {
+  let requests = 0;
+  const options = {
+    product: EURUSD_PRODUCT, marketSource: "bitget" as const, interval: "1h" as const,
+    fetchImpl: async () => { requests++; return response({ code: "00000", data: [] }); },
+  };
+  for (const product of [
+    BTC_PRODUCT, MU_PRODUCT, { ...EURUSD_PRODUCT, bitgetSymbol: null },
+    { ...EURUSD_PRODUCT, bitgetSymbol: "EURUSDUSDT" }, { ...EURUSD_PRODUCT, bitgetSymbol: "USDJPY" },
+    { ...EURUSD_PRODUCT, venueUnavailable: true, bitgetSymbol: null },
+  ]) {
+    await rejectsWithCode(fetchCandleHistory({ ...options, product }), "missing-symbol");
+  }
+  await rejectsWithCode(fetchCandleHistory({ ...options, marketSource: "coinbase" }), "invalid-product");
+  await rejectsWithCode(fetchCandleHistory({ ...options, interval: "5m" }), "invalid-interval");
+  assert.equal(requests, 0);
+});
+
+test("Bitget rejects malformed or misaligned bid OHLC, provider errors and rate limits", async () => {
+  const midnight = Date.UTC(2026, 11, 16);
+  const valid = [String(midnight), "1.1", "1.3", "1.0", "1.2"];
+  const request = (payload: unknown) => createCandleHistoryLoader({
+    product: EURUSD_PRODUCT, marketSource: "bitget", interval: "1d", now: () => midnight + 10_000,
+    fetchImpl: async () => response(payload),
+  })();
+  for (const row of [
+    null, valid.slice(0, 4), [...valid, "12"], [String(midnight + 60_000), ...valid.slice(1)],
+    [valid[0], "1.4", ...valid.slice(2)], [valid[0], true, ...valid.slice(2)], [valid[0], "0", ...valid.slice(2)],
+  ]) {
+    await rejectsWithCode(request({ code: "00000", data: [valid, row] }), "malformed-response");
+  }
+  await rejectsWithCode(request({ code: "00000", data: null }), "malformed-response");
+  await rejectsWithCode(request({ code: "40020", data: [] }), "provider");
+  for (const code of ["429", "25004"]) {
+    await assert.rejects(request({ code, data: null }),
+      (e: unknown) => e instanceof CandleHistoryError && e.status === 429);
+  }
 });
 
 test("uses exact native durations and UTC weekly mappings for new source intervals", async () => {
@@ -506,8 +622,7 @@ test("wraps ordinary transport failures without changing abort failures", async 
 });
 
 test("all declared market sources remain covered by the strict source boundary", () => {
-  const sources: MarketSource[] = ["coinbase", "kraken", "bitstamp", "bitfinex", "bybit", "gate"];
-  assert.deepEqual(sources.map(candleSourceLabel), ["Coinbase", null, null, null, "Bybit", "Gate"]);
+  assert.deepEqual(MARKET_VENUES.map(candleSourceLabel), ["Coinbase", null, null, null, "Bybit", "Gate", "OKX", "Bitget"]);
 });
 
 test("history pages use exclusive older windows for every provider and interval", async () => {

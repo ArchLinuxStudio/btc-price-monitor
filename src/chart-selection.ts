@@ -1,5 +1,7 @@
 import type { MarketSource } from "./price-feed.js";
-import { inferProduct, getOkxSymbol, isMarketVenue, venueInstrument, venueSupportsProduct, type Product } from "./watchlist.js";
+import {
+  inferProduct, getOkxSymbol, isMarketVenue, normalizeBitgetForexProduct, venueInstrument, venueSupportsProduct, type Product,
+} from "./watchlist.js";
 
 const SPOT_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9._-]{0,63})-USD$/;
 const PERPETUAL_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-PERP$/;
@@ -13,6 +15,7 @@ const PRODUCT_KEYS = new Set([
   "bybitSymbol",
   "gateSymbol",
   "okxSymbol",
+  "bitgetSymbol",
   "quoteCurrency",
   "marketType",
   "assetClass",
@@ -144,6 +147,9 @@ function normalizePerpetualProduct(value: UnknownRecord, id: string, ticker: str
 }
 
 function normalizeInstrument(value: UnknownRecord & { id: string }): Product | null {
+  if (value.venue === "bitget" || value.marketType === "cfd" || value.bitgetSymbol !== undefined) {
+    return normalizeBitgetForexProduct(value);
+  }
   const spotMatch = SPOT_PRODUCT_ID_PATTERN.exec(value.id);
   if (spotMatch) return normalizeSpotProduct(value, value.id, spotMatch[1]);
 
@@ -198,6 +204,7 @@ export function createChartSelection(
   const normalizedProduct = normalizeProduct(product);
   if (!normalizedProduct) throw new TypeError("Invalid chart product");
   if (marketSource !== null && (!isMarketVenue(marketSource)
+    || (marketSource === "bitget" && normalizedProduct.venue !== "bitget")
     || (normalizedProduct.venue && normalizedProduct.venue !== marketSource))) {
     throw new TypeError("Invalid chart market source");
   }
@@ -223,6 +230,7 @@ export function parseChartSelection(value: unknown): ChartSelection | null {
   const product = normalizeProduct(parsed.product);
   const marketSource = parsed.marketSource;
   if (!product || (marketSource !== null && !isMarketVenue(marketSource))) return null;
+  if (marketSource === "bitget" && product.venue !== "bitget") return null;
   if (product.venue && marketSource !== (product.venueUnavailable ? null : product.venue)) return null;
   return { version: 1, product, marketSource };
 }

@@ -131,7 +131,8 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.match(html, /id="watchlist-button"/);
   assert.match(html, /id="watchlist-manager"/);
   assert.match(html, /id="coin-search"[\s\S]*?type="search"/);
-  assert.match(html, /placeholder="搜索交易对、名称或交易所"/);
+  assert.match(html, /placeholder="搜索交易对、外汇或交易所"/);
+  assert.match(html, /aria-label="搜索交易对、外汇、名称或交易所，[^"]*EUR\/USD、Bitget/);
   assert.match(html, /id="quote-row-template"/);
   assert.match(html, /id="quotes"[\s\S]*?role="list"/);
   assert.match(html, /id="reorder-instructions"/);
@@ -208,7 +209,10 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.ok(crlfReorderFunction);
   assert.match(reorderFunction, /selectedProducts = saveWatchlist\(reordered\)/);
   assert.doesNotMatch(reorderFunction, /feed\.setProducts/);
-  assert.match(typescript, /USD\/USDT/);
+  assert.match(typescript, /watchlistCurrencyLabel\(selectedProducts\)/);
+  assert.match(typescript, /isForexSearch\(query\) \? catalogListings\.length : 24/);
+  assert.match(typescript, /formatQuotePrice\(quote\.price, productPriceDigits\(product\)\)/);
+  assert.match(typescript, /CFD 买一/);
   assert.match(typescript, /scrollHeight > elements\.quotes\.clientHeight/);
   assert.match(typescript, /tauriInvoke\("resize_monitor_height"/);
   assert.match(typescript, /function addProduct\b[^}]+?updateSelection\([^;]+;\s*fitOnNextQuoteLayout = true;/);
@@ -408,7 +412,10 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.match(chartViewport, /export const MIN_VISIBLE_CANDLES = 12/);
   assert.match(chartViewport, /scale > 1/);
   assert.match(chartViewport, /Positive values[\s\S]*?newer candles/);
-  assert.match(candleHistory, /marketSource !== "coinbase" && marketSource !== "bybit" && marketSource !== "gate"/);
+  assert.match(candleHistory, /if \(!isCandleSource\(marketSource\)\)\s*\{\s*throw new CandleHistoryError\(\s*"unsupported-source"/);
+  assert.match(candleHistory, /if \(marketSource === "bitget"\)[\s\S]*?getBitgetSymbol\(product\)/);
+  assert.match(chartTypescript, /elements\.axisCurrency\.textContent = productQuoteCurrency\(product\)/);
+  assert.match(chartTypescript, /当前买一价 bid1/);
   assert.doesNotMatch(candleHistory, /marketSource\s*=\s*"coinbase"|fallback/i);
   assert.match(frontendBuild, /"chart\.html"/);
   assert.match(frontendBuild, /"chart\.css"/);
@@ -596,8 +603,6 @@ test("isolates the tray settings window and its autostart permissions", () => {
 
   const html = readProjectFile("src/settings.html");
   const typescript = readProjectFile("src/settings.ts");
-  assert.match(html, /id="drawing-auth-help"/);
-  assert.match(html, /gh auth login --hostname github\.com --web/);
   assert.match(html, /开机自动启动/);
   assert.match(html, /type="checkbox"/);
   assert.match(html, /aria-live="polite"/);
@@ -615,6 +620,28 @@ test("isolates the tray settings window and its autostart permissions", () => {
   assert.match(build, /"set_autostart_enabled"/);
 });
 
+test("drawing sync explains first download, per-market updates and deletions without a copy picker", () => {
+  const html = readProjectFile("src/settings.html");
+  const page = html.match(/<section id="drawing-sync-page"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(page);
+  assert.match(page, /新设备.*拉取云端画线/);
+  assert.match(page, /交易所.*标的.*最后修改时间.*删除/);
+  assert.match(page, /id="drawing-sync-toggle"/);
+  assert.match(page, /id="drawing-sync-now"[^>]*>立即同步/);
+  assert.doesNotMatch(page, /冲突|副本|restore-drawing|<select/);
+});
+
+test("drawing sync help explains Windows CLI discovery and offers selectable login and status commands", () => {
+  const html = readProjectFile("src/settings.html");
+  const help = html.match(/<details[^>]*id="drawing-auth-help"[^>]*>([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(help);
+  assert.match(help, /同一系统账号/);
+  assert.match(help, /Windows.*官方签名.*gh\.exe.*PATH/);
+  assert.match(help, /<code>gh auth login --hostname github\.com --web<\/code>/);
+  assert.match(help, /<code>gh auth status --hostname github\.com<\/code>/);
+  assert.match(readProjectFile("src/settings.css"), /\.drawing-auth-help p\s*\{[^}]*user-select:\s*text/);
+});
+
 test("keeps market-data CSP origins explicit and aligned with browser-safe transports", () => {
   const tauriConfig = JSON.parse(readProjectFile("src-tauri/tauri.conf.json")) as TauriConfig;
   const connectSources = tauriConfig.app.security.csp["connect-src"];
@@ -626,6 +653,7 @@ test("keeps market-data CSP origins explicit and aligned with browser-safe trans
     "https://api.bybit.com",
     "https://api.gateio.ws",
     "https://www.okx.com",
+    "https://api.bitget.com",
     "wss://advanced-trade-ws.coinbase.com",
     "wss://ws.kraken.com",
     "wss://ws.bitstamp.net",

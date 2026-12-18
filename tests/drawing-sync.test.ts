@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DrawingSync } from "../src/drawing-sync.js";
-import { DrawingStore, drawingStorageKey, type ChartDrawing } from "../src/chart-drawings.js";
+import { DrawingStore, drawingJournalPrefix, drawingStorageKey, type ChartDrawing } from "../src/chart-drawings.js";
 
 class MemoryStorage implements Storage {
   values = new Map<string,string>();
@@ -14,15 +14,22 @@ class MemoryStorage implements Storage {
 }
 const line = (price: number): ChartDrawing => ({ tool: "horizontal", start: { time: 1730000000000, price } });
 const key = drawingStorageKey("ETH-USDT", "okx");
-function save(storage: Storage, price: number | null, market = key) {
-  storage.setItem(market, JSON.stringify({version:1, drawings:price === null ? [] : [line(price)]}));
+const alternate = drawingStorageKey("ETH-USDT", "gate");
+const product = drawingStorageKey("BTC-USDT", "okx");
+const receiptKey = drawingJournalPrefix("15") + key;
+const market = { source: "okx", productId: "ETH-USDT", drawings: [line(1)] };
+const legacy = { version: 1, markets: [market], conflicts: [
+  { ...market, id: "00000000-0000-4000-8000-000000000000", createdAt: 500, drawings: [line(88)] },
+] };
+function save(storage: Storage, price: number | null, updatedAt = 1, target = key) {
+  storage.setItem(target, JSON.stringify({ version: 2, drawings: price === null ? [] : [line(price)], updatedAt }));
 }
-function price(storage: Storage): number | undefined {
-  return JSON.parse(storage.getItem(key)!).drawings[0]?.start.price;
+function price(storage: Storage, target = key): number | undefined {
+  return JSON.parse(storage.getItem(target)!).drawings[0]?.start.price;
 }
-function setup() {
-  let content: string | null = null;
-  let revision: string | null = null;
+function setup(initial?: unknown) {
+  let content = initial ? JSON.stringify(initial) : null;
+  let revision = initial ? "initial" : null;
   let puts = 0;
   const remote = {
     config: async () => ({ enabled: true, repoId: "15" }),
@@ -38,168 +45,332 @@ function setup() {
   const local = new MemoryStorage();
   const second = new MemoryStorage();
   return { local, second, remote, a: new DrawingSync({ storage: local, remote }),
-    b: new DrawingSync({ storage: second, remote }), puts: () => puts, content: () => content };
+    b: new DrawingSync({ storage: second, remote }), puts: () => puts, content: () => JSON.parse(content!) };
 }
 
-test("initial backup allowlists market data, and a new device restores existing drawings", async () => {
+test("Bitget forex drawings sync independently of USD spot and reject a mismatched market", async () => {
+  const { local, second, a, b, content } = setup();
+  const fx = drawingStorageKey("EUR-USD-CFD", "bitget");
+  const spot = drawingStorageKey("EUR-USD", "coinbase");
+  save(local, 1.12745, 10, fx);
+  save(local, 2, 20, spot);
+  await a.run();
+  await b.run();
+  assert.equal(price(second, fx), 1.12745);
+  assert.equal(price(second, spot), 2);
+  const invalid = content();
+  invalid.markets[0].source = "coinbase";
+  await assert.rejects(setup(invalid).b.run(), /格式/);
+});
+
+test("a fresh device downloads every saved market without uploading anything", async () => {
   const { local, second, a, b, content, puts } = setup();
-  save(local, 100);
-  save(local, 2, drawingStorageKey("ETH-USD", "coinbase"));
+  await b.run();
+  assert.equal(puts(), 0);
+  save(local, 100, 20);
+  save(local, 2, 10, product);
   local.setItem("unrelated", "SECRET");
   local.setItem("crypto-top.chart-drawings.v1.not-a-market", "SECRET");
   await a.run();
-  assert.ok(content() && !content()!.includes("SECRET"));
-  assert.equal(JSON.parse(content()!).markets.length, 2);
-  await b.run();
+  assert.equal(JSON.stringify(content()).includes("SECRET"), false);
+  assert.deepEqual(Object.keys(content()).sort(), ["markets", "version"]);
+  assert.equal(content().version, 2);
+  assert.equal(content().markets.length, 2);
+  assert.deepEqual(await b.run(), { enabled: true, repoId: "15", pending: false });
   assert.equal(price(second), 100);
-  assert.equal(puts(), 1);
+  assert.equal(price(second, product), 2);
+  assert.equal(JSON.parse(second.getItem(key)!).updatedAt, 20);
+  assert.deepEqual(new DrawingStore(() => second).read("ETH-USDT", "okx"), [line(100)]);
   await a.run();
+  await b.run();
   assert.equal(puts(), 1);
 });
 
-test("concurrent local changes, including deletion, retain both versions and allow restoration", async () => {
-  const { local, second, a, b, puts } = setup();
+test("offline edits merge per exchange and product, independent of upload order", async () => {
+  for (const uploadLaterEditFirst of [true, false]) {
+    const { local, second, a, b, puts } = setup();
+    save(local, 1);
+    await a.run();
+    await b.run();
+    save(local, 11, 200);
+    save(local, 22, 50, alternate);
+    save(second, 33, 100);
+    save(second, 44, 20, product);
+    const [first, last] = uploadLaterEditFirst ? [a, b] : [b, a];
+    await first.run();
+    await last.run();
+    await first.run();
+    for (const storage of [local, second]) {
+      assert.equal(price(storage), 11);
+      assert.equal(price(storage, alternate), 22);
+      assert.equal(price(storage, product), 44);
+    }
+    assert.equal(puts(), 3);
+  }
+});
+
+test("the last deletion survives stale clients, fresh installs and a subsequent redraw", async () => {
+  const { local, second, a, b, remote, content, puts } = setup();
   save(local, 1);
   await a.run();
   await b.run();
-  save(local, null);
-  save(second, 2);
-  await b.run();
-  const conflict = await a.run();
-  assert.equal(price(local), 2);
-  assert.equal(conflict.conflicts.length, 1);
-  assert.equal(conflict.conflicts[0].count, 0);
-  const restored = await a.restoreConflict("15", conflict.conflicts[0].id);
-  assert.equal(price(local), undefined);
-  assert.equal(restored.conflicts.length, 2);
-  assert.equal(restored.conflicts[1].count, 1);
+  save(second, 2, 50);
+  save(local, null, 100);
+  await a.run();
   await b.run();
   assert.equal(price(second), undefined);
-  const completed = puts();
-  await a.run();
-  assert.equal(puts(), completed);
-  await assert.rejects(a.restoreConflict("16", conflict.conflicts[0].id), /仓库/);
-});
-
-test("different preexisting installations preserve both copies on their first join", async () => {
-  const { a,b,local,second,puts } = setup();
-  save(local, 17);
-  save(second, 25);
-  await a.run();
-  const result = await b.run();
-  assert.equal(result.conflicts.length, 1);
-  assert.equal(price(second), 17);
-  await b.run();
+  assert.deepEqual(content().markets, [{ ...market, drawings: [], updatedAt: 100 }]);
+  const fresh = new MemoryStorage();
+  await new DrawingSync({ storage: fresh, remote }).run();
+  assert.equal(JSON.parse(fresh.getItem(key)!).updatedAt, 100);
   assert.equal(puts(), 2);
+  save(second, 3, 200);
+  await b.run();
+  await a.run();
+  assert.equal(price(local), 3);
 });
 
-test("a stale chart edit survives a newer download and can be restored after restarting the worker", async () => {
-  const { a, b, local, second, remote } = setup();
+test("a newer edit with identical geometry still supersedes an intermediate offline change", async () => {
+  const { local, second, a, b, content } = setup();
+  save(local, 1);
+  await a.run();
+  await b.run();
+  save(second, 2, 20);
+  save(local, 1, 30);
+  await a.run();
+  await b.run();
+  assert.equal(price(second), 1);
+  assert.equal(content().markets[0].updatedAt, 30);
+});
+
+test("simultaneous edits converge without repeated pushes and deletion wins an exact time tie", async () => {
+  for (const [x, y, expected] of [[2, 3, 3], [3, 2, 3], [2, null, undefined], [null, 2, undefined]] as const) {
+    const { local, second, a, b, puts } = setup();
+    save(local, x, 12);
+    save(second, y, 12);
+    await a.run();
+    await b.run();
+    const settled = puts();
+    await a.run();
+    await b.run();
+    assert.equal(price(local), expected);
+    assert.equal(price(second), expected);
+    assert.equal(puts(), settled);
+  }
+});
+
+test("the chart stamps offline edits once, including two edits within a single millisecond", async t => {
+  const { local, second, a, b, content } = setup();
+  let now = 500;
+  t.mock.method(Date, "now", () => now);
+  const chart = new DrawingStore(() => local);
+  assert.equal(chart.write("ETH-USDT", "okx", [line(10)]), true);
+  assert.equal(chart.write("ETH-USDT", "okx", []), true);
+  assert.equal(JSON.parse(local.getItem(key)!).updatedAt, 501);
+  save(second, 2, 600);
+  await b.run();
+  now = 3000;
+  await a.run();
+  assert.equal(price(local), 2);
+  assert.equal(content().markets[0].updatedAt, 600);
+  chart.refresh("ETH-USDT", "okx");
+  assert.equal(chart.write("ETH-USDT", "okx", []), true);
+  now = 4000;
+  await a.run();
+  assert.deepEqual(content().markets, [{ ...market, drawings: [], updatedAt: 3000 }]);
+});
+
+test("v1 primary drawings download without prompting or writing, and the next edit only uploads v2 markets", async () => {
+  const { a, b, local, second, content, puts } = setup(legacy);
+  await a.run();
+  assert.equal(price(local), 1);
+  assert.equal(JSON.parse(local.getItem(key)!).updatedAt, 0);
+  second.setItem(key, JSON.stringify({ version: 1, drawings: [line(17)] }));
+  await b.run();
+  assert.equal(price(second), 1);
+  assert.equal(puts(), 0);
+  save(local, 4, 400);
+  await a.run();
+  await b.run();
+  assert.deepEqual(content(), { version: 2, markets: [{ ...market, drawings: [line(4)], updatedAt: 400 }] });
+  assert.equal(price(second), 4);
+  assert.equal(puts(), 1);
+});
+
+test("upgrade preserves a provably unsynced v1 change but never treats it as a new edit", async () => {
+  const baseKey = "crypto-top.chart-sync.base.v1.15." + key;
+  for (const newer of [false, true]) {
+    const { a, local, content, puts } = setup(newer ? { version: 2, markets: [{ ...market, updatedAt: 2 }] } : legacy);
+    const after = JSON.stringify({ version: 1, drawings: [] });
+    local.setItem(baseKey, JSON.stringify([line(1)]));
+    local.setItem(key, after);
+    local.setItem(receiptKey, JSON.stringify({ id: legacy.conflicts[0].id,
+      before: JSON.stringify({ version: 1, drawings: [line(1)] }), after }));
+    await a.run();
+    assert.equal(price(local), newer ? 1 : undefined);
+    assert.equal(content().markets[0].updatedAt, newer ? 2 : 0);
+    assert.equal(local.getItem(baseKey), null);
+    assert.equal(local.getItem(receiptKey + ".ack"), legacy.conflicts[0].id);
+    await a.run();
+    assert.equal(puts(), newer ? 0 : 1);
+  }
+});
+
+test("a legacy receipt cannot bring back a drawing removed while synchronization was off", async () => {
+  const { a, local, puts } = setup({ ...legacy, markets: [{ ...market, drawings: [] }] });
+  const empty = JSON.stringify({ version: 1, drawings: [] });
+  local.setItem(key, empty);
+  local.setItem("crypto-top.chart-sync.base.v1.15." + key, "[]");
+  local.setItem(receiptKey, JSON.stringify({ id: legacy.conflicts[0].id,
+    before: empty, after: JSON.stringify({ version: 1, drawings: [line(5)] }) }));
+  await a.run();
+  assert.equal(price(local), undefined);
+  assert.equal(puts(), 0);
+});
+
+test("a stale chart finishes an edit during a download and a restarted worker compares its original time", async t => {
+  t.mock.method(Date, "now", () => 200);
+  for (const incoming of [100, 300]) {
+    const { a, b, local, second, remote, content } = setup();
+    save(local, 100);
+    await a.run();
+    await b.run();
+    const chart = new DrawingStore(() => local);
+    chart.read("ETH-USDT", "okx");
+    save(second, 110, incoming);
+    await b.run();
+    await a.run();
+    assert.equal(chart.write("ETH-USDT", "okx", [line(105)]), true);
+    assert.equal(price(local), incoming > 200 ? 110 : 105);
+    await new DrawingSync({ storage: local, remote }).run();
+    await b.run();
+    assert.equal(price(local), incoming > 200 ? 110 : 105);
+    assert.equal(price(second), price(local));
+    assert.equal(content().markets[0].updatedAt, Math.max(200, incoming));
+  }
+});
+
+test("an offline refresh or restart never revives a deleted drawing from an overlapping download", async t => {
+  t.mock.method(Date, "now", () => 200);
+  const { a, b, local, second } = setup();
   save(local, 100);
   await a.run();
-  await b.run();
   const chart = new DrawingStore(() => local);
-  assert.deepEqual(chart.read("ETH-USDT", "okx"), [line(100)]);
-  save(second, 110);
-  await b.run();
+  chart.read("ETH-USDT", "okx");
+  save(local, 200, 200);
+  assert.equal(chart.write("ETH-USDT", "okx", []), true);
+  assert.equal(price(local), undefined);
+  // The monitor finished writing the same older download after the chart's write.
+  save(local, 200, 200);
+  assert.deepEqual(chart.refresh("ETH-USDT", "okx"), []);
+  const restarted = new DrawingStore(() => local);
+  const drawings = restarted.read("ETH-USDT", "okx");
+  assert.deepEqual(drawings, []);
+  assert.equal(restarted.write("ETH-USDT", "okx", [...drawings, line(300)]), true);
   await a.run();
-  assert.equal(price(local), 110);
-
-  // The open chart completes an edit before receiving the download's storage event.
-  assert.equal(chart.write("ETH-USDT", "okx", [line(105)]), true);
-  assert.equal(price(local), 110);
-  const restarted = new DrawingSync({ storage: local, remote });
-  const result = await restarted.run();
-  assert.equal(result.conflicts.length, 1);
-  assert.equal(price(local), 110);
-  await restarted.restoreConflict("15", result.conflicts[0].id);
   await b.run();
-  assert.equal(price(second), 105);
+  assert.deepEqual(JSON.parse(second.getItem(key)!).drawings, [line(300)]);
 });
 
-test("acknowledging an uploaded edit leaves a newer journal-only chart edit recoverable", async () => {
+test("acknowledging an uploaded edit cannot suppress a newer journal-only edit", async () => {
   const { a, b, local, second, remote } = setup();
   save(local, 100);
   await a.run();
   await b.run();
   const chart = new DrawingStore(() => local);
   chart.read("ETH-USDT", "okx");
-  save(second, 110);
+  save(second, 110, 10);
   await b.run();
   await a.run();
   assert.equal(chart.write("ETH-USDT", "okx", [line(101)]), true);
+  save(local, 110, 10);
   const interleaved = new DrawingSync({ storage: local, remote: {
     ...remote,
     push: async (repoId, revision, next) => {
       const uploaded = await remote.push(repoId, revision, next);
-      // Both edits share the same market receipt slot. The main key stays at 110.
       assert.equal(chart.write("ETH-USDT", "okx", [line(102)]), true);
+      save(local, 110, 10);
       return uploaded;
     },
   } });
-  const earlier = await interleaved.run();
-  assert.equal(earlier.conflicts.length, 1);
+  assert.equal((await interleaved.run()).pending, true);
   assert.equal(price(local), 110);
-
-  const later = await a.run();
-  const newCopy = later.conflicts.find(copy => copy.id !== earlier.conflicts[0].id);
-  assert.ok(newCopy);
-  await a.restoreConflict("15", newCopy.id);
+  await a.run();
+  await b.run();
   assert.equal(price(local), 102);
+  assert.equal(price(second), 102);
 });
 
 test("a revision race re-pulls before writing, and a local edit made during upload stays pending", async () => {
-  const { remote, b, local, second } = setup();
-  save(local, 1); save(second, 2);
+  const { remote, b, local, second, content } = setup();
+  save(local, 1, 20);
+  save(second, 2, 10);
+  save(second, 4, 10, alternate);
   let first = true;
-  const a = new DrawingSync({ storage:local, remote: { ...remote,
-    push: async (id, revision, content) => {
+  const a = new DrawingSync({ storage: local, remote: { ...remote,
+    push: async (id, revision, raw) => {
       if (first) { first = false; await b.run(); }
-      const result = await remote.push(id, revision, content);
-      save(local, 3);
+      const result = await remote.push(id, revision, raw);
+      save(local, 3, 30);
       return result;
     },
-  }});
-  const together = await a.run();
-  assert.equal(together.pending, true);
-  assert.equal(together.conflicts.length, 1);
+  } });
+  assert.equal((await a.run()).pending, true);
   assert.equal(price(local), 3);
-  const next = await new DrawingSync({ storage: local, remote }).run();
-  assert.equal(next.conflicts.length, 2);
-  assert.equal(price(local), 2);
+  assert.equal(price(local, alternate), 4);
+  assert.equal(content().markets.length, 2);
+  await new DrawingSync({ storage: local, remote }).run();
+  await b.run();
+  assert.equal(price(second), 3);
 });
 
-test("future cloud data, malformed market data and extra fields are preserved, never uploaded", async () => {
+test("unreadable and oversized cloud files, extra fields and malformed local data are never overwritten", async () => {
   const { local, remote, puts } = setup();
   save(local, 1);
+  const v2 = { ...market, updatedAt: 20 };
   for (const doc of [
-    {version:2, markets:[], conflicts:[]},
-    {version:1, markets:[{source:"okx",productId:"ETH-USDT",drawings:[{ ...line(5), secret:"private" }]}],conflicts:[]},
+    { version: 3, markets: [] },
+    { version: 2, markets: [], conflicts: [] },
+    { version: 2, markets: [v2, v2] },
+    { version: 2, markets: [market] },
+    ...[null, -1, 0.5, 8.64e15 + 1, "11"].map(updatedAt => ({ version: 2, markets: [{ ...market, updatedAt }] })),
+    { version: 2, markets: [{ ...v2, drawings: [{ ...line(5), secret: "private" }] }] },
+    { ...legacy, conflicts: [{ ...legacy.conflicts[0], id: "invalid" }] },
+    { ...legacy, markets: [{ ...market, drawings: [{ ...line(5), secret: "private" }] }] },
+    "a".repeat(900000),
   ]) {
-    const a = new DrawingSync({storage:local, remote:{...remote, pull:async () => ({revision:"1",content:JSON.stringify(doc)})}});
-    await assert.rejects(a.run(), /格式/);
+    const a = new DrawingSync({ storage: local,
+      remote: { ...remote, pull: async () => ({ revision: "1", content: JSON.stringify(doc) }) } });
+    await assert.rejects(a.run(), /格式|900 KB/);
     assert.equal(price(local), 1);
     assert.equal(puts(), 0);
   }
-  local.setItem(key, JSON.stringify({version:1, drawings:[{ ...line(5), secret:"private" }]}));
-  await assert.rejects(new DrawingSync({storage:local, remote}).run(), /本机画线/);
-  assert.equal(puts(), 0);
+  for (const doc of [
+    { version: 1, drawings: [{ ...line(5), secret: "private" }] },
+    { version: 2, drawings: [line(2)], updatedAt: -1 },
+  ]) {
+    local.setItem(key, JSON.stringify(doc));
+    await assert.rejects(new DrawingSync({ storage: local, remote }).run(), /本机画线/);
+    assert.equal(puts(), 0);
+  }
 });
 
 test("a local quota failure after cloud success can be retried without another cloud write", async () => {
   const { local, second, a, b, puts } = setup();
   save(second, 3);
   await b.run();
+  save(local, 1, 100, alternate);
   const write = local.setItem.bind(local);
   let fail = true;
-  local.setItem = (k,v) => {
-    if (k.startsWith("crypto-top.chart-sync.base.v1.") && fail) { fail = false; throw new Error("quota"); }
-    write(k,v);
+  local.setItem = (k, v) => {
+    if (k === key && fail) { fail = false; throw new Error("quota"); }
+    write(k, v);
   };
   await assert.rejects(a.run(), /quota/);
-  assert.equal(price(local), 3);
+  assert.equal(puts(), 2);
   await a.run();
-  assert.equal(puts(), 1);
+  assert.equal(price(local), 3);
+  assert.equal(puts(), 2);
 });
 
 test("refresh picks up a sync write and leaves a failed chart edit in memory", () => {

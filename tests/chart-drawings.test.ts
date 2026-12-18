@@ -18,6 +18,13 @@ const trend: ChartDrawing = {
   tool: "trend", start: anchor, end: { time: start + 2 * hour, price: 125 },
 };
 
+test("range measurements preserve the last decimal of an FX quote", () => {
+  const range: ChartDrawing = {
+    tool: "range", start: { time: start, price: 1.12345 }, end: { time: start + hour, price: 1.12346 },
+  };
+  assert.match(drawingRangeLabel(range, { ...hourly, quoteDigits: 5 })[0], /^价差 \+0\.00001（/);
+});
+
 test("placement uses the crosshair price and rejects the margin before loaded history", () => {
   assert.deepEqual(drawingAnchorAt({ x: 170, y: 35 }, hourly), anchor);
   assert.equal(drawingAnchorAt({ x: 19, y: 35 }, hourly), null);

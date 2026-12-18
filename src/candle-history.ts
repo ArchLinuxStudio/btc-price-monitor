@@ -1,5 +1,5 @@
 import type { FetchImpl, MarketSource } from "./price-feed.js";
-import { getOkxSymbol, type Product } from "./watchlist.js";
+import { getBitgetSymbol, getOkxSymbol, type Product } from "./watchlist.js";
 
 export type CandleInterval = keyof typeof INTERVAL_CONFIG;
 
@@ -19,6 +19,7 @@ export interface CandleIntervalOption {
 }
 
 export const CANDLE_HISTORY_LIMIT = 240;
+const BITGET_HISTORY_LIMIT = 100;
 
 export type CandleHistoryErrorCode =
   | "unsupported-source"
@@ -60,7 +61,7 @@ export interface FetchCandleHistoryPageOptions extends FetchCandleHistoryOptions
 }
 
 export interface CandleHistoryPage {
-  /** Maximum output bars in this page when several source rows make up one bar. */
+  /** Maximum output bars for a provider-specific page size or an aggregate. */
   readonly capacity?: number;
   candles: Candle[];
   /** Exclusive older cursor; zero means that no older query remains. */
@@ -71,7 +72,7 @@ export interface CandleHistoryPage {
   readonly olderRetryAfterMs?: number;
 }
 
-type CandleSource = "coinbase" | "bybit" | "gate" | "okx";
+type CandleSource = "coinbase" | "bybit" | "gate" | "okx" | "bitget";
 
 interface IntervalConfig {
   label: string;
@@ -80,6 +81,7 @@ interface IntervalConfig {
   bybit: string | null;
   gate: string | null;
   okx: string | null;
+  bitget: string | null;
 }
 
 interface CandleTarget {
@@ -97,23 +99,24 @@ const COINBASE_API_ROOT = "https://api.exchange.coinbase.com/products";
 const BYBIT_API_ROOT = "https://api.bybit.com/v5/market";
 const GATE_API_ROOT = "https://api.gateio.ws/api/v4/futures/usdt";
 const OKX_API_ROOT = "https://www.okx.com/api/v5/market";
+const BITGET_CFD_CANDLES = "https://api.bitget.com/api/v3/cfd/market/history-candlestick";
 
 // Coinbase values identify the exchange candle granularity in seconds. A smaller
 // granularity than the display period means that this same-source series is aggregated.
 const INTERVAL_CONFIG = {
-  "1m": { label: "1分", durationMs: 60_000, coinbase: 60, bybit: "1", gate: "1m", okx: "1m" },
-  "3m": { label: "3分", durationMs: 180_000, coinbase: null, bybit: "3", gate: null, okx: "3m" },
-  "5m": { label: "5分", durationMs: 300_000, coinbase: 300, bybit: "5", gate: "5m", okx: "5m" },
-  "15m": { label: "15分", durationMs: 900_000, coinbase: 900, bybit: "15", gate: "15m", okx: "15m" },
-  "30m": { label: "30分", durationMs: 1_800_000, coinbase: 900, bybit: "30", gate: "30m", okx: "30m" },
-  "1h": { label: "1小时", durationMs: 3_600_000, coinbase: 3600, bybit: "60", gate: "1h", okx: "1H" },
-  "2h": { label: "2小时", durationMs: 7_200_000, coinbase: null, bybit: "120", gate: null, okx: "2H" },
-  "4h": { label: "4小时", durationMs: 14_400_000, coinbase: 3600, bybit: "240", gate: "4h", okx: "4H" },
-  "6h": { label: "6小时", durationMs: 21_600_000, coinbase: 21600, bybit: "360", gate: null, okx: "6Hutc" },
-  "8h": { label: "8小时", durationMs: 28_800_000, coinbase: null, bybit: null, gate: "8h", okx: null },
-  "12h": { label: "12小时", durationMs: 43_200_000, coinbase: null, bybit: "720", gate: null, okx: "12Hutc" },
-  "1d": { label: "1天", durationMs: 86_400_000, coinbase: 86400, bybit: "D", gate: "1d", okx: "1Dutc" },
-  "1w": { label: "1周", durationMs: 604_800_000, coinbase: 86400, bybit: "W", gate: "1w", okx: "1Wutc" },
+  "1m": { label: "1分", durationMs: 60_000, coinbase: 60, bybit: "1", gate: "1m", okx: "1m", bitget: "1m" },
+  "3m": { label: "3分", durationMs: 180_000, coinbase: null, bybit: "3", gate: null, okx: "3m", bitget: null },
+  "5m": { label: "5分", durationMs: 300_000, coinbase: 300, bybit: "5", gate: "5m", okx: "5m", bitget: null },
+  "15m": { label: "15分", durationMs: 900_000, coinbase: 900, bybit: "15", gate: "15m", okx: "15m", bitget: "15m" },
+  "30m": { label: "30分", durationMs: 1_800_000, coinbase: 900, bybit: "30", gate: "30m", okx: "30m", bitget: null },
+  "1h": { label: "1小时", durationMs: 3_600_000, coinbase: 3600, bybit: "60", gate: "1h", okx: "1H", bitget: "1h" },
+  "2h": { label: "2小时", durationMs: 7_200_000, coinbase: null, bybit: "120", gate: null, okx: "2H", bitget: null },
+  "4h": { label: "4小时", durationMs: 14_400_000, coinbase: 3600, bybit: "240", gate: "4h", okx: "4H", bitget: "4h" },
+  "6h": { label: "6小时", durationMs: 21_600_000, coinbase: 21600, bybit: "360", gate: null, okx: "6Hutc", bitget: null },
+  "8h": { label: "8小时", durationMs: 28_800_000, coinbase: null, bybit: null, gate: "8h", okx: null, bitget: null },
+  "12h": { label: "12小时", durationMs: 43_200_000, coinbase: null, bybit: "720", gate: null, okx: "12Hutc", bitget: null },
+  "1d": { label: "1天", durationMs: 86_400_000, coinbase: 86400, bybit: "D", gate: "1d", okx: "1Dutc", bitget: "1d" },
+  "1w": { label: "1周", durationMs: 604_800_000, coinbase: 86400, bybit: "W", gate: "1w", okx: "1Wutc", bitget: null },
 } as const satisfies Record<string, IntervalConfig>;
 
 export const CANDLE_INTERVALS: readonly Readonly<CandleIntervalOption>[] = Object.freeze(
@@ -126,6 +129,7 @@ const SOURCE_LABELS: Readonly<Record<CandleSource, string>> = Object.freeze({
   bybit: "Bybit",
   gate: "Gate",
   okx: "OKX",
+  bitget: "Bitget",
 });
 
 function intervalConfig(interval: CandleInterval): Readonly<IntervalConfig> {
@@ -151,25 +155,37 @@ export function candleBucketStart(timestamp: number, interval: CandleInterval): 
   return origin + Math.floor((timestamp - origin) / duration) * duration;
 }
 
+function isCandleSource(source: MarketSource | null | undefined): source is CandleSource {
+  return typeof source === "string" && Object.prototype.hasOwnProperty.call(SOURCE_LABELS, source);
+}
+
+function usesEndCursor(source: CandleSource): boolean {
+  return source === "bybit" || source === "okx" || source === "bitget";
+}
+
 export function supportedCandleIntervals(source: MarketSource | null | undefined): readonly Readonly<CandleIntervalOption>[] {
-  if (source !== "coinbase" && source !== "bybit" && source !== "gate" && source !== "okx") return [];
+  if (!isCandleSource(source)) return [];
   return CANDLE_INTERVALS.filter(({ value }) => INTERVAL_CONFIG[value][source] !== null);
 }
 
 export function candleSourceLabel(source: MarketSource | null | undefined): string | null {
-  return source === "coinbase" || source === "bybit" || source === "gate" || source === "okx"
-    ? SOURCE_LABELS[source]
-    : null;
+  return isCandleSource(source) ? SOURCE_LABELS[source] : null;
 }
 
 function resolveTarget(product: Product, marketSource: MarketSource | null | undefined): CandleTarget {
-  if (marketSource !== "coinbase" && marketSource !== "bybit" && marketSource !== "gate" && marketSource !== "okx") {
+  if (!isCandleSource(marketSource)) {
     throw new CandleHistoryError(
       "unsupported-source",
       marketSource
         ? `当前数据源 ${marketSource} 暂不支持 K 线`
         : "当前报价数据源尚不可用",
     );
+  }
+
+  if (marketSource === "bitget") {
+    const symbol = getBitgetSymbol(product);
+    if (!symbol) throw new CandleHistoryError("missing-symbol", "缺少已验证的 Bitget 外汇 CFD 映射");
+    return { source: "bitget", symbol };
   }
 
   if (marketSource === "okx") {
@@ -181,9 +197,9 @@ function resolveTarget(product: Product, marketSource: MarketSource | null | und
   }
 
   if (marketSource === "coinbase") {
-    const validSpot = product.marketType !== "perpetual"
-      && product.quoteCurrency !== "USDT"
-      && product.assetClass !== "equity"
+    const validSpot = (product.marketType === undefined || product.marketType === "spot")
+      && (product.quoteCurrency === undefined || product.quoteCurrency === "USD")
+      && (product.assetClass === undefined || product.assetClass === "crypto")
       && /^[A-Z0-9][A-Z0-9._-]{0,63}-USD$/.test(product.id);
     if (!validSpot) {
       throw new CandleHistoryError("invalid-product", "Coinbase K 线仅支持真实 USD 加密现货");
@@ -256,12 +272,27 @@ function requestWindow(
   return { startAt: Math.max(0, rawStartAt), endAt };
 }
 
+// Bitget caps daily results at 90 bars even when asked for 100. A full page
+// should count as productive when the chart preloads an older date range.
+function bitgetPageSize(interval: string): number {
+  return interval === "1d" ? 90 : BITGET_HISTORY_LIMIT;
+}
+
+/** CFD "buy" bars track the bid1 prices shown on the monitor. endTime is exclusive. */
+export function bitgetCandlesUrl(symbol: string, interval: string, limit: number, endAt?: number): string {
+  return `${BITGET_CFD_CANDLES}?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`
+    + `&side=buy&limit=${limit}` + (endAt === undefined ? "" : `&endTime=${endAt}`);
+}
+
 function requestUrl(
   target: CandleTarget,
   config: Readonly<IntervalConfig>,
   window: RequestWindow,
   recent: boolean,
 ): string {
+  if (target.source === "bitget") {
+    return bitgetCandlesUrl(target.symbol, config.bitget!, bitgetPageSize(config.bitget!), window.endAt + 1);
+  }
   if (target.source === "okx") {
     // OKX's after is exclusive; do not use 1D (UTC+8) or adjusted stock prices.
     return `${OKX_API_ROOT}/${recent ? "candles" : "history-candles"}`
@@ -409,21 +440,46 @@ function parseOkxPayload(payload: unknown): Candle[] {
   }).filter((candle): candle is Candle => candle !== null);
 }
 
+/** Strict five-field bid OHLC. The CFD endpoint supplies no traded volume. */
+export function parseBitgetCandles(payload: unknown, interval: CandleInterval): Candle[] {
+  const malformed = () => new CandleHistoryError("malformed-response", "Bitget 外汇 K 线响应格式无效");
+  if (!payload || typeof payload !== "object") throw malformed();
+  const value = payload as Record<string, unknown>;
+  if (value.code === "429" || value.code === "25004") {
+    throw new CandleHistoryError("http", "Bitget K 线请求过于频繁，请稍后重试", 429);
+  }
+  if (value.code !== "00000") throw new CandleHistoryError("provider", "Bitget 拒绝了 K 线请求");
+  if (!Array.isArray(value.data) || value.data.length > BITGET_HISTORY_LIMIT) throw malformed();
+  return value.data.map((row) => {
+    if (!Array.isArray(row) || row.length !== 5 || typeof row[0] !== "string" || !/^\d+$/.test(row[0])
+      || !row.slice(1).every((price: unknown) => typeof price === "string" && /^\d+(?:\.\d+)?$/.test(price))) {
+      throw malformed();
+    }
+    const candle = parseCandle(row[0], 1, row[1], row[2], row[3], row[4], undefined);
+    if (!candle || candle.openTime !== candleBucketStart(candle.openTime, interval)) throw malformed();
+    return candle;
+  });
+}
+
 function normalizeCandles(
   source: CandleSource,
   payload: unknown,
   expectedSymbol: string,
+  interval: CandleInterval,
   window: RequestWindow,
 ): { candles: Candle[]; allRowsValid: boolean } {
   const rawLength = source === "bybit"
     ? (payload as { result?: { list?: unknown } } | null)?.result?.list
-    : source === "okx" ? (payload as { data?: unknown } | null)?.data : payload;
+    : source === "okx" || source === "bitget" ? (payload as { data?: unknown } | null)?.data : payload;
   const rows = Array.isArray(rawLength) ? rawLength.length : 0;
-  const parsed = source === "coinbase"
-    ? parseCoinbasePayload(payload)
-    : source === "bybit"
-      ? parseBybitPayload(payload, expectedSymbol)
-      : source === "okx" ? parseOkxPayload(payload) : parseGatePayload(payload);
+  let parsed: Candle[];
+  switch (source) {
+    case "coinbase": parsed = parseCoinbasePayload(payload); break;
+    case "bybit": parsed = parseBybitPayload(payload, expectedSymbol); break;
+    case "gate": parsed = parseGatePayload(payload); break;
+    case "okx": parsed = parseOkxPayload(payload); break;
+    case "bitget": parsed = parseBitgetCandles(payload, interval); break;
+  }
   if (rows > 0 && parsed.length === 0) {
     throw new CandleHistoryError("malformed-response", "K 线响应中没有有效数据");
   }
@@ -560,10 +616,10 @@ async function fetchHistoryPageDetails({
   const capacity = Math.floor(CANDLE_HISTORY_LIMIT / (config.durationMs / sourceDuration));
   const window = requestWindow(now, interval, capacity, before);
   const payload = await fetchJson(requestUrl(target, config, window, recent), resolveFetch(fetchImpl), signal);
-  // Bybit/OKX end-only queries return the newest available rows before the cursor,
-  // even across long gaps. A genuinely empty list covers all older timestamps.
-  const normalized = normalizeCandles(target.source, payload, target.symbol,
-    target.source === "bybit" || target.source === "okx" ? { startAt: 0, endAt: window.endAt } : window);
+  // End-only queries skip gaps such as a weekend market close in a single request.
+  const endOnly = usesEndCursor(target.source);
+  const normalized = normalizeCandles(target.source, payload, target.symbol, interval,
+    endOnly ? { startAt: 0, endAt: window.endAt } : window);
   const page: CandleHistoryPage = { candles: normalized.candles, nextBefore: window.startAt };
   if (capacity < CANDLE_HISTORY_LIMIT) {
     if (!normalized.allRowsValid || page.candles.some((row) => row.openTime % sourceDuration !== 0)) {
@@ -574,7 +630,7 @@ async function fetchHistoryPageDetails({
   if (interval === "1w" && page.candles.some((row) => row.openTime !== candleBucketStart(row.openTime, interval))) {
     throw new CandleHistoryError("malformed-response", "交易所周 K 线未按 UTC 周一开盘");
   }
-  if (target.source === "bybit" || target.source === "okx") {
+  if (endOnly) {
     const list = target.source === "bybit"
       ? (payload as { result: { list: unknown[] } }).result.list
       : (payload as { data: unknown[] }).data;
@@ -587,7 +643,10 @@ async function fetchHistoryPageDetails({
     }
     page.nextBefore = page.candles[0].openTime;
   }
-  return { page, allRowsValid: normalized.allRowsValid };
+  return {
+    page: target.source === "bitget" ? { ...page, capacity: bitgetPageSize(interval) } : page,
+    allRowsValid: normalized.allRowsValid,
+  };
 }
 
 export async function fetchCandleHistoryPage(options: FetchCandleHistoryPageOptions): Promise<CandleHistoryPage> {
@@ -652,7 +711,7 @@ export function createCandleHistoryLoader(options: FetchCandleHistoryOptions): (
       throw new CandleHistoryError("malformed-response", "K 线历史包含无效数据，请重试");
     }
     oldestObserved = Math.min(oldestObserved, page.candles[0]?.openTime ?? Number.POSITIVE_INFINITY);
-    if (target.source === "bybit" || target.source === "okx" || contradicted) return page;
+    if (usesEndCursor(target.source) || contradicted) return page;
     // Deliver every nonempty page immediately, even in a sparse interval.
     // Only an empty range needs an origin probe; cached proof still applies
     // to later pages, and probe failures never discard candle data.

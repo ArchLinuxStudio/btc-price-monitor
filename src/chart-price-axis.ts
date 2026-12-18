@@ -1,6 +1,6 @@
 import type { ChartPriceRange, PriceScaleMode } from "./chart-price-scale.js";
 import { priceToY } from "./chart-price-scale.js";
-import { formatUsdPrice } from "./price-format.js";
+import { formatQuotePrice } from "./price-format.js";
 
 // A 12px axis label gets two and a half lines of room on the price scale.
 const PRICE_TICK_SPACING = 30;
@@ -10,16 +10,16 @@ const NICE_STEP_MULTIPLIERS = [1, 2, 2.5, 4, 5, 10] as const;
 const preciseFormats = new Map<number, Intl.NumberFormat>();
 
 /** Align decimals down the scale and add precision as a manual zoom narrows. */
-export function formatAxisPrice(price: number, range?: ChartPriceRange, height = PRICE_TICK_SPACING): string {
-  if (price === 0) return "0.00";
-  if (!range || !Number.isFinite(price) || !(price > 0) || !(height > 0)) return formatUsdPrice(price);
+export function formatAxisPrice(price: number, range?: ChartPriceRange, height = PRICE_TICK_SPACING, quoteDigits?: number): string {
+  if (price === 0) return (0).toFixed(quoteDigits ?? 2);
+  if (!range || !Number.isFinite(price) || !(price > 0) || !(height > 0)) return formatQuotePrice(price, quoteDigits);
   const intervals = Math.max(1, Math.min(MAX_PRICE_TICKS, height / PRICE_TICK_SPACING));
   const step = range.mode === "log" && range.high > range.low * 2
     ? price * Math.expm1((Math.log(range.high) - Math.log(range.low)) / intervals)
     : (range.high - range.low) / intervals;
   const logStep = Math.log10(Math.max(Number.MIN_VALUE, step));
   const ordinaryDigits = price >= 100 ? 2 : price >= 0.01 ? 4 : price >= 0.0001 ? 6 : 8;
-  const digits = Math.max(ordinaryDigits, Math.ceil(-logStep) + 1);
+  const digits = Math.max(quoteDigits ?? ordinaryDigits, Math.ceil(-logStep) + 1);
   if (price < 1e-8 || price >= 1e12 || digits > 20) {
     const precision = Math.min(16, Math.max(2, Math.ceil(Math.log10(price) - logStep) + 1));
     return price.toExponential(precision);

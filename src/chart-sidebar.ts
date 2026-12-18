@@ -4,7 +4,7 @@ import type { ChartDrawing } from "./chart-drawings.js";
 import { formatAxisPrice } from "./chart-price-axis.js";
 import type { ChartSelection } from "./chart-selection.js";
 import type { ChartTimeFormatter } from "./chart-timezone.js";
-import { formatUsdPrice } from "./price-format.js";
+import { formatPriceDifference, formatQuotePrice, productPriceDigits } from "./price-format.js";
 import { createProductIcon } from "./product-icons.js";
 import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 
@@ -59,22 +59,23 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
       shownSelection = selection;
       const market = selection?.marketSource;
       symbol.textContent = selection ? productDisplaySymbol(selection.product, market ?? selection.product.venue) : "—";
-      source.textContent = market ? marketSourceNames[market] : "—";
+      source.textContent = market === "bitget" ? "Bitget · 外汇 CFD" : market ? marketSourceNames[market] : "—";
       icon.replaceChildren(...(selection ? [createProductIcon(selection.product)] : []));
     }
     if (active !== "data") return;
     setText(interval, selection ? currentInterval : "—");
     setText(timeLabel, inspecting ? "光标 K 线" : "最新 K 线");
     setText(time, currentCandle ? currentTime : "—");
+    const digits = productPriceDigits(selection?.product);
     for (const key of ["open", "high", "low", "close"] as const) {
-      setText(prices[key], currentCandle ? formatUsdPrice(currentCandle[key]) : "—");
+      setText(prices[key], currentCandle ? formatQuotePrice(currentCandle[key], digits) : "—");
     }
     let value = "—";
     let direction = "flat";
     if (currentCandle && previousClose !== undefined && previousClose > 0) {
       const delta = currentCandle.close - previousClose;
       const sign = delta < 0 ? "−" : delta > 0 ? "+" : "";
-      const amount = delta === 0 ? "0.00" : formatUsdPrice(Math.abs(delta));
+      const amount = formatPriceDifference(delta, digits);
       value = sign + amount + " (" + sign + Math.abs(delta / previousClose * 100).toFixed(2) + "%)";
       direction = delta < 0 ? "down" : delta > 0 ? "up" : "flat";
     }
@@ -103,7 +104,7 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
         const value = document.createElement("small");
         value.textContent = drawing.tool === "vertical"
           ? clock.formatter.detail(drawing.start.time)
-          : formatAxisPrice(drawing.start.price);
+          : formatAxisPrice(drawing.start.price, undefined, undefined, productPriceDigits(selection?.product));
         button.append(value);
         const item = document.createElement("li");
         item.append(button);

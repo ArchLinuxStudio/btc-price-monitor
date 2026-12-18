@@ -29,6 +29,16 @@ New-Item -ItemType Directory -Path $output -Force | Out-Null
 & $Dotnet build $project --no-restore --configuration Release --output $output
 if ($LASTEXITCODE -ne 0) { throw 'Temperature helper build failed.' }
 
+# Keep the protected login copy and its uninstaller in sync with the locked
+# runtime files. Do not bundle this generated NSIS include as an app resource.
+$include = Join-Path $repoRoot 'native/temperature-helper/obj/startup-files.nsh'
+$runtime = Get-ChildItem -LiteralPath $output -File | Sort-Object Name
+if (!($runtime.Name -contains 'CryptoTop.TemperatureHelper.exe')) { throw 'Missing temperature helper.' }
+$runtime | ForEach-Object {
+    if ($_.Name -notmatch '^[A-Za-z0-9_.-]+\.(dll|exe|exe\.config)$') { throw "Unexpected helper file: $($_.Name)" }
+    '!insertmacro CryptoTopRuntimeFile "' + $_.Name + '"'
+} | Set-Content -LiteralPath $include -Encoding Ascii
+
 $licenseOutput = Join-Path $output 'licenses'
 New-Item -ItemType Directory -Path $licenseOutput -Force | Out-Null
 Copy-Item -Path (Join-Path $repoRoot 'native/temperature-helper/licenses/*') -Destination $licenseOutput

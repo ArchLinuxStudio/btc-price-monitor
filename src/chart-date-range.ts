@@ -1,7 +1,8 @@
 import { candleIntervalDurationMs, type Candle, type CandleInterval } from "./candle-history.js";
+import type { MarketSource } from "./price-feed.js";
 import { createCandleViewport, type CandleViewport } from "./chart-viewport.js";
 
-// All four historical sources support these resolutions, including same-source aggregation.
+// Weekly bars keep the one-year preset compact where the source provides them.
 const presets = {
   "1D": { interval: "15m", days: 1 },
   "5D": { interval: "1h", days: 5 },
@@ -17,15 +18,16 @@ export function isChartDateRange(value: string | undefined): value is ChartDateR
   return value !== undefined && Object.prototype.hasOwnProperty.call(presets, value);
 }
 
-export function rangeInterval(range: ChartDateRange): CandleInterval {
+export function rangeInterval(range: ChartDateRange, source?: MarketSource | null): CandleInterval {
+  if (range === "1Y" && source === "bitget") return "1d";
   return presets[range].interval;
 }
 
-export function dateRangeViewport(candles: readonly Candle[], range: ChartDateRange): CandleViewport {
+export function dateRangeViewport(candles: readonly Candle[], range: ChartDateRange, interval = rangeInterval(range)): CandleViewport {
   const last = candles[candles.length - 1];
   if (!last) return createCandleViewport(0);
   const preset = presets[range];
-  const duration = candleIntervalDurationMs(preset.interval);
+  const duration = candleIntervalDurationMs(interval);
   const until = last.openTime + duration;
   const cutoff = new Date(until);
   if ("days" in preset) {

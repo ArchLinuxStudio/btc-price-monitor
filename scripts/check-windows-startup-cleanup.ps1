@@ -59,8 +59,8 @@ function New-Object {
 
 $cases = [Collections.Generic.List[object]]::new()
 function Add-Case {
-    param([string]$Name, $Task, [bool]$Expected)
-    $cases.Add([pscustomobject]@{ Name = $Name; Task = $Task; Expected = $Expected })
+    param([string]$Name, $Task, [bool]$Expected, [string]$Target = $installPath)
+    $cases.Add([pscustomobject]@{ Name = $Name; Task = $Task; Expected = $Expected; Target = $Target })
 }
 Add-Case 'original URI' (New-TaskFixture -OriginalUri) $true
 Add-Case 'registered canonical URI' (New-TaskFixture) $true
@@ -111,10 +111,17 @@ $task = New-TaskFixture
 $task.Definition.Actions.Action.Path = 'C:\Program Files\Another Crypto Top\crypto-top-monitor.exe'
 Add-Case 'different installation path' $task $false
 
+$protectedPath = 'C:\Program Files\Crypto Top Startup'
+$task = New-TaskFixture
+$task.Definition.Actions.Action.Path = Join-Path $protectedPath 'crypto-top-monitor.exe'
+Add-Case 'custom install owns the protected action' $task $true $protectedPath
+Add-Case 'another custom install cannot remove the protected action' $task $false 'D:\Other'
+Add-Case 'default installation remains distinct from the protected copy' (New-TaskFixture) $false $protectedPath
+
 foreach ($case in $cases) {
     $fakeFolder.Tasks = @($case.Task)
     $fakeFolder.Deleted.Clear()
-    & $cleanup -InstallPath $installPath
+    & $cleanup -InstallPath $case.Target
     $expectedCount = [int]$case.Expected
     if ($fakeFolder.Deleted.Count -ne $expectedCount -or
         ($case.Expected -and $fakeFolder.Deleted[0] -ne $case.Task.Name)) {

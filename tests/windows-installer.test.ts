@@ -42,3 +42,37 @@ test("dependency hooks preserve install output, upgrade conditions and shared dr
   assert.match(cleanup, /Actions.Count -ne 1/);
   assert.doesNotMatch(cleanup, /DeleteFolder|Remove-Item|schtasks.*\/delete.*\*/i);
 });
+
+test("custom Windows installs deploy and remove the protected login runtime for the recorded owner", () => {
+  const hooks = read("src-tauri/windows/hooks.nsh");
+  const task = read("src-tauri/src/autostart/windows_task.rs");
+  const install = hooks.split("!macro NSIS_HOOK_POSTINSTALL")[1]!.split("!macroend")[0]!;
+  const uninstall = hooks.split("!macro NSIS_HOOK_PREUNINSTALL")[1]!;
+  assert.ok(hooks.includes('!define CRYPTOTOP_STARTUP_DIR "$PROGRAMFILES64\\Crypto Top Startup"'));
+  assert.match(install, /ReadRegStr \$CryptoTopStartupOwner HKLM .*"StartupOwner"[\s\S]*If\} \$CryptoTopStartupOwner != ""/);
+  assert.match(install, /!= "\$PROGRAMFILES64\\"[\s\S]*!= "\$PROGRAMFILES32\\"/);
+  assert.match(install, /SetOutPath "\$\{CRYPTOTOP_STARTUP_DIR\}"\s+File "\$\{MAINBINARYSRCPATH\}"/);
+  assert.doesNotMatch(install, /CopyFiles|RegisterTaskDefinition|schtasks/i);
+  assert.match(install, /WriteRegStr HKLM "\$\{UNINSTKEY\}" "StartupOwner" "\$INSTDIR\\\$\{MAINBINARYNAME\}\.exe"/);
+  assert.ok(task.includes("Uninstall\\Crypto Top', 'StartupOwner'"));
+  assert.ok(task.includes("Crypto Top Startup\\crypto-top-monitor.exe"));
+  assert.match(task, /\$exe = Resolve-StartupExecutable \$exe \$owner/);
+  assert.match(uninstall, /ReadRegStr \$CryptoTopStartupOwner HKLM .*"StartupOwner"/);
+  assert.match(uninstall, /If\} \$CryptoTopStartupOwner == .*\s+StrCpy \$R0 "\$\{CRYPTOTOP_STARTUP_DIR\}"/);
+  assert.match(uninstall, /-InstallPath "\$R0"/);
+  assert.match(uninstall, /CheckIfAppIsRunning[\s\S]*ExecWait/);
+  assert.match(uninstall, /NSIS_HOOK_POSTUNINSTALL[\s\S]*?\$\{If\} \$CryptoTopStartupOwner == .*\s+Delete /);
+  assert.doesNotMatch(uninstall, /RMDir\s+\/r\b|Delete\s+.*\*/i);
+  assert.equal(hooks.match(/!include "\$\{CRYPTOTOP_RUNTIME_LIST\}"/g)?.length, 2);
+  assert.match(read("scripts/build-temperature-helper.ps1"), /!insertmacro CryptoTopRuntimeFile/);
+});
+
+test("uninstall removes only Crypto Top's private CLI copy from either runtime", () => {
+  const hooks = read("src-tauri/windows/hooks.nsh").split("!macro NSIS_HOOK_POSTUNINSTALL")[1]!;
+  const deletes = hooks.split(/\r?\n/).map(line => line.trim()).filter(line => /^Delete .*\\gh\.exe"/i.test(line));
+  assert.deepEqual(deletes, [
+    'Delete "${CRYPTOTOP_STARTUP_DIR}\\crypto-top-gh\\gh.exe"',
+    'Delete "$INSTDIR\\crypto-top-gh\\gh.exe"',
+  ]);
+  assert.doesNotMatch(hooks, /\\GitHub CLI\\|\\GitHub CLI"|\\hosts\.yml|\\gh\\config/);
+});

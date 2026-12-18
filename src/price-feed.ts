@@ -1,10 +1,12 @@
 import {
-  DEFAULT_PRODUCTS, MARKET_VENUES, getOkxSymbol, isMarketVenue, productKey, venueInstrument,
+  BITGET_TICKERS_ENDPOINT, DEFAULT_PRODUCTS, MARKET_VENUES, getBitgetSymbol, getOkxSymbol,
+  isMarketVenue, normalizeBitgetForexProduct, productKey, venueInstrument,
   type MarketVenue, type Product,
 } from "./watchlist.js";
+import { bitgetCandlesUrl, parseBitgetCandles } from "./candle-history.js";
 
 export type MarketSource = MarketVenue;
-export type RestQuoteSource = "coinbaseRest" | "bybitRest" | "gateRest" | "okxRest";
+export type RestQuoteSource = "coinbaseRest" | "bybitRest" | "gateRest" | "okxRest" | "bitgetRest";
 export type QuoteSource = MarketSource | RestQuoteSource;
 export type QuoteTransport = "ws" | "rest";
 export type SourceConnectionStatus = "idle" | "connecting" | "reconnecting" | "open";
@@ -60,7 +62,7 @@ export interface PriceFeedOptions {
   products?: readonly Product[];
 }
 
-export type ExactPriceSource = "coinbase" | "bybit" | "gate" | "okx";
+export type ExactPriceSource = "coinbase" | "bybit" | "gate" | "okx" | "bitget";
 
 export interface ExactPriceSocket {
   start(): void;
@@ -187,7 +189,8 @@ const BITSTAMP_API_ROOT = "https://www.bitstamp.net/api/v2";
 const BYBIT_API_ROOT = "https://api.bybit.com/v5/market";
 const GATE_API_ROOT = "https://api.gateio.ws/api/v4/futures/usdt";
 const OKX_API_ROOT = "https://www.okx.com/api/v5/market";
-const REST_QUOTE_SOURCE_IDS: RestQuoteSource[] = ["coinbaseRest", "bybitRest", "gateRest", "okxRest"];
+const REST_FALLBACK_SOURCES: RestQuoteSource[] = ["coinbaseRest", "bybitRest", "gateRest", "okxRest"];
+const REST_QUOTE_SOURCE_IDS: RestQuoteSource[] = [...REST_FALLBACK_SOURCES, "bitgetRest"];
 const QUOTE_SOURCE_IDS: QuoteSource[] = [...MARKET_VENUES, ...REST_QUOTE_SOURCE_IDS];
 const REST_CONCURRENCY = 3;
 const SOURCE_PRIORITY = new Map(QUOTE_SOURCE_IDS.map((source, index) => [source, index]));
@@ -280,6 +283,9 @@ function normalizeProduct(raw: Record<string, unknown> | null | undefined): Prod
   const rawId = raw.id || raw.coinbaseProductId || raw.productId;
   const id = typeof rawId === "string" ? rawId.trim().toUpperCase() : "";
   if (!id || (raw.venue !== undefined && !isMarketVenue(raw.venue))) return null;
+  if (id.endsWith("-CFD") || raw.venue === "bitget" || raw.marketType === "cfd" || raw.bitgetSymbol != null) {
+    return normalizeBitgetForexProduct(raw);
+  }
 
   const perpetualMatch = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-(?:(CRYPTO|COMMODITY|FOREX|BOND)-)?PERP$/.exec(id);
   const usdtSpotMatch = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT$/.exec(id);
@@ -818,6 +824,41 @@ export function parseOkxRestTicker(
     sourceLabel: "OKX REST", exchangeAt, receivedAt: Math.min(receivedAt, exchangeAt) };
 }
 
+/** Bitget CFD is quoted on the bid side. Its published change uses a different day boundary. */
+export function parseBitgetTickers(
+  products: readonly Product[], payload: unknown, now = Date.now(),
+): Quote[] {
+  if (!payload || typeof payload !== "object") return [];
+  const { code, data } = payload as Record<string, unknown>;
+  if (code !== "00000" || !Array.isArray(data)) return [];
+  const targets = new Map<string, string>();
+  for (const product of products) {
+    const symbol = getBitgetSymbol(product);
+    if (symbol) targets.set(symbol, product.id);
+  }
+  const quotes = new Map<string, Quote>();
+  for (const row of data) {
+    if (!row || typeof row !== "object") continue;
+    const asset = targets.get(row.symbol);
+    if (!asset || typeof row.bid1 !== "string" || !/^\d+(?:\.\d+)?$/.test(row.bid1)
+      || typeof row.quoteTime !== "string" || !/^\d{13}$/.test(row.quoteTime)) continue;
+    const price = positivePrice(row.bid1);
+    const exchangeAt = Number(row.quoteTime);
+    if (price === null || exchangeAt <= 0 || exchangeAt > now + 60_000
+      || exchangeAt <= (quotes.get(asset)?.exchangeAt ?? 0)) continue;
+    quotes.set(asset, { asset, price, source: "bitgetRest", marketSource: "bitget", transport: "rest",
+      sourceLabel: "Bitget", exchangeAt, receivedAt: Math.min(now, exchangeAt) });
+  }
+  return [...quotes.values()];
+}
+
+export function bitgetCooldown(status?: number, payload?: unknown): number {
+  const code = (payload as { code?: unknown } | null)?.code;
+  if (status === 403 || status === 401 || code === "40006") return 600_000;
+  if (status === 429 || code === "429" || code === "25004") return 60_000;
+  return 0;
+}
+
 export function utcDayStart(timestampMs: number): number;
 export function utcDayStart(timestampMs: unknown): number | null;
 export function utcDayStart(timestampMs: unknown): number | null {
@@ -836,6 +877,7 @@ function marketSourceForQuoteSource(source: QuoteSource): MarketSource {
   if (source === "bybitRest") return "bybit";
   if (source === "gateRest") return "gate";
   if (source === "okxRest") return "okx";
+  if (source === "bitgetRest") return "bitget";
   return source;
 }
 
@@ -1572,6 +1614,9 @@ export class PriceFeed {
   declare staleTimer: TimerHandle | null;
   declare restTimer: TimerHandle | null;
   declare restRequest: AbortController | null;
+  private bitgetRequest: AbortController | null = null;
+  private bitgetRetryAt = 0;
+  private bitgetOpenAt = 0;
   declare fetchImpl: FetchImpl | null;
   declare sourceStatus: Record<QuoteSource, SourceConnectionStatus>;
   declare utcOpenDay: Record<MarketSource, number | null>;
@@ -1600,7 +1645,6 @@ export class PriceFeed {
     utcOpenRetryDelayImpl = utcOpenRetryDelay,
     products = DEFAULT_PRODUCTS,
   }: PriceFeedOptions = {}) {
-    if (!WebSocketImpl) throw new Error("WebSocket is not available in this runtime");
     this.WebSocketImpl = WebSocketImpl;
     this.now = now;
     this.utcOpenTimeoutMs = utcOpenTimeoutMs;
@@ -1653,7 +1697,9 @@ export class PriceFeed {
   }
 
   createConnections(): ResilientSocket[] {
-    return buildSourceConfigs(this.subscriptions).map((source) => new ResilientSocket(
+    const configs = buildSourceConfigs(this.subscriptions);
+    if (configs.length && !this.WebSocketImpl) throw new Error("WebSocket is not available in this runtime");
+    return configs.map((source) => new ResilientSocket(
       source,
       this.WebSocketImpl,
       {
@@ -1737,7 +1783,7 @@ export class PriceFeed {
   start(): void {
     if (this.started) return;
     this.started = true;
-    if (this.connections.length === 0) return;
+    if (this.connections.length === 0 && !this.subscriptions.bitget.size) return;
     for (const connection of this.connections) connection.start();
     this.staleTimer = setInterval(() => this.emit(), 1_000);
     this.restTimer = setInterval(() => void this.pollRestFallback(), REST_FALLBACK_INTERVAL_MS);
@@ -1757,6 +1803,8 @@ export class PriceFeed {
   }
 
   abortRequests(): void {
+    this.bitgetRequest?.abort();
+    this.bitgetRequest = null;
     if (this.restRequest) this.restRequest.abort();
     this.restRequest = null;
     for (const source of MARKET_VENUES) {
@@ -1796,6 +1844,47 @@ export class PriceFeed {
   }
 
   async pollRestFallback(): Promise<void> {
+    await Promise.all([this.pollBitget(), this.pollSocketFallbacks()]);
+  }
+
+  // CFD has its own public REST feed. A single snapshot serves the whole FX list,
+  // independently of the per-instrument fallback queue for socket-based markets.
+  private async pollBitget(): Promise<void> {
+    if (!this.started || !this.fetchImpl || this.bitgetRequest || this.now() < this.bitgetRetryAt) return;
+    const products = [...this.subscriptions.bitget.values()];
+    if (!products.length) return;
+    const request = new AbortController();
+    this.bitgetRequest = request;
+    const timeout = setTimeout(() => request.abort(), 8_000);
+    this.sourceStatus.bitgetRest = "connecting";
+    try {
+      const url = products.length === 1
+        ? BITGET_TICKERS_ENDPOINT + "?symbol=" + encodeURIComponent(getBitgetSymbol(products[0])!)
+        : BITGET_TICKERS_ENDPOINT;
+      const response = await this.fetchImpl(url, {
+        signal: request.signal, cache: "no-store", headers: { Accept: "application/json" },
+      });
+      if (request.signal.aborted) return;
+      const payload = response.ok ? await response.json() : null;
+      if (request.signal.aborted) return;
+      const cooldown = bitgetCooldown(response.status, payload);
+      if (cooldown) this.bitgetRetryAt = Math.max(this.bitgetRetryAt, this.now() + cooldown);
+      const quotes = parseBitgetTickers(products, payload, this.now());
+      if (!quotes.length) throw new Error("No valid Bitget CFD quotes");
+      this.sourceStatus.bitgetRest = "open";
+      this.handleQuotes(quotes);
+    } catch {
+      // Keep the last exchange timestamp. Failed polls cannot renew a stale quote.
+    } finally {
+      clearTimeout(timeout);
+      if (this.bitgetRequest === request) {
+        this.bitgetRequest = null;
+        if (this.sourceStatus.bitgetRest === "connecting") this.handleStatus("bitgetRest", "reconnecting");
+      }
+    }
+  }
+
+  private async pollSocketFallbacks(): Promise<void> {
     if (!this.started || !this.fetchImpl || this.restRequest) return;
 
     const now = this.now();
@@ -1808,11 +1897,11 @@ export class PriceFeed {
       });
       if (freshSocket) continue;
       for (const source of transports) {
-        if (isRestQuoteSource(source)) requests.set(source + ":" + product.id, { source, product });
+        if (source !== "bitgetRest" && isRestQuoteSource(source)) requests.set(source + ":" + product.id, { source, product });
       }
     }
     if (requests.size === 0) {
-      for (const source of REST_QUOTE_SOURCE_IDS) this.sourceStatus[source] = "idle";
+      for (const source of REST_FALLBACK_SOURCES) this.sourceStatus[source] = "idle";
       this.emit();
       return;
     }
@@ -1821,7 +1910,7 @@ export class PriceFeed {
     this.restRequest = controller;
     const work = Array.from(requests.values());
     const attemptedSources = new Set(work.map((request) => request.source));
-    for (const source of REST_QUOTE_SOURCE_IDS) {
+    for (const source of REST_FALLBACK_SOURCES) {
       this.sourceStatus[source] = attemptedSources.has(source) ? "connecting" : "idle";
     }
     this.emit();
@@ -1990,6 +2079,7 @@ export class PriceFeed {
     this.utcOpenRetryTimers[source] = null;
     this.utcOpenRetryTimerAt[source] = 0;
     if (!Number.isFinite(nextRetryAt)) return;
+    if (source === "bitget") nextRetryAt = Math.max(nextRetryAt, this.bitgetOpenAt, this.bitgetRetryAt);
 
     const delay = Math.max(0, nextRetryAt - this.now());
     this.utcOpenRetryTimerAt[source] = nextRetryAt;
@@ -2014,6 +2104,10 @@ export class PriceFeed {
     ) return;
 
     const now = this.now();
+    if (source === "bitget" && now < Math.max(this.bitgetOpenAt, this.bitgetRetryAt)) {
+      this.scheduleUtcOpenRetry(source, dayStart);
+      return;
+    }
     const productIds: string[] = [];
     for (const productId of this.utcOpenPending[source]) {
       const product = this.subscriptions[source].get(productId);
@@ -2023,6 +2117,9 @@ export class PriceFeed {
         && (!record || record.dayStart !== dayStart)
         && now >= (this.utcOpenRetryAt[source][productId] || 0)
       ) productIds.push(productId);
+      // Keep startup and UTC rollover below the public market rate limit,
+      // leaving headroom for the visible chart, even with every FX pair selected.
+      if (source === "bitget" && productIds.length === REST_CONCURRENCY) break;
     }
     for (const productId of productIds) this.utcOpenPending[source].delete(productId);
     if (productIds.length === 0) {
@@ -2030,6 +2127,7 @@ export class PriceFeed {
       return;
     }
 
+    if (source === "bitget") this.bitgetOpenAt = now + 1_000;
     const requestedProducts = productIds
       .map((id) => this.subscriptions[source].get(id))
       .filter(Boolean) as Product[];
@@ -2070,6 +2168,24 @@ export class PriceFeed {
       cache: "no-store",
       headers: { Accept: "application/json" },
     };
+
+    if (source === "bitget") {
+      const results = await mapWithConcurrency<Product, [string, number | null]>(
+        products, REST_CONCURRENCY, async (product) => {
+          try {
+            const symbol = getBitgetSymbol(product);
+            if (!symbol) return [product.id, null];
+            const response = await this.fetchImpl!(bitgetCandlesUrl(symbol, "1d", 2), options);
+            const payload = response.ok ? await response.json() : null;
+            if (controller.signal.aborted) return [product.id, null];
+            const cooldown = bitgetCooldown(response.status, payload);
+            if (cooldown) this.bitgetRetryAt = Math.max(this.bitgetRetryAt, this.now() + cooldown);
+            const candle = parseBitgetCandles(payload, "1d").find(row => row.openTime === dayStart);
+            return [product.id, candle?.open ?? null];
+          } catch { return [product.id, null]; }
+        });
+      return Object.fromEntries(results);
+    }
 
     if (source === "okx") {
       const results = await mapWithConcurrency<Product, [string, number | null]>(
@@ -2287,6 +2403,8 @@ export class PriceFeed {
       if (!isMarketVenue(marketSource) || marketSourceForQuoteSource(incoming.source) !== marketSource
         || !this.subscriptions[marketSource].has(productId)) continue;
       if (!hasOwn(this.quotes[productId], incoming.source)) continue;
+      if (incoming.source === "bitgetRest"
+        && incoming.exchangeAt < (this.quotes[productId].bitgetRest?.exchangeAt ?? 0)) continue;
       const quote: Quote = { ...incoming, asset: productId, marketSource };
       this.quotes[productId][quote.source] = quote;
       accepted.push(quote);

@@ -1,7 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { formatUsdPrice } from "../src/price-format.ts";
+import { formatPriceDifference, formatQuotePrice, formatUsdPrice, productPriceDigits } from "../src/price-format.ts";
+import { inferProduct } from "../src/watchlist.ts";
+
+test("forex bids, OHLC and changes keep the venue precision, including trailing zeroes", () => {
+  const euro = productPriceDigits({ ...inferProduct("EUR-USD-CFD")!, bitgetSymbol: "EURUSD" });
+  const yen = productPriceDigits({ ...inferProduct("USD-JPY-CFD")!, bitgetSymbol: "USDJPY" });
+  assert.equal(formatQuotePrice(1.08456, euro), "1.08456");
+  assert.equal(formatQuotePrice(1.08, euro), "1.08000");
+  assert.equal(formatQuotePrice(151.239, yen), "151.239");
+  assert.equal(formatQuotePrice(151, yen), "151.000");
+  assert.equal(formatPriceDifference(0, yen), "0.000");
+  assert.equal(formatPriceDifference(1.08456 - 1.08457, euro), "0.00001");
+  assert.equal(formatQuotePrice(null, yen), "—");
+  assert.equal(formatQuotePrice(0, euro), "—");
+  assert.equal(formatQuotePrice(1.08456, productPriceDigits(inferProduct("ETH-USD")!)), "1.0846");
+});
 
 test("formats large prices compactly with grouping and cents", () => {
   assert.equal(formatUsdPrice(999999.999), "1,000,000.00");

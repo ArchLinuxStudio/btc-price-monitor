@@ -16,6 +16,17 @@ function confirmedState(value: boolean): boolean {
   return value;
 }
 
+function autostartErrorMessage(error: unknown): string | undefined {
+  switch (error instanceof Error ? error.message : error) {
+    case "AUTOSTART_REPAIR":
+      return "自启路径或组件异常，请用新版安装包重新安装，无需换盘。";
+    case "AUTOSTART_ACCESS":
+      return "权限不足，请联系管理员检查计划任务权限。";
+    case "AUTOSTART_TASK_CONFLICT":
+      return "自启任务冲突，请在任务计划程序中核对同名任务。";
+  }
+}
+
 export class AutostartSettings {
   private state: AutostartState = {
     enabled: null,
@@ -52,8 +63,12 @@ export class AutostartSettings {
     try {
       const enabled = confirmedState(await this.api.getEnabled());
       this.publish({ enabled, phase: "ready", message: "更改后立即生效" });
-    } catch {
-      this.publish({ enabled: null, phase: "error", message: "无法读取开机启动状态，请重试。" });
+    } catch (error) {
+      this.publish({
+        enabled: null,
+        phase: "error",
+        message: autostartErrorMessage(error) ?? "无法读取开机启动状态，请重试。",
+      });
     } finally {
       this.busy = false;
     }
@@ -74,21 +89,22 @@ export class AutostartSettings {
           ? (actual ? "已开启开机自动启动" : "已关闭开机自动启动")
           : "设置未生效，请重试。",
       });
-    } catch {
+    } catch (error) {
       // A native write may have succeeded before its readback failed. Read again
       // instead of displaying an optimistic or potentially stale checkbox value.
       let actual: boolean | null = null;
+      let message = autostartErrorMessage(error);
       try {
         actual = confirmedState(await this.api.getEnabled());
-      } catch {
-        // Unknown remains distinct from a confirmed disabled setting.
+      } catch (readError) {
+        message ??= autostartErrorMessage(readError);
       }
       this.publish({
         enabled: actual,
         phase: "error",
-        message: actual === null
+        message: message ?? (actual === null
           ? "无法确认开机启动状态，请重新读取。"
-          : "保存时发生错误，已重新读取当前状态。",
+          : "保存时发生错误，已重新读取当前状态。"),
       });
     } finally {
       this.busy = false;

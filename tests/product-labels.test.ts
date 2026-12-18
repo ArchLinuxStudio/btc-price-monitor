@@ -1,7 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { candleVolumeUnit, productDisplaySymbol, productQuoteCurrency, productMarketBadge, productMarketDescription } from "../src/product-labels.js";
+import {
+  candleVolumeUnit, marketSourceNames, productDisplaySymbol, productQuoteCurrency, productMarketBadge,
+  productMarketDescription, watchlistCurrencyLabel,
+} from "../src/product-labels.js";
 import { DEFAULT_PRODUCTS, inferProduct, type Product } from "../src/watchlist.js";
+
+test("Bitget FX pairs show their own counter currency and never acquire spot or perpetual suffixes", () => {
+  assert.equal(marketSourceNames.bitget, "Bitget");
+  for (const pair of ["EUR/USD", "USD/JPY", "EUR/GBP", "USD/CNH"]) {
+    const product = inferProduct(pair.replace("/", "-") + "-CFD")!;
+    assert.equal(productDisplaySymbol(product), pair);
+    assert.equal(productQuoteCurrency(product), pair.slice(-3));
+    assert.equal(productMarketDescription(product), "外汇 CFD");
+    assert.equal(productMarketBadge(product), "外汇 CFD");
+    assert.equal(candleVolumeUnit(product, "bitget"), "");
+  }
+});
+
+test("compact header lists actual quote currencies and abbreviates long mixed lists", () => {
+  const usd = DEFAULT_PRODUCTS[0];
+  const usdt = inferProduct("ETH-USDT")!;
+  const jpy = inferProduct("USD-JPY-CFD")!;
+  assert.equal(watchlistCurrencyLabel([jpy]).text, "JPY");
+  assert.equal(watchlistCurrencyLabel([usdt, usd]).text, "USD/USDT");
+  assert.equal(watchlistCurrencyLabel([jpy, usd, jpy]).text, "JPY/USD");
+  const mixed = watchlistCurrencyLabel([jpy, usd, usdt]);
+  assert.equal(mixed.text, "多币种");
+  assert.match(mixed.description, /JPY、USD、USDT/);
+});
 
 test("display pairs distinguish real USD, USDT spot, perpetuals and exact Bybit aliases", () => {
   assert.equal(productDisplaySymbol(inferProduct("ETH-USD")!), "ETHUSD");

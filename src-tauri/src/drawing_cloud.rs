@@ -157,7 +157,7 @@ pub async fn pull_drawing_cloud(
         let _lock = bound_repo(&path, &repo_id)?;
         let snapshot = drawing_github::pull(&repo_id)?;
         if let Some(content) = &snapshot.content {
-            validate_snapshot(content)?;
+            validate_snapshot(content, Transfer::Pull)?;
         }
         Ok(snapshot)
     })
@@ -175,7 +175,7 @@ pub async fn push_drawing_cloud(
     authorize(window.label(), Access::Sync)?;
     let path = config_path(&app)?;
     blocking(move || {
-        validate_snapshot(&content)?;
+        validate_snapshot(&content, Transfer::Push)?;
         let _lock = bound_repo(&path, &repo_id)?;
         drawing_github::push(&repo_id, revision.as_deref(), &content)
     })
@@ -233,6 +233,15 @@ struct Market {
     source: String,
     product_id: String,
     drawings: Vec<Drawing>,
+    updated_at: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct LegacyMarket {
+    source: String,
+    product_id: String,
+    drawings: Vec<Drawing>,
 }
 
 #[derive(Deserialize)]
@@ -246,16 +255,36 @@ struct Conflict {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Snapshot {
-    version: u8,
-    markets: Vec<Market>,
-    conflicts: Vec<Conflict>,
+#[serde(untagged, deny_unknown_fields)]
+enum Snapshot {
+    Current {
+        version: u8,
+        markets: Vec<Market>,
+    },
+    Legacy {
+        version: u8,
+        markets: Vec<LegacyMarket>,
+        conflicts: Vec<Conflict>,
+    },
+}
+
+enum Transfer {
+    Pull,
+    Push,
 }
 
 fn valid_market(source: &str, product: &str, drawings: &[Drawing]) -> bool {
+    if source == "bitget" {
+        let currency = |code: &str| code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase());
+        return product
+            .strip_suffix("-CFD")
+            .and_then(|pair| pair.split_once('-'))
+            .is_some_and(|(base, quote)| base != quote && currency(base) && currency(quote))
+            && drawings.iter().all(Drawing::valid);
+    }
     let alnum = |b: u8| b.is_ascii_uppercase() || b.is_ascii_digit();
     matches!(source, "coinbase" | "bybit" | "gate" | "okx")
+        && !product.ends_with("-CFD")
         && product.len() <= 128
         && product.bytes().next().is_some_and(alnum)
         && product
@@ -274,28 +303,41 @@ fn valid_conflict_id(id: &str) -> bool {
         })
 }
 
-fn validate_snapshot(content: &str) -> Result<(), String> {
+fn validate_snapshot(content: &str, transfer: Transfer) -> Result<(), String> {
     if content.len() > drawing_github::MAX_CONTENT_BYTES {
         return Err(INVALID_DOCUMENT.into());
     }
     let snapshot: Snapshot = serde_json::from_str(content).map_err(|_| INVALID_DOCUMENT)?;
-    let mut markets = HashSet::new();
-    let mut conflicts = HashSet::new();
-    if snapshot.version != 1
-        || !snapshot.markets.iter().all(|m| {
-            markets.insert((&m.source, &m.product_id))
+    let mut seen = HashSet::new();
+    let valid = match &snapshot {
+        Snapshot::Current {
+            version: 2,
+            markets,
+        } => markets.iter().all(|m| {
+            // Zero preserves an unknown legacy edit time. An empty list records deletion.
+            m.updated_at <= MAX_TIMESTAMP
+                && seen.insert((&m.source, &m.product_id))
                 && valid_market(&m.source, &m.product_id, &m.drawings)
-        })
-        || !snapshot.conflicts.iter().all(|c| {
-            valid_conflict_id(&c.id)
-                && conflicts.insert(&c.id)
-                && c.created_at <= MAX_TIMESTAMP
-                && valid_market(&c.source, &c.product_id, &c.drawings)
-        })
-    {
-        return Err(INVALID_DOCUMENT.into());
-    }
-    Ok(())
+        }),
+        Snapshot::Legacy {
+            version: 1,
+            markets,
+            conflicts,
+        } if matches!(transfer, Transfer::Pull) => {
+            let mut ids = HashSet::new();
+            markets.iter().all(|m| {
+                seen.insert((&m.source, &m.product_id))
+                    && valid_market(&m.source, &m.product_id, &m.drawings)
+            }) && conflicts.iter().all(|c| {
+                valid_conflict_id(&c.id)
+                    && ids.insert(&c.id)
+                    && c.created_at <= MAX_TIMESTAMP
+                    && valid_market(&c.source, &c.product_id, &c.drawings)
+            })
+        }
+        _ => false,
+    };
+    valid.then_some(()).ok_or_else(|| INVALID_DOCUMENT.into())
 }
 
 #[cfg(test)]
@@ -366,7 +408,7 @@ mod tests {
         fs::remove_dir(dir).unwrap();
     }
 
-    fn sample() -> Value {
+    fn legacy_sample() -> Value {
         let anchor = json!({"time": 1000, "price": 0.0001});
         let market = json!({"source":"okx", "productId":"ETH-USDT",
             "drawings":[{"tool":"horizontal-ray","start":anchor},
@@ -377,9 +419,10 @@ mod tests {
     }
 
     #[test]
-    fn accepts_only_versioned_drawing_documents_with_unique_keys() {
-        let valid = sample();
-        assert!(validate_snapshot(&valid.to_string()).is_ok());
+    fn legacy_snapshots_are_strictly_validated_and_read_only() {
+        let valid = legacy_sample();
+        assert!(validate_snapshot(&valid.to_string(), Transfer::Pull).is_ok());
+        assert!(validate_snapshot(&valid.to_string(), Transfer::Push).is_err());
         let mut cases = Vec::new();
         let mut duplicate = valid.clone();
         duplicate["markets"]
@@ -410,12 +453,82 @@ mod tests {
             *invalid.pointer_mut(pointer).unwrap() = bad;
             cases.push(invalid);
         }
+        let mut invalid = valid.clone();
+        invalid["markets"][0]["updatedAt"] = json!(0);
+        cases.push(invalid);
         let mut invalid = valid;
         invalid["markets"][0]["drawings"][0]["extra"] = json!("unrelated data");
         cases.push(invalid);
         for case in cases {
-            assert!(validate_snapshot(&case.to_string()).is_err(), "{case}");
+            assert!(
+                validate_snapshot(&case.to_string(), Transfer::Pull).is_err(),
+                "{case}"
+            );
         }
-        assert!(validate_snapshot(&" ".repeat(drawing_github::MAX_CONTENT_BYTES + 1)).is_err());
+    }
+
+    #[test]
+    fn forex_drawings_use_distinct_cfd_identifiers() {
+        assert!(valid_market("bitget", "USD-CNH-CFD", &[]));
+        assert!(!valid_market("bitget", "EUR-USD", &[]));
+        assert!(!valid_market("bitget", "USD-USD-CFD", &[]));
+        assert!(!valid_market("bitget", "EUR-USDT-CFD", &[]));
+        assert!(!valid_market("coinbase", "EUR-USD-CFD", &[]));
+    }
+
+    #[test]
+    fn current_snapshots_require_timestamps_and_allow_deletions() {
+        let mut market = legacy_sample()["markets"][0].clone();
+        market["updatedAt"] = json!(0);
+        let deleted = json!({"source":"okx", "productId":"BTC-USDT", "drawings":[], "updatedAt":MAX_TIMESTAMP});
+        let valid = json!({"version":2,"markets":[market,deleted]});
+        let content = valid.to_string();
+        for transfer in [Transfer::Pull, Transfer::Push] {
+            assert!(validate_snapshot(&content, transfer).is_ok());
+        }
+        let limit = drawing_github::MAX_CONTENT_BYTES;
+        let padded = format!("{content}{}", " ".repeat(limit - content.len()));
+        assert!(validate_snapshot(&padded, Transfer::Push).is_ok());
+        let oversized = padded + " ";
+        assert!(validate_snapshot(&oversized, Transfer::Pull).is_err());
+        assert!(validate_snapshot(&oversized, Transfer::Push).is_err());
+
+        let mut cases = Vec::new();
+        let mut invalid = valid.clone();
+        invalid["markets"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("updatedAt");
+        cases.push(invalid);
+        for (pointer, bad) in [
+            ("/version", json!(1)),
+            ("/version", json!(3)),
+            ("/markets/0/updatedAt", Value::Null),
+            ("/markets/0/updatedAt", json!(-1)),
+            ("/markets/0/updatedAt", json!(1.5)),
+            ("/markets/0/updatedAt", json!("123")),
+            ("/markets/0/updatedAt", json!(MAX_TIMESTAMP + 1)),
+            ("/markets/1/productId", json!("ETH-USDT")),
+            ("/markets/1/source", json!("not-an-exchange")),
+            ("/markets/0/drawings/0/start/price", json!(-1)),
+        ] {
+            let mut invalid = valid.clone();
+            *invalid.pointer_mut(pointer).unwrap() = bad;
+            cases.push(invalid);
+        }
+        let mut invalid = valid.clone();
+        invalid["conflicts"] = json!([]);
+        cases.push(invalid);
+        let mut invalid = valid;
+        invalid["markets"][0]["other"] = json!(false);
+        cases.push(invalid);
+        for case in cases {
+            for transfer in [Transfer::Pull, Transfer::Push] {
+                assert!(
+                    validate_snapshot(&case.to_string(), transfer).is_err(),
+                    "{case}"
+                );
+            }
+        }
     }
 }

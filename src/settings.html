@@ -50,7 +50,7 @@
         <label class="setting-row" for="drawing-sync-toggle">
           <span class="setting-copy">
             <span class="setting-name">GitHub 画线同步</span>
-            <span class="setting-description">首次开启时，用本机已登录的 GitHub 账号创建或连接专用私有仓库 crypto-top-drawings。</span>
+            <span class="setting-description">创建或连接私有仓库 crypto-top-drawings。新设备先拉取云端画线。各交易所的标的按最后修改时间同步，包括删除。</span>
           </span>
           <span class="toggle">
             <input id="drawing-sync-toggle" type="checkbox" aria-label="启用 GitHub 画线同步" disabled />
@@ -63,14 +63,11 @@
         </div>
         <details class="drawing-auth-help" id="drawing-auth-help">
           <summary>如何配置本机 GitHub 账号？</summary>
-          <p>安装官方 GitHub CLI（gh），在终端运行 <code>gh auth login --hostname github.com --web</code>，按提示完成浏览器授权，再开启同步。</p>
+          <p>安装官方 GitHub CLI。请用同一系统账号运行本应用和终端。Windows 自选安装目录时，请将带官方签名的 gh.exe 所在目录加入 PATH。<br />
+            登录并授权　<code>gh auth login --hostname github.com --web</code><br />
+            核对已登录账号　<code>gh auth status --hostname github.com</code>
+          </p>
         </details>
-        <div id="drawing-conflicts" hidden>
-          <label for="drawing-conflict-select">保留的冲突副本</label>
-          <div class="conflict-actions"><select id="drawing-conflict-select"></select>
-            <button id="restore-drawing-copy" type="button">使用此副本</button>
-          </div>
-        </div>
       </section>
     </main>
   </body>

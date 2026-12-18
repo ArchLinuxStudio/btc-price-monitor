@@ -1,11 +1,11 @@
 import { PriceFeed } from "./price-feed.js";
 import { startDrawingSyncWorker } from "./drawing-sync-worker.js";
 import type { DisplayQuote, FeedStatus, MarketSource, PriceFeedState } from "./price-feed.js";
-import { formatUsdPrice } from "./price-format.js";
+import { formatQuotePrice, productPriceDigits } from "./price-format.js";
 import { createProductIcon } from "./product-icons.js";
 import { createQuoteFlagMenu } from "./quote-flag-menu.js";
 import {
-  marketSourceNames, productDisplaySymbol, productQuoteCurrency, productMarketDescription,
+  marketSourceNames, productDisplaySymbol, productQuoteCurrency, productMarketDescription, watchlistCurrencyLabel,
 } from "./product-labels.js";
 import {
   formatNetworkRate,
@@ -21,6 +21,7 @@ import {
   applyBackupSourceMappings,
   fetchBackupSourceMappings,
   fetchProductCatalogSnapshot,
+  isForexSearch,
   loadWatchlist,
   searchableMarketListings,
   productKey,
@@ -172,6 +173,7 @@ const sourceLabels: Record<string, string> = {
   "Gate REST": "GT-REST",
   OKX: "OKX",
   "OKX REST": "OK-REST",
+  Bitget: "Bitget",
 };
 
 const sourceAbbreviations: Record<string, string> = {
@@ -186,6 +188,7 @@ const sourceAbbreviations: Record<string, string> = {
   "Gate REST": "GT-R",
   OKX: "OKX",
   "OKX REST": "OK-R",
+  Bitget: "BG",
 };
 
 const nativeManagementItemLimit = 4;
@@ -408,13 +411,9 @@ function openProductChart(productId: string): void {
 }
 
 function updateMarketLabel(): void {
-  const currencies = new Set(selectedProducts.map(productQuoteCurrency));
-  const mixed = currencies.size > 1;
-  elements.marketLabel.textContent = mixed ? "USD/USDT" : currencies.has("USDT") ? "USDT" : "USD";
-  elements.marketLabel.setAttribute(
-    "aria-label",
-    mixed ? "包含 USD 与 USDT 计价的独立现货或永续合约" : currencies.has("USDT") ? "USDT 计价" : "美元计价",
-  );
+  const label = watchlistCurrencyLabel(selectedProducts);
+  elements.marketLabel.textContent = label.text;
+  elements.marketLabel.setAttribute("aria-label", label.description);
 }
 
 function rebuildQuoteRows(): void {
@@ -516,7 +515,7 @@ function render(state: PriceFeedState): void {
   elements.sourceLabel.textContent = compactSourceLabel(sourceList);
   elements.sourceLabel.setAttribute("aria-label", sourceList.length > 0
     ? sourceList.join(" / ")
-    : "等待 Coinbase、Kraken、Bitstamp、Bitfinex、Bybit、Gate 或 OKX 行情");
+    : "等待 Coinbase、Kraken、Bitstamp、Bitfinex、Bybit、Gate、OKX 或 Bitget 行情");
 
   const dataSecond = state.lastUpdateAt ? Math.floor(state.lastUpdateAt / 1_000) : null;
   if (dataSecond !== lastDataSecond) {
@@ -529,13 +528,14 @@ function updateQuoteIdentity(view: QuoteView, product: Product, source: MarketSo
   const exchange = product.venue ?? source;
   const venue = exchange ? marketSourceNames[exchange] : "";
   const venueLabel = product.venueUnavailable ? `${venue} · 已下架`
+    : product.marketType === "cfd" ? `${venue} CFD 买一`
     : product.venue ? venue : venue ? `${venue} · 自动` : "自动";
   const symbol = productDisplaySymbol(product, exchange);
   if (view.venue.textContent === venueLabel && view.symbol.textContent === symbol) return;
   view.venue.textContent = venueLabel;
   setProductSymbol(view.symbol, symbol);
   view.row.setAttribute("aria-label", `${symbol}，${venueLabel}，${product.name}，`
-    + `${productQuoteCurrency(product)} 计价${productMarketDescription(product)}行情，按回车查看 K 线`);
+    + `${productQuoteCurrency(product)} 计价${product.marketType === "cfd" ? "，买一价 bid1" : productMarketDescription(product) + "行情"}，按回车查看 K 线`);
 }
 
 function renderQuote(product: Product, quote: DisplayQuote | null | undefined): void {
@@ -556,7 +556,7 @@ function renderQuote(product: Product, quote: DisplayQuote | null | undefined): 
   }
 
   const previous = previousPrices.get(key) ?? null;
-  const formattedPrice = formatUsdPrice(quote.price);
+  const formattedPrice = formatQuotePrice(quote.price, productPriceDigits(product));
   view.price.textContent = formattedPrice;
   view.price.setAttribute(
     "aria-label",
@@ -617,7 +617,7 @@ function managerCell(className: string, text: string): HTMLSpanElement {
 }
 
 function setProductSymbol(element: HTMLElement, symbol: string): void {
-  const suffix = symbol.match(/(?:USDT|USD)(?:\.P)?$/)?.[0] ?? "";
+  const suffix = symbol.match(/(?:\/[A-Z]{3}|USDT|USD)(?:\.P)?$/)?.[0] ?? "";
   element.replaceChildren(managerCell("pair-base", symbol.slice(0, symbol.length - suffix.length)),
     managerCell("pair-suffix", suffix));
 }
@@ -633,9 +633,11 @@ function populateManagerRow(row: HTMLElement, product: Product): void {
   const symbol = managerCell("manager-symbol", "");
   setProductSymbol(symbol, productDisplaySymbol(product));
   const description = product.name.split(" · ")[0] || product.symbol;
-  details.append(symbol, managerCell("manager-name", `${description} · ${productMarketDescription(product)}`));
+  const market = product.marketType === "cfd" ? product.name : `${description} · ${productMarketDescription(product)}`;
+  details.append(symbol, managerCell("manager-name", market));
   row.append(createProductIcon(product), details,
-    managerCell("manager-venue", product.venue ? marketSourceNames[product.venue] : "自动"));
+    managerCell("manager-venue", product.marketType === "cfd" ? "Bitget 买一"
+      : product.venue ? marketSourceNames[product.venue] : "自动"));
 }
 
 function renderSelectedProduct(product: Product, index: number): void {
@@ -679,7 +681,7 @@ function renderManagerMessage(message: string, retry: boolean): void {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "manager-retry";
-    button.setAttribute("aria-label", "重新加载币种列表");
+    button.setAttribute("aria-label", "重新加载交易所目录");
     button.textContent = "↻";
     button.addEventListener("click", () => void ensureCatalog(true));
     row.appendChild(button);
@@ -709,7 +711,8 @@ function renderManager(): void {
     return;
   }
 
-  visibleSearchResults = searchProducts(catalogListings, query, 24);
+  const limit = isForexSearch(query) ? catalogListings.length : 24;
+  visibleSearchResults = searchProducts(catalogListings, query, limit);
   // Keep the original automatic USD rows available after removal, alongside venue listings.
   const removedDefaults = DEFAULT_PRODUCTS.filter(product => !quoteViews.has(product.id));
   visibleSearchResults.push(...searchProducts(removedDefaults, query, 24 - visibleSearchResults.length));
@@ -796,7 +799,7 @@ function sourceCoverageSignature(products: Product[]): string {
   return products.map((product) => (
     `${productKey(product)}\u0000${product.venueUnavailable === true}\u0000${product.krakenSymbol || ""}\u0000${product.bitstampSymbol || ""}`
       + `\u0000${product.bitfinexSymbol || ""}\u0000${product.bybitSymbol || ""}`
-      + `\u0000${product.gateSymbol || ""}\u0000${product.okxSymbol || ""}`
+      + `\u0000${product.gateSymbol || ""}\u0000${product.okxSymbol || ""}\u0000${product.bitgetSymbol || ""}`
   )).join("\u0001");
 }
 

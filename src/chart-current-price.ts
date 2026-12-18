@@ -1,5 +1,7 @@
 import {
+  bitgetCooldown,
   createExactPriceSocket,
+  parseBitgetTickers,
   parseBybitRestTicker,
   parseGateRestTicker,
   parseOkxRestTicker,
@@ -14,7 +16,7 @@ import type {
   Quote,
   WebSocketConstructor,
 } from "./price-feed.js";
-import type { Product } from "./watchlist.js";
+import { BITGET_TICKERS_ENDPOINT, getBitgetSymbol, type Product } from "./watchlist.js";
 
 export interface ChartCurrentPriceState {
   quote: Quote | null;
@@ -39,7 +41,7 @@ const REQUEST_TIMEOUT_MS = 8_000;
 export class ChartCurrentPrice {
   private readonly product: Product;
   private readonly marketSource: ExactPriceSource;
-  private readonly socket: ExactPriceSocket;
+  private readonly socket: ExactPriceSocket | null;
   private readonly fetchImpl: FetchImpl | null;
   private readonly now: () => number;
   private readonly schedule: (callback: () => void, delay: number) => () => void;
@@ -73,6 +75,12 @@ export class ChartCurrentPrice {
     this.now = now;
     this.schedule = schedule;
     this.onChange = onChange;
+    if (marketSource === "bitget") {
+      if (!getBitgetSymbol(this.product)) throw new TypeError("Missing exact Bitget forex CFD symbol");
+      this.socket = null;
+      this.marketSource = marketSource;
+      return;
+    }
     this.socket = createExactPriceSocket({
       product: this.product,
       marketSource,
@@ -108,7 +116,7 @@ export class ChartCurrentPrice {
     this.restQuote = null;
     this.nextFallbackAt = 0;
     this.emit();
-    this.socket.start();
+    this.socket?.start();
     void this.pollFallback();
     this.scheduleTick();
   }
@@ -122,7 +130,7 @@ export class ChartCurrentPrice {
     this.cancelTimeout = null;
     this.request?.abort();
     this.request = null;
-    this.socket.stop();
+    this.socket?.stop();
     this.wsQuote = null;
     this.restQuote = null;
     this.emit();
@@ -159,7 +167,9 @@ export class ChartCurrentPrice {
     this.nextFallbackAt = this.now() + FALLBACK_INTERVAL_MS;
     const cancelTimeout = this.schedule(() => controller.abort(), REQUEST_TIMEOUT_MS);
     this.cancelTimeout = cancelTimeout;
-    const url = this.marketSource === "coinbase"
+    const url = this.marketSource === "bitget"
+      ? BITGET_TICKERS_ENDPOINT + "?symbol=" + encodeURIComponent(this.product.bitgetSymbol!)
+      : this.marketSource === "coinbase"
       ? `https://api.exchange.coinbase.com/products/${encodeURIComponent(this.product.id)}/ticker`
       : this.marketSource === "bybit"
         ? `https://api.bybit.com/v5/market/tickers?category=linear&symbol=${encodeURIComponent(this.product.bybitSymbol!)}`
@@ -175,7 +185,8 @@ export class ChartCurrentPrice {
       });
       if (!this.started || revision !== this.revision || controller.signal.aborted) return;
       if (!response.ok) {
-        const cooldown = response.status === 403 ? 600_000 : response.status === 429 ? 60_000 : 0;
+        const cooldown = this.marketSource === "bitget" ? bitgetCooldown(response.status)
+          : response.status === 403 ? 600_000 : response.status === 429 ? 60_000 : 0;
         this.nextFallbackAt = Math.max(this.nextFallbackAt, this.now() + cooldown);
         return;
       }
@@ -186,7 +197,13 @@ export class ChartCurrentPrice {
         this.nextFallbackAt = this.now() + 60_000;
         return;
       }
-      const quote = this.marketSource === "coinbase"
+      if (this.marketSource === "bitget") {
+        const cooldown = bitgetCooldown(response.status, payload);
+        if (cooldown) { this.nextFallbackAt = this.now() + cooldown; return; }
+      }
+      const quote = this.marketSource === "bitget"
+        ? parseBitgetTickers([this.product], payload, this.now())[0]
+        : this.marketSource === "coinbase"
         ? parseRestTicker(this.product.id, payload, fetchedAt)
         : this.marketSource === "bybit"
           ? parseBybitRestTicker(this.product.id, payload, fetchedAt, this.product.bybitSymbol!)

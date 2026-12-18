@@ -116,6 +116,7 @@
           "https://api.bybit.com",
           "https://api.gateio.ws",
           "https://www.okx.com",
+          "https://api.bitget.com",
           "wss://advanced-trade-ws.coinbase.com",
           "wss://ws.kraken.com",
           "wss://ws.bitstamp.net",

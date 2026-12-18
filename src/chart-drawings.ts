@@ -4,7 +4,7 @@ import { priceToY } from "./chart-price-scale.js";
 import type { ChartPlot, ChartPoint, ChartPriceRange } from "./chart-crosshair.js";
 import type { CandleViewport } from "./chart-viewport.js";
 import type { MarketSource } from "./price-feed.js";
-import { formatUsdPrice } from "./price-format.js";
+import { formatPriceDifference } from "./price-format.js";
 
 const anchorCounts = {
   trend: 2, horizontal: 1, vertical: 1, rectangle: 2, fibonacci: 2,
@@ -30,6 +30,7 @@ export interface ChartDrawing {
 }
 
 export interface DrawingView extends ChartPriceRange {
+  readonly quoteDigits?: number;
   readonly plot: ChartPlot;
   readonly viewport: CandleViewport;
   /** Exchange candles in ascending open-time order. */
@@ -206,7 +207,7 @@ export function drawingRangeLabel(drawing: ChartDrawing, view: DrawingView): str
   const { start, end } = drawing;
   const delta = end.price - start.price;
   const sign = delta < 0 ? "−" : delta > 0 ? "+" : "";
-  const amount = delta === 0 ? "0.00" : sign + formatUsdPrice(Math.abs(delta));
+  const amount = sign + formatPriceDifference(delta, view.quoteDigits);
   const percent = Math.abs(delta / start.price) * 100;
   const change = start.price > 0 && Number.isFinite(percent) ? `（${sign}${percent.toFixed(2)}%）` : "";
   const from = loadedBarIndex(start.time, view);
@@ -273,6 +274,7 @@ export function drawingSegments(drawing: ChartDrawing, view: DrawingView): Drawi
 type DrawingStorage = Pick<Storage, "getItem" | "setItem">;
 interface DrawingEntry {
   drawings: readonly ChartDrawing[];
+  updatedAt: number;
   /** Last snapshot seen in storage, undefined for an unreadable/unsupported document. */
   baseline?: string | null;
   persistent: boolean;
@@ -306,7 +308,7 @@ export const DRAWING_JOURNAL_PREFIX = "crypto-top.chart-sync.edit.v1.";
 export function drawingJournalPrefix(repoId: string): string {
   return DRAWING_JOURNAL_PREFIX + repoId + ".";
 }
-export function drawingChangeId(): string {
+function drawingChangeId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 15) | 64;
   bytes[8] = (bytes[8] & 63) | 128;
@@ -316,6 +318,68 @@ export function drawingChangeId(): string {
 
 export function drawingStorageKey(productId: string, source: MarketSource): string {
   return DRAWING_STORAGE_PREFIX + JSON.stringify([source, productId]);
+}
+
+export function isDrawingTimestamp(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;
+}
+
+/** Zero is reserved for drawings saved before edits carried timestamps. */
+function drawingDocumentTime(value: unknown): number | null {
+  if (!isRecord(value) || !Array.isArray(value.drawings)) return null;
+  const fields = Object.keys(value).length;
+  if (value.version === 1 && fields === 2) return 0;
+  return value.version === 2 && fields === 3 && isDrawingTimestamp(value.updatedAt) ? value.updatedAt : null;
+}
+
+export function drawingDocument(drawings: readonly ChartDrawing[], updatedAt: number): string {
+  return JSON.stringify({ version: 2, drawings, updatedAt });
+}
+
+function editJournal(storage: DrawingStorage, key: string): string | null {
+  const repoId = storage.getItem(DRAWING_JOURNAL_REPO);
+  return repoId && /^[1-9][0-9]{0,19}$/.test(repoId) ? drawingJournalPrefix(repoId) + key : null;
+}
+
+interface DrawingSnapshot {
+  drawings: readonly ChartDrawing[];
+  updatedAt: number;
+}
+
+export function readDrawingSnapshot(raw: string): DrawingSnapshot | null {
+  const doc: unknown = JSON.parse(raw);
+  const updatedAt = drawingDocumentTime(doc);
+  if (updatedAt === null || !isRecord(doc) || !Array.isArray(doc.drawings) || !doc.drawings.every(isDrawing)) return null;
+  return { updatedAt, drawings: doc.drawings };
+}
+
+/** Keep the chart and sync worker on the same winner even for simultaneous edits. */
+export function isLaterDrawing(candidate: DrawingSnapshot, current: DrawingSnapshot): boolean {
+  if (candidate.updatedAt !== current.updatedAt) return candidate.updatedAt > current.updatedAt;
+  if (!candidate.updatedAt) return false;
+  if (!candidate.drawings.length || !current.drawings.length) return current.drawings.length > 0;
+  // Canonical property order makes an exact millisecond tie independent of upload order.
+  const fields = ["tool", "start", "end", "third", "time", "price"];
+  return JSON.stringify(candidate.drawings, fields) > JSON.stringify(current.drawings, fields);
+}
+
+// A sibling WebView can finish writing its download just after our edit.
+// Keep using the newer, unacknowledged edit while offline, even after a restart.
+function latestDrawingRaw(storage: DrawingStorage, key: string): string | null {
+  const raw = storage.getItem(key);
+  const journal = editJournal(storage, key);
+  if (!journal) return raw;
+  try {
+    const pending = storage.getItem(journal);
+    if (!pending) return raw;
+    const edit: unknown = JSON.parse(pending);
+    if (!isRecord(edit) || typeof edit.id !== "string" || typeof edit.after !== "string"
+      || edit.after === raw || storage.getItem(journal + ".ack") === edit.id) return raw;
+    const current = raw === null ? { drawings: [], updatedAt: 0 } : readDrawingSnapshot(raw);
+    const next = readDrawingSnapshot(edit.after);
+    if (current && next && isLaterDrawing(next, current)) return edit.after;
+  } catch { /* An unreadable receipt must not hide the saved chart. */ }
+  return raw;
 }
 
 /** One reusable chart window owns these documents. Commit only completed edits. */
@@ -330,17 +394,19 @@ export class DrawingStore {
   private entry(key: string): DrawingEntry {
     const cached = this.entries.get(key);
     if (cached) return cached;
-    const entry: DrawingEntry = { drawings: [], persistent: false, dirty: false };
+    const entry: DrawingEntry = { drawings: [], updatedAt: 0, persistent: false, dirty: false };
     try {
-      const raw = this.storage().getItem(key);
+      const raw = latestDrawingRaw(this.storage(), key);
       if (raw === null) {
         entry.baseline = null;
         entry.persistent = true;
       } else {
         const document: unknown = JSON.parse(raw);
-        if (isRecord(document) && document.version === 1 && Array.isArray(document.drawings)) {
+        if (isRecord(document) && (document.version === 1 || document.version === 2) && Array.isArray(document.drawings)) {
           entry.drawings = document.drawings.filter(isDrawing);
-          if (Object.keys(document).length === 2 && entry.drawings.length === document.drawings.length) {
+          const updatedAt = drawingDocumentTime(document);
+          if (updatedAt !== null && entry.drawings.length === document.drawings.length) {
+            entry.updatedAt = updatedAt;
             entry.baseline = raw;
             entry.persistent = true;
           }
@@ -363,7 +429,7 @@ export class DrawingStore {
     const entry = this.entries.get(key);
     if (entry && !entry.dirty) {
       try {
-        if (this.storage().getItem(key) !== entry.baseline) this.entries.delete(key);
+        if (latestDrawingRaw(this.storage(), key) !== entry.baseline) this.entries.delete(key);
       } catch { /* Retain the last readable document. */ }
     }
     return this.entry(key).drawings;
@@ -383,31 +449,30 @@ export class DrawingStore {
     try {
       const storage = this.storage();
       if (entry.baseline === undefined) return false;
-      const repoId = storage.getItem(DRAWING_JOURNAL_REPO);
-      const journal = repoId && /^[1-9][0-9]{0,19}$/.test(repoId) ? drawingJournalPrefix(repoId) + key : null;
+      const journal = editJournal(storage, key);
       const current = storage.getItem(key);
       if (current !== entry.baseline && !journal) return false;
-      const raw = JSON.stringify({ version: 1, drawings: entry.drawings });
+      // Stamp the edit here, including offline edits and deletion of the last line.
+      // Consecutive edits in the same clock tick must remain ordered.
+      const updatedAt = Math.max(Date.now(), entry.updatedAt + 1);
+      if (!isDrawingTimestamp(updatedAt)) return false;
+      const concurrent = current !== null && current !== entry.baseline;
+      const incoming = concurrent ? readDrawingSnapshot(current) : null;
+      if (concurrent && !incoming) return false;
+      const raw = drawingDocument(entry.drawings, updatedAt);
       // Sibling WebViews can write the primary key concurrently. The chart's
       // receipt records what it edited even if a simultaneous download wins.
       if (journal) {
-        let before = entry.baseline;
-        const old = storage.getItem(journal);
-        if (old) {
-          const prior: unknown = JSON.parse(old);
-          if (isRecord(prior) && prior.after === before && typeof prior.id === "string"
-            && prior.id !== storage.getItem(journal + ".ack")
-            && (typeof prior.before === "string" || prior.before === null)) before = prior.before;
-        }
         try {
-          storage.setItem(journal, JSON.stringify({ id: drawingChangeId(), before, after: raw }));
+          storage.setItem(journal, JSON.stringify({ id: drawingChangeId(), after: raw }));
         } catch {
           // A full sync journal must not prevent the normal local-only save.
           // Let the worker reconcile an earlier receipt if one still exists.
           if (current !== entry.baseline) return false;
         }
       }
-      if (current === entry.baseline) storage.setItem(key, raw);
+      if (!incoming || isLaterDrawing({ drawings, updatedAt }, incoming)) storage.setItem(key, raw);
+      entry.updatedAt = updatedAt;
       entry.baseline = raw;
       entry.persistent = true;
       entry.dirty = false;

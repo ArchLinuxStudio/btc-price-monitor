@@ -1,9 +1,21 @@
 !include "WordFunc.nsh"
 !insertmacro VersionCompare
 !define CRYPTOTOP_HOOK_DIR "${__FILEDIR__}"
+!define CRYPTOTOP_STARTUP_DIR "$PROGRAMFILES64\Crypto Top Startup"
+!define CRYPTOTOP_RUNTIME_LIST "${CRYPTOTOP_HOOK_DIR}\..\..\native\temperature-helper\obj\startup-files.nsh"
 
 Var CryptoTopLegacyDir
 Var CryptoTopLegacyBinary
+Var CryptoTopStartupOwner
+
+; The build emits one list for installation and exact, non-recursive removal.
+!macro CryptoTopRuntimeFile filename
+  !ifdef CRYPTOTOP_REMOVING_RUNTIME
+    Delete "${CRYPTOTOP_STARTUP_DIR}\temperature-helper\${filename}"
+  !else
+    File "${CRYPTOTOP_HOOK_DIR}\..\resources\temperature-helper\${filename}"
+  !endif
+!macroend
 
 !macro NSIS_HOOK_PREINSTALL
   ; Keep current-user preview data/binaries intact. Never execute HKCU commands
@@ -54,6 +66,39 @@ Var CryptoTopLegacyBinary
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  ; A highest-level task must never run from a writable custom directory.
+  ; Extract the same binaries from this bundle, never copy from $INSTDIR.
+  SetRegView 64
+  ; An in-place reinstall can change directories without running the old
+  ; uninstaller. Keep any existing login copy current and owned by this install.
+  ReadRegStr $CryptoTopStartupOwner HKLM "${UNINSTKEY}" "StartupOwner"
+  StrLen $R0 "$PROGRAMFILES64\"
+  StrCpy $R1 "$INSTDIR\" $R0
+  StrLen $R0 "$PROGRAMFILES32\"
+  StrCpy $R2 "$INSTDIR\" $R0
+  ${If} $R1 != "$PROGRAMFILES64\"
+  ${AndIf} $R2 != "$PROGRAMFILES32\"
+    StrCpy $CryptoTopStartupOwner "$INSTDIR\${MAINBINARYNAME}.exe"
+  ${EndIf}
+  ${If} $CryptoTopStartupOwner != ""
+  ${AndIf} $INSTDIR != "${CRYPTOTOP_STARTUP_DIR}"
+    ClearErrors
+    SetOutPath "${CRYPTOTOP_STARTUP_DIR}"
+    File "${MAINBINARYSRCPATH}"
+    SetOutPath "${CRYPTOTOP_STARTUP_DIR}\temperature-helper"
+    !include "${CRYPTOTOP_RUNTIME_LIST}"
+    SetOutPath "$INSTDIR"
+    WriteRegStr HKLM "${UNINSTKEY}" "StartupOwner" "$INSTDIR\${MAINBINARYNAME}.exe"
+    ${If} ${Errors}
+      DeleteRegValue HKLM "${UNINSTKEY}" "StartupOwner"
+      MessageBox MB_OK|MB_ICONSTOP "Could not install the protected Crypto Top startup files." /SD IDOK
+      SetErrorLevel 1
+      Abort
+    ${EndIf}
+  ${Else}
+    DeleteRegValue HKLM "${UNINSTKEY}" "StartupOwner"
+  ${EndIf}
+  ClearErrors
   ${If} $CryptoTopLegacyDir != ""
   ${AndIf} $CryptoTopLegacyDir != $INSTDIR
     SetShellVarContext current
@@ -67,14 +112,22 @@ Var CryptoTopLegacyBinary
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  SetRegView 64
+  ReadRegStr $CryptoTopStartupOwner HKLM "${UNINSTKEY}" "StartupOwner"
   ; Preserve opt-in through updater replacement; explicit uninstall removes
   ; only our marked tasks whose sole action points to this installation.
   ${If} $UpdateMode != 1
+    ; Tauri's own check is later. A cancellation must precede task removal.
+    !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
     InitPluginsDir
     SetOutPath "$PLUGINSDIR"
     File /oname=cleanup-cryptotop-tasks.ps1 "${CRYPTOTOP_HOOK_DIR}\..\..\native\pawnio\cleanup-tasks.ps1"
+    StrCpy $R0 "$INSTDIR"
+    ${If} $CryptoTopStartupOwner == "$INSTDIR\${MAINBINARYNAME}.exe"
+      StrCpy $R0 "${CRYPTOTOP_STARTUP_DIR}"
+    ${EndIf}
     ClearErrors
-    ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\cleanup-cryptotop-tasks.ps1" -InstallPath "$INSTDIR"' $R2
+    ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\cleanup-cryptotop-tasks.ps1" -InstallPath "$R0"' $R2
     ${If} ${Errors}
       StrCpy $R2 -1
     ${EndIf}
@@ -85,4 +138,22 @@ Var CryptoTopLegacyBinary
     ${EndIf}
   ${EndIf}
   ; PawnIO is shared with other software and is intentionally not uninstalled.
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ; Tauri has now closed the app and removed the uninstall registry entry.
+  ${If} $CryptoTopStartupOwner == "$INSTDIR\${MAINBINARYNAME}.exe"
+    Delete "${CRYPTOTOP_STARTUP_DIR}\crypto-top-gh\gh.exe"
+    RMDir "${CRYPTOTOP_STARTUP_DIR}\crypto-top-gh"
+    Delete "${CRYPTOTOP_STARTUP_DIR}\${MAINBINARYNAME}.exe"
+    !define CRYPTOTOP_REMOVING_RUNTIME
+    !include "${CRYPTOTOP_RUNTIME_LIST}"
+    !undef CRYPTOTOP_REMOVING_RUNTIME
+    RMDir "${CRYPTOTOP_STARTUP_DIR}\temperature-helper"
+    RMDir "${CRYPTOTOP_STARTUP_DIR}"
+  ${Else}
+    Delete "$INSTDIR\crypto-top-gh\gh.exe"
+    RMDir "$INSTDIR\crypto-top-gh"
+    RMDir "$INSTDIR"
+  ${EndIf}
 !macroend

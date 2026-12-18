@@ -36,7 +36,7 @@ import {
   normalizeCandleViewport,
 } from "./chart-viewport.js";
 import type { CandleViewport } from "./chart-viewport.js";
-import { formatUsdPrice } from "./price-format.js";
+import { formatPriceDifference, formatQuotePrice, productPriceDigits } from "./price-format.js";
 import { createProductIcon } from "./product-icons.js";
 
 interface TauriEvent<T> {
@@ -157,7 +157,8 @@ const priceControls = new ChartPriceControls(() => crosshairScale, scheduleDraw)
 const drawingController = new ChartDrawingController(elements.canvas, () => {
   if (!crosshairScale || !candles.length || !elements.state.hidden) return null;
   const { plot, low, high, mode } = crosshairScale;
-  return { plot, low, high, mode, candles, viewport, intervalMs: candleIntervalDurationMs(selectedInterval) };
+  return { plot, low, high, mode, candles, viewport, intervalMs: candleIntervalDurationMs(selectedInterval),
+    quoteDigits: productPriceDigits(selection?.product) };
 });
 const sidebar = createChartSidebar(drawingController, chartClock);
 
@@ -180,13 +181,19 @@ function intervalLabel(interval: CandleInterval): string {
   return candleIntervalLabel(interval).replace("分", " 分钟");
 }
 
+const defaultQuickIntervals = elements.intervalButtons.map(button => button.dataset.interval!);
+
 function updateIntervalUi(): void {
   const supported = supportedCandleIntervals(selection?.marketSource);
   if (!supported.some(({ value }) => value === selectedInterval)) selectedInterval = "1h";
   const label = intervalLabel(selectedInterval);
   elements.legendInterval.textContent = label;
-  for (const button of elements.intervalButtons) {
-    const interval = button.dataset.interval;
+  for (const [index, button] of elements.intervalButtons.entries()) {
+    // Bitget has exactly five resolutions. Show all of them without a disabled 5m shortcut.
+    const interval = supported.length === elements.intervalButtons.length
+      ? supported[index].value : defaultQuickIntervals[index];
+    button.dataset.interval = interval;
+    button.textContent = interval;
     button.disabled = !supported.some(({ value }) => value === interval);
     const selected = interval === selectedInterval;
     button.setAttribute("aria-pressed", String(selected));
@@ -202,6 +209,7 @@ function updateInstrumentUi(nextSelection: ChartSelection | null): void {
   updateIntervalUi();
   elements.axisCurrency.hidden = !nextSelection;
   const source = nextSelection?.marketSource;
+  chartToolbar.setVolumeAvailable(source !== "bitget");
   if (nextSelection && source && candleSourceLabel(source)) {
     drawingController.setMarket(nextSelection.product.id, source);
   } else {
@@ -219,18 +227,20 @@ function updateInstrumentUi(nextSelection: ChartSelection | null): void {
   }
 
   const { product, marketSource } = nextSelection;
-  elements.volumeUnit.textContent = "成交量 · " + candleVolumeUnit(product, marketSource);
+  const unit = candleVolumeUnit(product, marketSource);
+  elements.volumeUnit.textContent = unit ? "成交量 · " + unit : "成交量";
   elements.legendProductIcon.replaceChildren(createProductIcon(product));
   elements.symbol.textContent = productDisplaySymbol(product, marketSource ?? product.venue);
   elements.toolbarProductIcon.replaceChildren(createProductIcon(product));
-  elements.productName.textContent = productQuoteCurrency(product) === "USD" ? product.name + " / USD" : product.name;
+  elements.productName.textContent = product.marketType !== "cfd" && productQuoteCurrency(product) === "USD"
+    ? product.name + " / USD" : product.name;
   elements.marketBadge.textContent = productMarketBadge(product);
   elements.marketBadge.setAttribute("aria-label", `${productQuoteCurrency(product)} ${productMarketDescription(product)}`);
   elements.axisCurrency.textContent = productQuoteCurrency(product);
   const supportedSource = candleSourceLabel(marketSource);
   const venue = marketSource ?? product.venue;
-  elements.sourceName.textContent = supportedSource
-    ?? (venue ? `${marketSourceNames[venue]} · 暂无K线` : "等待行情源");
+  elements.sourceName.textContent = supportedSource && venue === "bitget" ? `${supportedSource} · 实时买一价`
+    : supportedSource ?? (venue ? `${marketSourceNames[venue]} · 暂无K线` : "等待行情源");
 }
 
 function setChartState(kind: ChartStateKind, message: string): void {
@@ -340,11 +350,12 @@ function updateReadySummary(): void {
   const visibleCount = bounds.endIndex - bounds.startIndex;
   const timeRange = `${chartClock.formatter.detail(first.openTime)} 至 ${chartClock.formatter.detail(last.openTime)}`;
   const symbol = productDisplaySymbol(selection.product, selection.marketSource ?? selection.product.venue);
+  const digits = productPriceDigits(selection.product);
   const summary = `${symbol}，${currentSourceLabel()}，每根 ${intervalLabel(selectedInterval)}，`
     + `已加载 ${candles.length} 根；当前显示第 ${bounds.startIndex + 1} 至 ${bounds.endIndex} 根，`
     + `${timeRange}；`
-    + `视图末根开盘 ${formatUsdPrice(last.open)}，最高 ${formatUsdPrice(last.high)}，`
-    + `最低 ${formatUsdPrice(last.low)}，收盘 ${formatUsdPrice(last.close)}`;
+    + `视图末根开盘 ${formatQuotePrice(last.open, digits)}，最高 ${formatQuotePrice(last.high, digits)}，`
+    + `最低 ${formatQuotePrice(last.low, digits)}，收盘 ${formatQuotePrice(last.close, digits)}`;
   elements.summary.textContent = summary;
   elements.canvas.setAttribute(
     "aria-label",
@@ -361,7 +372,7 @@ function updateViewportPresentation(updateAccessibility = true): void {
 
 function fitSelectedDateRange(): void {
   if (!dateRange || !navigation || !candles.length) return;
-  const target = dateRangeViewport(candles, dateRange);
+  const target = dateRangeViewport(candles, dateRange, selectedInterval);
   if (target.start !== viewport.start || target.count !== viewport.count) navigation.setViewport(target);
 }
 
@@ -589,16 +600,17 @@ function updateLegend(inspectedIndex?: number | null): void {
   const previous = index !== null && index > 0 ? candles[index - 1] : undefined;
   sidebar.update(selection, intervalLabel(selectedInterval), candle, candle ? chartClock.formatter.detail(candle.openTime) : "—", inspecting, previous?.close);
   const delta = candle && previous ? candle.close - previous.close : 0;
+  const digits = productPriceDigits(selection?.product);
   const change = previous && previous.close > 0 ? delta / previous.close * 100 : null;
   const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
   elements.legendChange.textContent = change === null ? ""
-    : `${sign}${formatAxisPrice(Math.abs(delta))} (${sign}${Math.abs(change).toFixed(2)}%)`;
+    : `${sign}${formatPriceDifference(delta, digits)} (${sign}${Math.abs(change).toFixed(2)}%)`;
   elements.legendChange.dataset.direction = change === null || change === 0 ? "flat" : change > 0 ? "up" : "down";
   elements.legendValues.dataset.direction = !candle ? "none" : candle.close >= candle.open ? "up" : "down";
-  elements.legendOpen.textContent = candle ? formatUsdPrice(candle.open) : "—";
-  elements.legendHigh.textContent = candle ? formatUsdPrice(candle.high) : "—";
-  elements.legendLow.textContent = candle ? formatUsdPrice(candle.low) : "—";
-  elements.legendClose.textContent = candle ? formatUsdPrice(candle.close) : "—";
+  elements.legendOpen.textContent = candle ? formatQuotePrice(candle.open, digits) : "—";
+  elements.legendHigh.textContent = candle ? formatQuotePrice(candle.high, digits) : "—";
+  elements.legendLow.textContent = candle ? formatQuotePrice(candle.low, digits) : "—";
+  elements.legendClose.textContent = candle ? formatQuotePrice(candle.close, digits) : "—";
   elements.legendVolume.hidden = !chartToolbar.volumeVisible || candle?.volume === undefined;
   if (candle?.volume !== undefined) {
     elements.volumeValue.textContent = volumeFormat.format(candle.volume);
@@ -626,6 +638,7 @@ function drawCandles(): void {
     candles, viewport, bounds, horizontalGridEnabled: chartToolbar.grid.horizontal,
     verticalGridEnabled: chartToolbar.grid.vertical, chartStyle, startLabel,
     volumeVisible: chartToolbar.volumeVisible, currentPrice: liveCandles?.state.price ?? null,
+    quoteDigits: productPriceDigits(selection?.product),
     legendHeight: elements.legend.offsetHeight,
     tickMark: (time, previous) => chartClock.formatter.tickMark(time, previous, /[dw]$/.test(selectedInterval)),
     priceMode: priceControls.mode, manualRange: priceControls.manualRange,
@@ -685,7 +698,9 @@ function drawCurrentPrice(): void {
     strokeAxisLines(context, "horizontal", [position.lineY], plot.left, plot.left + plot.width, "dotted");
   }
   const prefix = position.edge === "above" ? "↑ " : position.edge === "below" ? "↓ " : "";
-  const priceLabel = `${prefix}${formatAxisPrice(price, crosshairScale, plot.height)}`;
+  const digits = productPriceDigits(selection?.product);
+  const priceLabel = prefix + (digits === undefined
+    ? formatAxisPrice(price, crosshairScale, plot.height) : formatQuotePrice(price, digits));
   const markerWidth = bounds.width - plot.left - plot.width;
   elements.currentPriceValue.textContent = priceLabel;
   elements.currentPriceStatus.textContent = statusText;
@@ -698,8 +713,9 @@ function drawCurrentPrice(): void {
   elements.currentPrice.style.width = `${markerWidth}px`;
   const outside = position.edge === "above" ? "，高于当前可视价格范围"
     : position.edge === "below" ? "，低于当前可视价格范围" : "";
+  const current = selection?.marketSource === "bitget" ? "当前买一价 bid1" : "当前价格";
   elements.currentPrice.setAttribute("aria-label",
-    `${stale ? "最新 K 线价格，报价滞后" : syncing ? "最新 K 线价格，同步中" : "当前价格"} ${formatUsdPrice(price)} ${selection?.product.quoteCurrency ?? "USD"}，${currentSourceLabel()}${outside}`);
+    `${stale ? "最新 K 线价格，报价滞后" : syncing ? "最新 K 线价格，同步中" : current} ${formatQuotePrice(price, digits)} ${selection?.product.quoteCurrency ?? "USD"}，${currentSourceLabel()}${outside}`);
   elements.currentPrice.hidden = false;
 }
 
@@ -735,7 +751,7 @@ function drawCrosshair(latestLegendShown = false): void {
   strokeAxisLines(context, "vertical", [position.x], 0, plot.top + plot.height, "dashed");
   strokeAxisLines(context, "horizontal", [position.y], plot.left, plot.left + plot.width, "dashed");
 
-  const priceLabel = formatAxisPrice(position.price, crosshairScale, plot.height);
+  const priceLabel = formatAxisPrice(position.price, crosshairScale, plot.height, productPriceDigits(selection?.product));
   context.font = AXIS_FONT;
   const priceWidth = bounds.width - plot.left - plot.width;
   const labelTop = elements.axisCurrency.offsetTop + elements.axisCurrency.offsetHeight + 2;
@@ -980,7 +996,7 @@ elements.zoomOut.addEventListener("click", () => zoomViewport(1 / 1.4));
 for (const button of elements.dateRanges) {
   button.addEventListener("click", () => {
     const range = button.dataset.chartRange;
-    if (isChartDateRange(range)) selectInterval(rangeInterval(range), range);
+    if (isChartDateRange(range)) selectInterval(rangeInterval(range, selection?.marketSource), range);
   });
 }
 elements.zoomIn.addEventListener("click", () => zoomViewport(1.4));

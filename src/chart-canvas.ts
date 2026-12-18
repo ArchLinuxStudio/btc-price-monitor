@@ -87,6 +87,7 @@ interface CandleFrame {
   readonly tickMark: (time: number, previous: number | null) => ChartTimeMark;
   readonly startLabel: string | null;
   readonly currentPrice: number | null;
+  readonly quoteDigits?: number;
   readonly legendHeight: number;
   readonly priceMode?: PriceScaleMode;
   readonly manualRange?: ChartPriceRange | null;
@@ -119,7 +120,7 @@ export function paintCandleFrame(context: CanvasRenderingContext2D, frame: Candl
   }
   const prices = { low: range.low, high: range.high, mode };
   const levels = chartPriceTicks(prices.low, prices.high, height, mode);
-  const label = (value: number) => formatAxisPrice(value, prices, height);
+  const label = (value: number) => formatAxisPrice(value, prices, height, frame.quoteDigits);
   const ticks = levels.map(price => ({ y: priceToY(price, { top, height }, prices), label: label(price) }));
   context.font = AXIS_FONT;
   const priceLabels = [label(prices.low), label(prices.high), ...ticks.map(tick => tick.label)];

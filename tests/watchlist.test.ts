@@ -1,21 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { setImmediate } from "node:timers/promises";
 
 import {
+  BITGET_TICKERS_ENDPOINT,
   DEFAULT_PRODUCTS,
   applyBackupSourceMappings,
   applyGateStockMappings,
+  bitgetPriceDigits,
   fetchBackupSourceMappings,
   fetchProductCatalog,
   fetchProductCatalogSnapshot,
+  getBitgetSymbol,
   getOkxSymbol,
   inferProduct,
+  isForexSearch,
   loadWatchlist,
   marketListings,
   searchableMarketListings,
   mergeStockCatalogs,
   mergeOkxCatalog,
   parseBitfinexPairs,
+  parseBitgetForexCatalog,
   parseBitstampMarkets,
   parseBybitStockCatalog,
   parseGateStockCatalog,
@@ -574,6 +580,7 @@ test("fetchProductCatalog merges keyless Coinbase and US-stock perpetual directo
     "https://api.gateio.ws/api/v4/futures/usdt/contracts",
     "https://www.okx.com/api/v5/public/instruments?instType=SPOT",
     "https://www.okx.com/api/v5/public/instruments?instType=SWAP",
+    "https://api.bitget.com/api/v3/cfd/market/tickers",
   ]);
   for (const call of calls) {
     assert.deepEqual(call.options, { cache: "no-store", headers: { Accept: "application/json" } });
@@ -599,8 +606,134 @@ test("product catalogs fail independently and only reject when every directory i
       in_delisting: false,
     }] : [],
   }));
-  assert.deepEqual(snapshot.availability, { coinbase: false, bybit: false, gate: true, okxSpot: false, okxSwap: false });
+  assert.deepEqual(snapshot.availability, { coinbase: false, bybit: false, gate: true, okxSpot: false, okxSwap: false, bitget: false });
   assert.deepEqual(snapshot.products.map((entry) => entry.id), ["BA-USDT-PERP"]);
+});
+
+const bitgetRow = (symbol: string) => ({ symbol, bid1: "1.08024", ask1: "1.08026", quoteTime: "1797401200298" });
+const bitgetTickers = (...symbols: string[]) => ({ code: "00000", data: symbols.map(bitgetRow) });
+
+test("Bitget discovers only exact forex CFD tickers with known, distinct fiat currencies", () => {
+  const payload = bitgetTickers(
+    "EURUSD", "USDJPY", "USDCNH", "EURUSD", "EURUSD.s", "eurusd", "USDJPY ", "EUR/USD", "USDUSD",
+    "XAUUSD", "XAGUSD", "UKOUSD", "HSTECH", "GASOIL", "US500", "BTCUSD", "USDXYZ", "EURUSDT",
+  );
+  const rows = parseBitgetForexCatalog(payload);
+  assert.deepEqual(rows.map(productKey), ["bitget:EUR-USD-CFD", "bitget:USD-CNH-CFD", "bitget:USD-JPY-CFD"]);
+  assert.deepEqual(rows[0], {
+    id: "EUR-USD-CFD", symbol: "EUR/USD", name: "欧元兑美元 外汇 CFD", marketType: "cfd",
+    venue: "bitget", assetClass: "forex", quoteCurrency: "USD", bitgetSymbol: "EURUSD",
+    krakenSymbol: null, bitstampSymbol: null, bitfinexSymbol: null, fixed: false,
+  });
+  assert.equal(rows[1].quoteCurrency, "CNH");
+  assert.equal(rows[2].quoteCurrency, "JPY");
+  assert.deepEqual(marketListings(rows), rows);
+  assert.equal(inferProduct("EUR-USD-CFD")?.bitgetSymbol, null);
+  assert.equal(inferProduct("XAU-USD-CFD"), null);
+  assert.equal(inferProduct("USD-USD-CFD"), null);
+  for (const invalid of [null, [], {}, { ...payload, code: "40006" }, { ...payload, data: {} }]) {
+    assert.deepEqual(parseBitgetForexCatalog(invalid), []);
+  }
+  const row = bitgetRow("USDJPY");
+  for (const bad of [
+    { bid1: "0" }, { bid1: "9abc" }, { bid1: undefined }, { quoteTime: "1730000000" }, { quoteTime: "bad" },
+  ]) {
+    assert.deepEqual(parseBitgetForexCatalog({ ...payload, data: [{ ...row, ...bad }] }), []);
+  }
+});
+
+test("forex searches support Chinese names, pair forms, asset category and Bitget prefix", () => {
+  const forex = parseBitgetForexCatalog(bitgetTickers("EURUSD", "USDJPY", "USDCNH"));
+  const rows = marketListings([...forex, DEFAULT_PRODUCTS[0]]);
+  for (const query of ["外汇", "FX", "forex", "cfd", "Bitget", "bitget:", "Bitget 外汇"]) {
+    assert.ok(isForexSearch(query));
+    assert.deepEqual(searchProducts(rows, query), forex);
+  }
+  for (const query of ["EURUSD", "eur/usd", "欧元", "EUR-USD-CFD", "Bitget:EURUSD", "bitget eurus"]) {
+    assert.deepEqual(searchProducts(rows, query), [forex[0]]);
+  }
+  assert.deepEqual(searchProducts(rows, "离岸人民币"), [forex[1]]);
+  assert.deepEqual(searchProducts(rows, "USDJPY"), [forex[2]]);
+  assert.deepEqual(searchProducts(rows, "okx:USDJPY"), []);
+  assert.deepEqual(searchProducts(rows, "Bitget:BTCUSD"), []);
+  assert.equal(isForexSearch("BTCUSD"), false);
+});
+
+test("Bitget forex display precision follows the quote currency", () => {
+  for (const [code, digits] of Object.entries({
+    EURUSD: 5, USDCNH: 5, GBPJPY: 3, USDHUF: 3, USDTHB: 3, USDINR: 3, USDTWD: 3,
+    USDCZK: 4, USDCLP: 2, USDCOP: 2, USDKRW: 2, USDIDR: 1,
+  })) assert.equal(bitgetPriceDigits(code), digits, code);
+});
+
+test("a public Bitget catalog works alone and refresh distinguishes failures from delisting", async () => {
+  const initial = bitgetTickers("EURUSD", "USDJPY");
+  const directory = (data: unknown) => fetchProductCatalogSnapshot(async url => {
+    if (url === BITGET_TICKERS_ENDPOINT) {
+      if (data instanceof Error) throw data;
+      return { ok: true, json: async () => data };
+    }
+    // An independent directory keeps search usable even when Bitget is down.
+    if (url.endsWith("/products") && data !== initial) return { ok: true, json: async () => [product("SOL-USD")] };
+    throw new Error("Unavailable");
+  });
+  const live = await directory(initial);
+  assert.equal(live.availability.bitget, true);
+  assert.deepEqual(live.products.map(getBitgetSymbol), ["EURUSD", "USDJPY"]);
+  const storage = memoryStorage();
+  const [eur, yen] = live.products;
+  const saved = saveWatchlist([yen, DEFAULT_PRODUCTS[0], eur, yen], storage);
+  assert.deepEqual(loadWatchlist(storage), [yen, DEFAULT_PRODUCTS[0], eur]);
+  assert.deepEqual(reorderWatchlist(saved, productKey(eur), productKey(yen), false), [eur, yen, DEFAULT_PRODUCTS[0]]);
+  for (const failure of [
+    new Error("offline"), bitgetTickers(), { code: "429", data: [] }, bitgetTickers("XAUUSD"),
+    { code: "00000", data: [bitgetRow("EURUSD"), { ...bitgetRow("USDJPY"), bid1: "bad" }] },
+  ]) {
+    const down = await directory(failure);
+    assert.equal(down.availability.bitget, false);
+    assert.deepEqual(refreshProductsFromCatalog(saved, down), saved);
+  }
+  const missing = refreshProductsFromCatalog(saved, await directory(bitgetTickers("EURUSD")));
+  assert.deepEqual(missing[0], { ...yen, venueUnavailable: true, bitgetSymbol: null });
+  assert.equal(venueInstrument(missing[0], "bitget"), null);
+  saveWatchlist(missing, storage);
+  assert.deepEqual(loadWatchlist(storage), missing);
+  assert.deepEqual(refreshProductsFromCatalog(loadWatchlist(storage), live), saved);
+});
+
+test("a stalled Bitget catalog times out independently without clearing a saved forex mapping", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const selected = parseBitgetForexCatalog(bitgetTickers("USDCNH"));
+  const pending = fetchProductCatalogSnapshot(async url => {
+    if (url === BITGET_TICKERS_ENDPOINT) return new Promise(() => {});
+    return { ok: true, json: async () => url.endsWith("/products") ? [product("SOL-USD")] : [] };
+  });
+  await setImmediate();
+  t.mock.timers.tick(5000);
+  const snapshot = await pending;
+  assert.equal(snapshot.availability.bitget, false);
+  assert.deepEqual(snapshot.products.map(productKey), ["SOL-USD"]);
+  assert.deepEqual(refreshProductsFromCatalog(selected, snapshot), selected);
+});
+
+test("forex persistence rejects guessed mappings, other venues and incorrect currency or market metadata", () => {
+  const [eur] = parseBitgetForexCatalog(bitgetTickers("EURUSD"));
+  const storage = memoryStorage();
+  for (const invalid of [
+    { bitgetSymbol: null }, { bitgetSymbol: undefined }, { bitgetSymbol: "USDJPY" }, { bitgetSymbol: "EURUSD.s" },
+    { id: "USD-JPY-CFD" }, { symbol: "EURUSD" }, { venue: "okx" }, { venue: undefined }, { venueUnavailable: true },
+    { assetClass: "equity" }, { quoteCurrency: "USDT" }, { marketType: "spot" }, { krakenSymbol: "EUR/USD" },
+    { okxSymbol: "EURUSD-USDT-SWAP" }, { gateSymbol: "EURUSD_USDT" }, { bybitSymbol: "EURUSDUSDT" },
+  ]) {
+    const altered = { ...eur, ...invalid };
+    assert.equal(getBitgetSymbol(altered as Product), null);
+    assert.deepEqual(saveWatchlist([altered, DEFAULT_PRODUCTS[0]], storage), [DEFAULT_PRODUCTS[0]]);
+  }
+  assert.equal(venueInstrument(eur, "coinbase"), null);
+  assert.equal(venueInstrument(eur, "okx"), null);
+  assert.equal(venueInstrument(DEFAULT_PRODUCTS[0], "bitget"), null);
+  assert.deepEqual(applyBackupSourceMappings([eur], { bitstamp: new Map([["EUR/USD", "eurusd"]]) }), [eur]);
+  assert.deepEqual(saveWatchlist([{ ...DEFAULT_PRODUCTS[0], bitgetSymbol: "EURUSD" }, eur], storage), [eur]);
 });
 
 test("a transient stock-directory failure preserves the last exact persisted mapping", () => {

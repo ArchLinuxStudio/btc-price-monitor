@@ -15,9 +15,24 @@ const BYBIT_STOCKS_ENDPOINT = "https://api.bybit.com/v5/market/instruments-info"
   + "?category=linear&symbolType=stock&status=Trading&limit=1000";
 const GATE_CONTRACTS_ENDPOINT = "https://api.gateio.ws/api/v4/futures/usdt/contracts";
 const OKX_INSTRUMENTS_ENDPOINT = "https://www.okx.com/api/v5/public/instruments";
+export const BITGET_TICKERS_ENDPOINT = "https://api.bitget.com/api/v3/cfd/market/tickers";
+
+// The CFD ticker list also includes metals, indices and energy contracts.
+// Only a pair of recognized fiat currencies can be a forex listing.
+const FOREX_CURRENCIES = {
+  AUD: "澳元", BRL: "巴西雷亚尔", CAD: "加元", CHF: "瑞士法郎", CLP: "智利比索",
+  CNH: "离岸人民币", COP: "哥伦比亚比索", CZK: "捷克克朗", DKK: "丹麦克朗", EUR: "欧元",
+  GBP: "英镑", HUF: "匈牙利福林", IDR: "印尼盾", ILS: "以色列新谢克尔", INR: "印度卢比",
+  JPY: "日元", KRW: "韩元", MXN: "墨西哥比索", NOK: "挪威克朗", NZD: "新西兰元",
+  PLN: "波兰兹罗提", SEK: "瑞典克朗", SGD: "新加坡元", THB: "泰铢", TRY: "土耳其里拉",
+  TWD: "新台币", USD: "美元", ZAR: "南非兰特",
+} as const;
+
+export type ForexCurrency = keyof typeof FOREX_CURRENCIES;
+export type ProductQuoteCurrency = ForexCurrency | "USDT";
 
 export type ProductAssetClass = "crypto" | "equity" | "commodity" | "forex" | "bond";
-export const MARKET_VENUES = ["coinbase", "kraken", "bitstamp", "bitfinex", "bybit", "gate", "okx"] as const;
+export const MARKET_VENUES = ["coinbase", "kraken", "bitstamp", "bitfinex", "bybit", "gate", "okx", "bitget"] as const;
 export type MarketVenue = typeof MARKET_VENUES[number];
 
 export interface Product {
@@ -30,8 +45,9 @@ export interface Product {
   bybitSymbol?: string | null;
   gateSymbol?: string | null;
   okxSymbol?: string | null;
-  quoteCurrency?: "USD" | "USDT";
-  marketType?: "spot" | "perpetual";
+  bitgetSymbol?: string | null;
+  quoteCurrency?: ProductQuoteCurrency;
+  marketType?: "spot" | "perpetual" | "cfd";
   assetClass?: ProductAssetClass;
   fixed: boolean;
   venue?: MarketVenue;
@@ -49,6 +65,7 @@ export interface ProductCatalogAvailability {
   gate: boolean;
   okxSpot?: boolean;
   okxSwap?: boolean;
+  bitget?: boolean;
 }
 
 export interface ProductCatalogSnapshot {
@@ -123,9 +140,37 @@ function cleanText(value: unknown, fallback: string): string {
   return cleaned || fallback;
 }
 
+function isForexCurrency(code: string): code is ForexCurrency {
+  return Object.prototype.hasOwnProperty.call(FOREX_CURRENCIES, code);
+}
+
+function forexProduct(base: string, quote: string, bitgetSymbol: string | null): Product | null {
+  if (!isForexCurrency(base) || !isForexCurrency(quote) || base === quote) return null;
+  return {
+    id: `${base}-${quote}-CFD`,
+    symbol: `${base}/${quote}`,
+    name: `${FOREX_CURRENCIES[base]}兑${FOREX_CURRENCIES[quote]} 外汇 CFD`,
+    krakenSymbol: null, bitstampSymbol: null, bitfinexSymbol: null, bitgetSymbol,
+    quoteCurrency: quote, marketType: "cfd", assetClass: "forex", venue: "bitget", fixed: false,
+  };
+}
+
+// Display precision observed on the public CFD ticker, including currencies
+// whose prices are conventionally quoted with fewer than five decimal places.
+const BITGET_DIGITS: Partial<Record<ForexCurrency, number>> = {
+  IDR: 1, CLP: 2, COP: 2, KRW: 2, HUF: 3, INR: 3, JPY: 3, THB: 3, TWD: 3, CZK: 4,
+};
+
+export function bitgetPriceDigits(symbol: string): number {
+  const quote = symbol.slice(-3);
+  return isForexCurrency(quote) ? BITGET_DIGITS[quote] ?? 5 : 5;
+}
+
 export function inferProduct(productId: unknown): Product | null {
   if (typeof productId !== "string") return null;
   const id = productId.trim().toUpperCase();
+  const forex = /^([A-Z]{3})-([A-Z]{3})-CFD$/.exec(id);
+  if (forex) return forexProduct(forex[1], forex[2], null);
   const usdtSpotMatch = USDT_SPOT_PRODUCT_ID_PATTERN.exec(id);
   const classPerpetualMatch = CLASS_PERPETUAL_PRODUCT_ID_PATTERN.exec(id);
   if (usdtSpotMatch || classPerpetualMatch) {
@@ -256,6 +301,30 @@ export function getOkxSymbol(product: Readonly<Product>): string | null {
   return storedOkxSymbol(product.okxSymbol, inferred);
 }
 
+/** A saved CFD is always venue-bound. An ID alone never supplies a trading symbol. */
+export function normalizeBitgetForexProduct(value: unknown): Product | null {
+  if (!isRecord(value) || value.venue !== "bitget" || value.assetClass !== "forex"
+    || value.marketType !== "cfd" || value.fixed !== false || typeof value.name !== "string"
+    || value.krakenSymbol !== null || value.bitstampSymbol !== null || value.bitfinexSymbol !== null
+    || value.bybitSymbol != null || value.gateSymbol != null || value.okxSymbol != null
+    || (value.venueUnavailable !== undefined && typeof value.venueUnavailable !== "boolean")) return null;
+  const product = inferProduct(value.id);
+  if (product?.marketType !== "cfd" || product.id !== value.id
+    || product.symbol !== value.symbol || product.quoteCurrency !== value.quoteCurrency) return null;
+  if (value.venueUnavailable) {
+    if (value.bitgetSymbol !== null) return null;
+    product.venueUnavailable = true;
+  } else {
+    if (value.bitgetSymbol !== product.symbol.replace("/", "")) return null;
+    product.bitgetSymbol = value.bitgetSymbol;
+  }
+  return product;
+}
+
+export function getBitgetSymbol(product: Readonly<Product>): string | null {
+  return normalizeBitgetForexProduct(product)?.bitgetSymbol ?? null;
+}
+
 export function isMarketVenue(value: unknown): value is MarketVenue {
   return MARKET_VENUES.some((venue) => venue === value);
 }
@@ -265,6 +334,8 @@ export function productKey(product: Pick<Product, "id" | "venue">): string {
 }
 
 export function venueSupportsProduct(product: Product, venue: MarketVenue): boolean {
+  if (venue === "bitget") return product.marketType === "cfd" && product.assetClass === "forex";
+  if (product.marketType === "cfd") return false;
   if (venue === "okx") return product.quoteCurrency === "USDT";
   if (venue === "bybit" || venue === "gate") return product.marketType === "perpetual" && product.assetClass === "equity";
   return PRODUCT_ID_PATTERN.test(product.id);
@@ -280,6 +351,7 @@ export function venueInstrument(product: Product, venue: MarketVenue): string | 
     case "bybit": return storedBybitSymbol(product.bybitSymbol);
     case "gate": return storedGateSymbol(product.gateSymbol, product.symbol.replace(/\.P$/, ""));
     case "okx": return getOkxSymbol(product);
+    case "bitget": return getBitgetSymbol(product);
   }
 }
 
@@ -297,6 +369,7 @@ function venueListing(product: Product, venue: MarketVenue, available: boolean):
   if ("bybitSymbol" in listing && (!available || venue !== "bybit")) listing.bybitSymbol = null;
   if ("gateSymbol" in listing && (!available || venue !== "gate")) listing.gateSymbol = null;
   if ("okxSymbol" in listing && (!available || venue !== "okx")) listing.okxSymbol = null;
+  if ("bitgetSymbol" in listing && (!available || venue !== "bitget")) listing.bitgetSymbol = null;
   return listing;
 }
 
@@ -322,6 +395,8 @@ function normalizeInstrument(value: unknown): Product | null {
   if (!isRecord(value)) return null;
   const inferred = inferProduct(value.id);
   if (!inferred) return null;
+  if (inferred.marketType === "cfd" || value.venue === "bitget" || value.bitgetSymbol != null
+    || value.marketType === "cfd") return normalizeBitgetForexProduct(value);
   if (DEFAULT_PRODUCTS.some((product) => product.id === inferred.id)) return inferred;
   if (inferred.quoteCurrency === "USDT" && (
     (value.quoteCurrency !== undefined && value.quoteCurrency !== inferred.quoteCurrency)
@@ -666,6 +741,37 @@ export function parseOkxSwapCatalog(payload: unknown): Product[] {
   return parseOkxCatalog(payload, "SWAP");
 }
 
+function bitgetForexDirectory(payload: unknown): { products: Product[]; available: boolean } {
+  if (!isRecord(payload) || payload.code !== "00000" || !Array.isArray(payload.data)) {
+    return { products: [], available: false };
+  }
+  const products = new Map<string, Product>();
+  let complete = true;
+  for (const row of payload.data) {
+    if (!isRecord(row) || typeof row.symbol !== "string") {
+      complete = false;
+      continue;
+    }
+    // Only the exact, unsuffixed CFD pair reported by this endpoint is eligible.
+    if (!/^[A-Z]{6}$/.test(row.symbol)) continue;
+    const product = forexProduct(row.symbol.slice(0, 3), row.symbol.slice(3), row.symbol);
+    if (!product) continue;
+    if (typeof row.bid1 !== "string" || !/^\d+(?:\.\d+)?$/.test(row.bid1)
+      || !Number.isFinite(Number(row.bid1)) || Number(row.bid1) <= 0
+      || typeof row.quoteTime !== "string" || !/^\d{13}$/.test(row.quoteTime) || Number(row.quoteTime) <= 0) {
+      complete = false;
+      continue;
+    }
+    products.set(product.id, product);
+  }
+  // An empty or malformed tick stream cannot establish a delisting.
+  return { products: [...products.values()].sort(compareProducts), available: complete && products.size > 0 };
+}
+
+export function parseBitgetForexCatalog(payload: unknown): Product[] {
+  return bitgetForexDirectory(payload).products;
+}
+
 export function mergeOkxCatalog(
   products: readonly Product[],
   okxProducts: readonly Product[],
@@ -750,16 +856,19 @@ export async function fetchProductCatalogSnapshot(
     cache: "no-store",
     headers: { Accept: "application/json" },
   };
-  const [productsPayload, currenciesPayload, bybitPayload, gatePayload, okxSpotPayload, okxSwapPayload] = await Promise.all([
+  const [productsPayload, currenciesPayload, bybitPayload, gatePayload, okxSpotPayload, okxSwapPayload, bitgetPayload] = await Promise.all([
     fetchOptionalCatalogPayload(fetchImpl, PRODUCTS_ENDPOINT, "Coinbase products", options),
     fetchOptionalCatalogPayload(fetchImpl, CURRENCIES_ENDPOINT, "Coinbase currencies", options),
     fetchOptionalCatalogPayload(fetchImpl, BYBIT_STOCKS_ENDPOINT, "Bybit stock instruments", options),
     fetchOptionalCatalogPayload(fetchImpl, GATE_CONTRACTS_ENDPOINT, "Gate stock contracts", options),
     fetchOptionalCatalogPayload(fetchImpl, `${OKX_INSTRUMENTS_ENDPOINT}?instType=SPOT`, "OKX spot instruments", options),
     fetchOptionalCatalogPayload(fetchImpl, `${OKX_INSTRUMENTS_ENDPOINT}?instType=SWAP`, "OKX perpetual instruments", options),
+    fetchOptionalCatalogPayload(fetchImpl, BITGET_TICKERS_ENDPOINT, "Bitget forex CFDs", options),
   ]);
 
   const catalog = parseProductCatalog(productsPayload, currenciesPayload);
+  const bitget = bitgetForexDirectory(bitgetPayload);
+  catalog.push(...bitget.products);
   const seen = new Set(catalog.map((product) => product.id));
   const stockCatalog = mergeStockCatalogs(
     parseBybitStockCatalog(bybitPayload),
@@ -780,6 +889,7 @@ export async function fetchProductCatalogSnapshot(
       gate: Array.isArray(gatePayload),
       okxSpot: isOkxCatalogPayload(okxSpotPayload),
       okxSwap: isOkxCatalogPayload(okxSwapPayload),
+      bitget: bitget.available,
     },
   };
 }
@@ -883,7 +993,7 @@ export function applyBackupSourceMappings(products: unknown, sourceMappings: unk
   return (Array.isArray(products) ? products : []).map((raw) => {
     const product = normalizeProduct(raw);
     if (!product) return raw;
-    if (product.quoteCurrency === "USDT" || product.marketType === "perpetual") return product;
+    if (product.quoteCurrency === "USDT" || product.marketType === "perpetual" || product.marketType === "cfd") return product;
     if (product.venue) {
       if (product.venue === "bitstamp" && bitstamp instanceof Map) {
         product.bitstampSymbol = storedBitstampSymbol(bitstamp.get(product.symbol), product.symbol);
@@ -943,9 +1053,18 @@ export async function fetchBackupSourceMappings(
   return { bitstamp, bitfinex: null };
 }
 
+export function isForexSearch(query: string): boolean {
+  return /^(?:外汇|fx|forex|cfd|bitget(?:[:\s].*)?)$/i.test(query.trim());
+}
+
 function searchRank(product: SearchableProduct, query: string): number | null {
   if (!query) return 0;
   const symbol = product.symbol.toLowerCase();
+  if (product.venue === "bitget") {
+    const compact = symbol.replace("/", "");
+    if (isForexSearch(query) || compact === query) return 0;
+    if (compact.startsWith(query)) return 1;
+  }
   const underlying = symbol.endsWith(".p") ? symbol.slice(0, -2) : symbol;
   const id = product.id.toLowerCase();
   const name = product.name.toLowerCase();

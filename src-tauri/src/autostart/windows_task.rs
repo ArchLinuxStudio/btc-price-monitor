@@ -81,7 +81,7 @@ function Assert-OwnedTask {
         $definition.Actions.Count -ne 1 -or $definition.Actions.Item(1).Type -ne 0 -or
         [IO.Path]::GetFileName($definition.Actions.Item(1).Path) -ne 'crypto-top-monitor.exe' -or
         ![string]::IsNullOrEmpty($definition.Actions.Item(1).Arguments)) {
-        throw 'The startup task does not match Crypto Top. It was left unchanged.'
+        throw 'AUTOSTART_TASK_CONFLICT'
     }
 }
 function Test-CurrentTask {
@@ -91,29 +91,43 @@ function Test-CurrentTask {
     if ($definition.Principal.LogonType -ne 3 -or $definition.Principal.RunLevel -ne 1 -or
         $definition.Triggers.Count -ne 1 -or $definition.Triggers.Item(1).Type -ne 9 -or
         !$definition.Triggers.Item(1).Enabled -or !(Test-Identity $definition.Triggers.Item(1).UserId $sid) -or
-        ![StringComparer]::OrdinalIgnoreCase.Equals($definition.Actions.Item(1).Path, $exe)) {
+        ![StringComparer]::OrdinalIgnoreCase.Equals($definition.Actions.Item(1).Path, $exe) -or
+        ![StringComparer]::OrdinalIgnoreCase.Equals($definition.Actions.Item(1).WorkingDirectory, [IO.Path]::GetDirectoryName($exe))) {
         throw 'The startup task requires migration. Reopen Settings to retry.'
     }
+    Assert-ProtectedExecutable $exe
     return $true
+}
+function Get-ProgramFilesRoots {
+    $machine = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+    $folders = $machine.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion')
+    try { return @($folders.GetValue('ProgramFilesDir'), $folders.GetValue('ProgramFilesDir (x86)')) }
+    finally { if ($null -ne $folders) { $folders.Dispose() }; $machine.Dispose() }
+}
+function Resolve-StartupExecutable {
+    param($exe, $owner)
+    # The installer records which custom installation owns the protected copy.
+    # Neither that registry value nor the custom path supplies the task action.
+    if ([StringComparer]::OrdinalIgnoreCase.Equals($exe, $owner) -and
+        [IO.Path]::GetFileName($exe) -eq 'crypto-top-monitor.exe') {
+        return [IO.Path]::Combine(@(Get-ProgramFilesRoots)[0], 'Crypto Top Startup\crypto-top-monitor.exe')
+    }
+    return $exe
 }
 function Assert-ProtectedExecutable {
     param($exe)
     $inside = $false
-    $machine = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
-    $folders = $machine.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion')
-    try { $roots = @($folders.GetValue('ProgramFilesDir'), $folders.GetValue('ProgramFilesDir (x86)')) }
-    finally { if ($null -ne $folders) { $folders.Dispose() }; $machine.Dispose() }
-    foreach ($root in $roots) {
+    foreach ($root in Get-ProgramFilesRoots) {
         if ($root -and $exe.StartsWith($root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { $inside = $true }
     }
     if (!$inside -or ![IO.File]::Exists($exe) -or [IO.Path]::GetFileName($exe) -ne 'crypto-top-monitor.exe') {
-        throw 'Install Crypto Top in Program Files before enabling administrator startup.'
+        throw 'AUTOSTART_REPAIR'
     }
     # Do not schedule an elevated executable through a directory junction/link
     # into a user-writable location, even if its textual path is under Program Files.
     $entry = Get-Item -LiteralPath $exe -Force
     while ($null -ne $entry) {
-        if (($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Linked startup paths are not supported.' }
+        if (($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'AUTOSTART_REPAIR' }
         if ($entry -is [IO.FileInfo]) { $entry = $entry.Directory } else { $entry = $entry.Parent }
     }
 }
@@ -150,6 +164,8 @@ try {
     $operation = $env:CRYPTOTOP_STARTUP_OPERATION
     if ($operation -notin @('query', 'enable', 'disable', 'migrate')) { throw 'Invalid startup operation.' }
     $exe = [IO.Path]::GetFullPath($env:CRYPTOTOP_STARTUP_EXECUTABLE)
+    $owner = [Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Crypto Top', 'StartupOwner', $null)
+    $exe = Resolve-StartupExecutable $exe $owner
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     $name = 'com.cryptotop.monitor.' + $sid
     $service = New-Object -ComObject 'Schedule.Service'
@@ -160,7 +176,7 @@ try {
     $legacy = Get-LegacyRun
     if ($operation -eq 'disable') {
         if ($null -ne $task) { $folder.DeleteTask($name, 0) }
-        Remove-LegacyRun
+        if ($legacy) { Remove-LegacyRun }
         [Console]::WriteLine('false')
     } elseif ($operation -eq 'enable') {
         Register-ProductTask $service $folder $name $sid $exe
@@ -169,12 +185,12 @@ try {
         Assert-OwnedTask $task $sid
         $enabled = Test-CurrentTask $task $sid $exe
         if (!$enabled) { throw 'Task Scheduler did not enable the startup task.' }
-        Remove-LegacyRun
+        if ($legacy) { Remove-LegacyRun }
         [Console]::WriteLine('true')
     } elseif ($operation -eq 'migrate') {
         if ($null -ne $task -and !$task.Enabled) {
             # An explicitly disabled task overrides an obsolete Run value.
-            Remove-LegacyRun
+            if ($legacy) { Remove-LegacyRun }
             [Console]::WriteLine('false')
         } elseif ($null -ne $task -or $legacy) {
             $needsMigration = $legacy
@@ -187,7 +203,7 @@ try {
                 if ($null -eq $task) { throw 'Task Scheduler did not retain the migrated task.' }
                 Assert-OwnedTask $task $sid
                 if (!(Test-CurrentTask $task $sid $exe)) { throw 'Task Scheduler did not enable the migrated task.' }
-                Remove-LegacyRun
+                if ($legacy) { Remove-LegacyRun }
             }
             [Console]::WriteLine('true')
         } else { [Console]::WriteLine('false') }
@@ -199,6 +215,7 @@ try {
     exit 0
 } catch {
     $message = $_.Exception.Message
+    if ($_.Exception.GetBaseException().HResult -eq -2147024891) { $message = 'AUTOSTART_ACCESS' }
     if ($message.Length -gt 500) { $message = $message.Substring(0, 500) }
     [Console]::WriteLine('ERROR: ' + $message)
     exit 1

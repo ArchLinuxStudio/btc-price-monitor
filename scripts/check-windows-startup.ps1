@@ -15,16 +15,55 @@ $body = [regex]::Match($embedded, '(?m)^try \{\r?\n    \$operation')
 if (!$body.Success) { throw 'Missing startup script entry point.' }
 $definitions = $embedded.Substring(0, $body.Index)
 . ([scriptblock]::Create($definitions))
+
+# Exercise the real guard before substituting nonexistent fixture files.
+$custom = 'D:\Crypto Top\crypto-top-monitor.exe'
+try {
+    Assert-ProtectedExecutable $custom
+    throw 'A custom install must not be scheduled directly.'
+} catch {
+    if ($_.Exception.Message -ne 'AUTOSTART_REPAIR') { throw }
+}
+
+$machine = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+$version = $machine.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion')
+try { $programFiles = $version.GetValue('ProgramFilesDir') }
+finally { $version.Dispose(); $machine.Dispose() }
+$protected = Join-Path $programFiles 'Crypto Top Startup\crypto-top-monitor.exe'
+$standard = Join-Path $programFiles 'Crypto Top\crypto-top-monitor.exe'
+foreach ($owner in @($null, '', 'D:\Crypto Top', 'D:\Other\crypto-top-monitor.exe', ($custom + '.old'))) {
+    if ((Resolve-StartupExecutable $custom $owner) -ne $custom) {
+        throw 'A missing or mismatched owner redirected an unrelated installation.'
+    }
+}
+foreach ($direct in @($standard, $protected)) {
+    if ((Resolve-StartupExecutable $direct $custom) -ne $direct) {
+        throw 'A protected executable was redirected by another installation.'
+    }
+}
+$unrelated = 'D:\Crypto Top\other.exe'
+if ((Resolve-StartupExecutable $unrelated $unrelated) -ne $unrelated) {
+    throw 'The owner value must not redirect another executable.'
+}
+$resolved = Resolve-StartupExecutable $custom ($custom.ToUpperInvariant())
+if ($resolved -ne $protected) { throw 'The matching custom install did not resolve to the fixed protected copy.' }
+
 # Override only filesystem preflight; fixture paths deliberately do not exist.
 function Assert-ProtectedExecutable { param($exe) $script:checkedPath = $exe }
 $service = New-Object -ComObject 'Schedule.Service'
 $service.Connect()
-$folder = [pscustomobject]@{}
+$folder = [pscustomobject]@{ Task = $null }
 $folder | Add-Member ScriptMethod RegisterTaskDefinition {
     param($name, $definition, $flags, $user, $password, $logon, $sddl)
     if ($null -ne $password -or $flags -ne 0x16 -or $logon -ne 3) { throw 'Unexpected registration contract.' }
     $script:definition = $definition
     $script:permissions = New-Object Security.AccessControl.RawSecurityDescriptor($sddl)
+    $this.Task = [pscustomobject]@{ Path = '\' + $name; Enabled = $definition.Settings.Enabled; Definition = $definition }
+}
+$folder | Add-Member ScriptMethod GetTask {
+    param($name)
+    if ($null -ne $this.Task -and $this.Task.Path -ne ('\' + $name)) { throw 'Unexpected task lookup.' }
+    return $this.Task
 }
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $path = 'C:\Program Files\' + [char]0x6D4B + [char]0x8BD5 + ' & $cash`'' Top\crypto-top-monitor.exe'
@@ -39,7 +78,7 @@ if ($xml.Task.Principals.Principal.RunLevel -ne 'HighestAvailable' -or
     $xml.Task.Triggers.LogonTrigger.UserId -ne $sid -or
     $xml.Task.Settings.ExecutionTimeLimit -ne 'PT0S') { throw 'Invalid login task definition.' }
 $taskPath = '\com.cryptotop.monitor.' + $sid
-$task = [pscustomobject]@{ Path = $taskPath; Enabled = $true; Definition = $script:definition }
+$task = Get-ProductTask $folder ('com.cryptotop.monitor.' + $sid)
 # Registration normalizes URI to the registered task path. An unregistered
 # NewTask definition alone does not exercise the real readback contract.
 $script:definition.RegistrationInfo.URI = $taskPath
@@ -75,4 +114,24 @@ $task.Enabled = $true
 $failed = $false
 try { $null = Test-CurrentTask $task $sid 'C:\wrong.exe' } catch { $failed = $true }
 if (!$failed) { throw 'Stale task path accepted.' }
-Write-Output 'Windows startup definition, normalized/legacy URI readback, ownership rejection, escaping and script parsing passed. No task was registered.'
+
+# Build an in-memory COM definition for a D: install and read it back from
+# both the interactive installation and the copy launched at logon.
+$name = 'com.cryptotop.monitor.' + $sid
+Register-ProductTask $service $folder $name $sid $resolved
+$task = Get-ProductTask $folder $name
+Assert-OwnedTask $task $sid
+$action = $task.Definition.Actions.Item(1)
+if ($script:checkedPath -ne $protected -or $action.Path -ne $protected -or
+    $action.WorkingDirectory -ne [IO.Path]::GetDirectoryName($protected)) {
+    throw 'The custom install task must use the protected executable and working directory.'
+}
+foreach ($running in @($custom, $protected)) {
+    $target = Resolve-StartupExecutable $running $custom
+    if (!(Test-CurrentTask $task $sid $target)) { throw 'Custom install task did not read back as enabled.' }
+}
+$action.WorkingDirectory = [IO.Path]::GetDirectoryName($custom)
+$failed = $false
+try { $null = Test-CurrentTask $task $sid $protected } catch { $failed = $true }
+if (!$failed) { throw 'The protected task accepted a custom working directory.' }
+Write-Output 'Windows startup paths, COM definitions, normalized/legacy URI readback, ownership rejection, escaping and script parsing passed. No task was registered.'

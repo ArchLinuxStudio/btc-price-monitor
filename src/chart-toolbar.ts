@@ -133,7 +133,11 @@ export function createChartToolbar(
 
   return {
     grid,
-    get volumeVisible() { return volumeVisible; },
+    get volumeVisible() { return !volumeToggle.hidden && volumeVisible; },
+    setVolumeAvailable(available: boolean): void {
+      volumeToggle.hidden = !available;
+      volumeToggle.disabled = !available;
+    },
     setIntervals(supported: readonly CandleIntervalOption[], selected: CandleInterval): void {
       intervalMenu.close();
       intervalToggle.disabled = supported.length === 0;

@@ -52,9 +52,6 @@ h1 {
 .drawing-auth-help { margin-top: 8px; font-size: 11px; color: #b7bed0; }
 .drawing-auth-help summary { width: max-content; cursor: pointer; color: #c4bcff; }
 .drawing-auth-help p { margin: 5px 0; line-height: 1.55; user-select: text; }
-#drawing-conflicts { margin-top: 12px; font-size: 12px; }
-.conflict-actions { display: flex; gap: 8px; margin-top: 4px; }
-.conflict-actions select { flex: 1; min-width: 0; padding: 3px; color: inherit; background: #222530; }
 
 h2 {
   margin: 0 0 6px;

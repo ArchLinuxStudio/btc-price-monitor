@@ -4,6 +4,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
+#[cfg(not(windows))]
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
@@ -17,13 +18,15 @@ const MAX_RESPONSE_BYTES: usize = MAX_CONTENT_BYTES * 2 + 65536;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const UNREACHABLE: &str = "暂时无法连接 GitHub，请在网络恢复后重试。本机画线会继续保存。";
 const SIGN_IN: &str =
-    "请先在本机终端运行 gh auth login --hostname github.com，完成账号登录后重试。";
+    "请用运行本应用的系统账号执行 gh auth login --hostname github.com --web，登录后重试。";
 const BAD_RESPONSE: &str = "GitHub 返回了无法识别的数据，已保留本地画线";
 const TOO_LARGE: &str = "画线同步文件超过大小上限，已保留本地数据";
 const WRONG_REPO: &str = "GitHub 仓库的账号、私有状态或用途不匹配，已停止同步";
 const NOT_FOUND: &str = "找不到原先绑定的 GitHub 私有仓库，请检查当前账号与仓库状态";
 const CONFLICT: &str = "CLOUD_CONFLICT";
-const MISSING_CLI: &str = "请先从 cli.github.com 安装官方 GitHub CLI，再在终端运行 gh auth login --hostname github.com 后重试。";
+const MISSING_CLI: &str =
+    "未找到 GitHub CLI。请从 cli.github.com 安装，或将 gh 所在目录加入 PATH 后重试。";
+const CLI_START_FAILED: &str = "无法启动 GitHub CLI，请检查文件和执行权限后重试。";
 
 #[derive(Debug, Serialize)]
 pub struct RemoteSnapshot {
@@ -32,28 +35,9 @@ pub struct RemoteSnapshot {
 }
 
 #[cfg(windows)]
-fn cli_path() -> Result<PathBuf, String> {
-    use std::os::windows::fs::MetadataExt;
-    use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY};
-    use winreg::RegKey;
-    // The Windows application can run elevated. Resolve only the protected
-    // system-wide installation, without consulting the process PATH or CWD.
-    let key = RegKey::predef(HKEY_LOCAL_MACHINE)
-        .open_subkey_with_flags(
-            r"SOFTWARE\Microsoft\Windows\CurrentVersion",
-            KEY_READ | KEY_WOW64_64KEY,
-        )
-        .map_err(|_| MISSING_CLI)?;
-    let root: String = key.get_value("ProgramFilesDir").map_err(|_| MISSING_CLI)?;
-    let path = PathBuf::from(root).join("GitHub CLI").join("gh.exe");
-    let trusted = path.is_absolute()
-        && path.is_file()
-        && path.ancestors().all(|p| {
-            p.symlink_metadata()
-                .is_ok_and(|m| m.file_attributes() & 0x400 == 0)
-        });
-    trusted.then_some(path).ok_or_else(|| MISSING_CLI.into())
-}
+mod windows_cli;
+#[cfg(windows)]
+use windows_cli::cli_path;
 
 #[cfg(not(windows))]
 fn cli_path() -> Result<PathBuf, String> {
@@ -142,11 +126,21 @@ fn parse_reply(output: &[u8], exit_code: Option<i32>) -> Result<Reply, String> {
 
 fn request(method: &str, endpoint: &str, input: Option<Value>) -> Result<Reply, String> {
     let path = cli_path()?;
-    let mut cmd = Command::new(&path);
+    request_with_cli(&path, method, endpoint, input)
+}
+
+fn request_with_cli(
+    path: &std::path::Path,
+    method: &str,
+    endpoint: &str,
+    input: Option<Value>,
+) -> Result<Reply, String> {
+    let mut cmd = Command::new(path);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000);
+        cmd.creation_flags(0x08000000)
+            .env("PATH", windows_cli::system_dir()?);
     }
     cmd.current_dir(path.parent().ok_or(MISSING_CLI)?)
         .args([
@@ -161,6 +155,8 @@ fn request(method: &str, endpoint: &str, input: Option<Value>) -> Result<Reply, 
         .env("GH_PROMPT_DISABLED", "1")
         .env("GH_NO_UPDATE_NOTIFIER", "1")
         .env("GH_TELEMETRY", "false")
+        .env("NO_COLOR", "1")
+        .env_remove("CLICOLOR_FORCE")
         .env_remove("GH_DEBUG")
         .env_remove("GH_FORCE_TTY")
         .env_remove("GH_HOST")
@@ -176,7 +172,7 @@ fn request(method: &str, endpoint: &str, input: Option<Value>) -> Result<Reply, 
         cmd.stdin(Stdio::null());
     }
     let deadline = Instant::now() + REQUEST_TIMEOUT;
-    let mut child = cmd.spawn().map_err(|_| MISSING_CLI)?;
+    let mut child = cmd.spawn().map_err(|_| CLI_START_FAILED)?;
     if let (Some(body), Some(mut stdin)) = (input, child.stdin.take()) {
         std::thread::spawn(move || {
             let _ = serde_json::to_writer(&mut stdin, &body);
@@ -437,6 +433,12 @@ mod tests {
 
     #[test]
     fn github_cli_decodes_http_without_exposing_auth_or_provider_messages() {
+        let included = parse_reply(
+            b"HTTP/2.0 200 OK\nContent-Type: application/json\r\n\r\n{\"id\":7,\"login\":\"owner\"}",
+            Some(0),
+        )
+        .unwrap();
+        assert_eq!(Account::from_response(included).unwrap().login, "owner");
         assert_eq!(
             parse_reply(b"HTTP/2.0 200 OK\nDate: today\n\n{\"id\":7}", Some(0))
                 .unwrap()
