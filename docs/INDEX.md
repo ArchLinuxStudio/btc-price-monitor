@@ -19,11 +19,12 @@ Start here instead of reading every document. Repository documentation is the pe
 ## Selective reading routes
 
 - UI/layout change: `CURRENT_STATE.md` → `ARCHITECTURE.md` → compact-UI entries in `DECISIONS.md` → relevant UI tests.
-- Chart workspace or drawing sync: read the [current handoff](CURRENT_STATE.md), then the chart and drawing-sync module entries in [ARCHITECTURE.md](ARCHITECTURE.md). [TODO.md](TODO.md) tracks interactive acceptance.
+- Chart workspace or drawing sync: read the [current handoff](CURRENT_STATE.md), then the chart and drawing-sync module entries in [ARCHITECTURE.md](ARCHITECTURE.md). See [drawing sync decisions](DECISIONS.md#personal-github-backup-of-chart-drawings-2026-12-02) for timestamp handling and migration. [TODO.md](TODO.md) tracks interactive acceptance.
 - Chart zoom/pan change: `CURRENT_STATE.md` → zoom/pan/blank-space decisions in `DECISIONS.md` → `src/chart-viewport.ts`, `src/chart-navigation.ts`, `src/chart.ts` and their focused tests. Read `MARKET_DATA.md` only if history/source semantics change.
 - Exchange or price semantics: `CURRENT_STATE.md` → `MARKET_DATA.md` → relevant entries in `DECISIONS.md` → `src/price-feed.ts` tests.
 - Watchlist/search/persistence: `CURRENT_STATE.md` → `ARCHITECTURE.md` → `src/watchlist.ts` and its tests.
 - Tray/window/native behavior: `CURRENT_STATE.md` → `ARCHITECTURE.md` → relevant decisions → `src-tauri/src/lib.rs`.
+- For Windows custom install paths, see [login startup](KNOWN_ISSUES.md#login-autostart-registration-and-runtime-acceptance), [GitHub CLI setup](KNOWN_ISSUES.md#github-cli-in-a-custom-windows-directory) and the installer checks in [RELEASE.md](RELEASE.md).
 - Build or publish: `CURRENT_STATE.md` → `RELEASE.md` → `KNOWN_ISSUES.md`.
 - Settings/system status/temperature: `CURRENT_STATE.md` → `ARCHITECTURE.md` → relevant `DECISIONS.md` entries; for Windows collector/driver work also read `native/temperature-helper/README.md` and `native/pawnio/README.md`.
 - New feature proposal: `CURRENT_STATE.md` → `TODO.md` and `DECISIONS.md`; do not infer authorization from an optional idea.
