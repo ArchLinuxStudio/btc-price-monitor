@@ -32,7 +32,7 @@ cargo clippy --locked --all-targets --manifest-path src-tauri\Cargo.toml -- -D w
 git diff --check
 ```
 
-Finish `npm run check` before starting Rust checks. The frontend build replaces `dist/` and Tauri reads that directory at compile time.
+Run the frontend checks on the workflow's Node.js version before tagging. The current matrix uses Node 20, where tests must supply their own WebSocket implementation. Finish `npm run check` before starting Rust checks. The frontend build replaces `dist/` and Tauri reads that directory at compile time.
 
 Windows NSIS build:
 

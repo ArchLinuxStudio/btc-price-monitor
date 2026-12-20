@@ -56,7 +56,16 @@ test("Bitget breaks use the actual quote cutoff and each side of the New York DS
 test("a confirmed closing bid does not turn a live BTC watchlist yellow or hide an actual outage", () => {
   let now = sunday;
   const btc = DEFAULT_PRODUCTS[0];
-  const feed = new PriceFeed({ products: [btc, cnh], now: () => now });
+  // Both sources are injected below. Node 20 does not provide a global WebSocket.
+  class OfflineSocket {
+    readonly readyState = 3;
+    addEventListener() {}
+    send() { assert.fail("this test supplies its own BTC quotes"); }
+    close() {}
+  }
+  const feed = new PriceFeed({
+    products: [btc, cnh], now: () => now, WebSocketImpl: OfflineSocket, fetchImpl: null,
+  });
   const bitcoin = () => feed.handleQuotes([{ asset: btc.id, price: 94_500, source: "coinbase",
     sourceLabel: "Coinbase", exchangeAt: now, receivedAt: now }]);
   const forex = (timestamp: number) => feed.handleQuotes(parseBitgetTickers([cnh], ok([tick("USDCNH", "6.712", timestamp)]), now));
