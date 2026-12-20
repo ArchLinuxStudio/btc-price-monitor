@@ -4,7 +4,7 @@ This small .NET Framework 4.7.2 x64 child process integrates the unmodified
 LibreHardwareMonitorLib **0.9.6** NuGet package. The complete graph is pinned by
 `packages.lock.json`; no external monitor application or WMI publisher is needed.
 Runtime requires .NET Framework 4.7.2 or later (included in modern Windows 10/11). Building
-requires .NET SDK 8; it does not require a separately installed reference pack.
+uses .NET SDK 8, selected by [global.json](../../global.json) even when newer SDKs are installed. NuGet supplies the reference pack.
 
 Build with `powershell -NoProfile -File scripts/build-temperature-helper.ps1`
 from the repository root. The generated `src-tauri/resources/temperature-helper/`

@@ -1,8 +1,8 @@
 # Current development state
 
-## Crypto Top v1.8.1 · 2026-12-20
+## Crypto Top v1.8.2 · 2026-12-20
 
-Version 1.8.1 includes the changes since the published v1.7.0 tag. The [user guide](../README.md) covers installation, upgrade and controls. See [release operations](RELEASE.md) for the four build jobs and five packages. The [v1.8.0 workflow](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/50635234102) stopped at a test that expected a global WebSocket. No Release was published for that tag. The mixed BTC and forex test now injects both transports and runs offline.
+Version 1.8.2 includes the changes since the published v1.7.0 tag. The [user guide](../README.md) covers installation, upgrade and controls. See [release operations](RELEASE.md) for the four build jobs and five packages. The [v1.8.0](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/50635234102) and [v1.8.1](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/50636093018) tags were preserved without a published Release. The mixed BTC and forex test now supplies both transports offline. The root `global.json` selects .NET 8 for the Windows helper to match its locked runtime identifier.
 
 | Area | Behavior and upgrade notes |
 | --- | --- |
@@ -17,18 +17,18 @@ Version 1.8.1 includes the changes since the published v1.7.0 tag. The [user gui
 
 ## Verification
 
-- Local Windows release checks on 2026-12-20 passed strict TypeScript checks, 475 frontend tests and the frontend build using Node 20.20.2, the same runtime as the release workflow. Rust formatting, locked check and Clippy with warnings denied passed. The locked Rust suite passed 52 tests with two opt-in checks ignored. Coverage includes the Linux AppImage startup path and installed-executable fallback, plus Linux hwmon fixtures.
-- Windows helper restore passed with both automatic and explicit framework references. The locked graph stays identical with or without the optional system targeting pack. Helper self-tests, login task readback and ownership checks, 20 simulated cleanup cases and CLI path and publisher checks passed. No task was registered, driver installed or desktop app launched.
+- Local Windows release checks on 2026-12-20 passed strict TypeScript checks, 476 frontend tests and the frontend build using Node 20.20.2, the same runtime as the release workflow. Rust formatting, locked check and Clippy with warnings denied passed. The locked Rust suite passed 52 tests with two opt-in checks ignored. Coverage includes the Linux AppImage startup path and installed-executable fallback, plus Linux hwmon fixtures.
+- Windows helper restore passed with automatic framework references enabled and disabled under SDK 8.0.428. The locked graph stays identical with or without the optional system targeting pack. Helper self-tests, login task readback and ownership checks, 20 simulated cleanup cases and CLI path and publisher checks passed. No task was registered, driver installed or desktop app launched.
 - A headless browser at 208px covered section creation, renaming with IME, reordering, folding, deletion, flags and persistence. Mock quotes continued while folded without reconnecting. Footer checks covered zero, five-digit, missing and stale RPM. The [Z790 D DDR4 CPU fan mapping](../native/temperature-helper/README.md#cpu-fan-identification) still needs a hardware comparison.
 - Headless chart checks covered Shift during placement and editing, selection and overlap, future anchors, multiline IME annotations, undo/redo, reload, editing during reconnect and time-axis reset. Sync checks used mock data. No live drawing repository was modified.
 - Sunday 2026-12-20 single and batch Bitget requests returned a USDCNH bid of 6.712 dated Friday at 21:56:48 UTC. Batch replay identified all 62 eligible pairs as closed. A headless browser with that quote and simulated BTC verified mixed LIVE, all-closed 休市, failure warnings and reopening. Calendar tests cover DST transitions, regional pairs and published holidays through 2027-01-01.
 
 ## Local Windows build
 
-The unsigned installer is `artifacts/Crypto.Top_1.8.1_x64-setup.exe`. The executable reports 1.8.1. Local checks covered NSIS integrity, elevation, 20 embedded frontend assets, 14 market origins, helper files, licensing and the pinned PawnIO dependency. The local copy and SHA-256 sidecar match the local output.
+The unsigned installer is `artifacts/Crypto.Top_1.8.2_x64-setup.exe`. The executable reports 1.8.2. Local checks covered NSIS integrity, elevation, 20 embedded frontend assets, 14 market origins, helper files, licensing and the pinned PawnIO dependency. The local copy and SHA-256 sidecar match the local output.
 
 ```text
-538ebc59680477c59d39336a6414dc156705b544d68218ed4a0b669950f2316c
+84b015018a5d903c32c4d2408905811011f8ed47dcdadd66443ae8f845b2db37
 ```
 
 [Remaining checks](TODO.md) require user feedback on installed builds, including real sensors, login startup, two-device sync and target WebViews. No interactive native acceptance was performed.

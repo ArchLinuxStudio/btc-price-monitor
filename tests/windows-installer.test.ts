@@ -4,6 +4,16 @@ import test from "node:test";
 
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
+test("Windows builds select the SDK for the locked .NET Framework runtime even on newer hosts", () => {
+  const { sdk } = JSON.parse(read("global.json"));
+  assert.match(sdk.version, /^8\.0\./);
+  assert.equal(sdk.rollForward, "latestFeature");
+  assert.match(read(".github/workflows/build-desktop.yml"), /dotnet-version:\s*['"]?8\.0\.x/);
+  const lock = JSON.parse(read("native/temperature-helper/packages.lock.json"));
+  assert.ok(lock.dependencies[".NETFramework,Version=v4.7.2/win7-x64"]);
+  assert.match(read("scripts/build-temperature-helper.ps1"), /restore \$project --locked-mode/);
+});
+
 test("Windows packages request normal administrator consent and include the pinned driver", () => {
   const manifest = read("src-tauri/windows/app.manifest");
   assert.match(manifest, /level="requireAdministrator" uiAccess="false"/);
