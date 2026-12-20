@@ -2,7 +2,11 @@
 
 ## Crypto Top v1.8.2 · 2026-12-20
 
-Version 1.8.2 includes the changes since the published v1.7.0 tag. The [user guide](../README.md) covers installation, upgrade and controls. See [release operations](RELEASE.md) for the four build jobs and five packages. The [v1.8.0](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/50635234102) and [v1.8.1](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/50636093018) tags were preserved without a published Release. The mixed BTC and forex test now supplies both transports offline. The root `global.json` selects .NET 8 for the Windows helper to match its locked runtime identifier.
+[Crypto Top v1.8.2](https://github.com/ArchLinuxStudio/btc-price-monitor/releases/tag/v1.8.2) was published as the latest stable release from [`473e44d`](https://github.com/ArchLinuxStudio/btc-price-monitor/commit/473e44d4d5c65f5892440fa35d783cb37a21b10c) on 2026-12-20. This handoff on `main` updates documentation only. The [user guide](../README.md) covers installation, upgrades and controls.
+
+[GitHub Actions run 50636972887](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/50636972887) passed all four builds and the publication job. The workflow delivered Windows x64 NSIS, Linux x64 AppImage and deb, and Apple Silicon and Intel DMGs. Both macOS jobs passed their 12.0 deployment checks. The Chinese title and release notes matched the UTF-8 source on readback. Per the [release procedure](RELEASE.md), no GitHub attachments were downloaded or independently checked.
+
+The v1.8.0 and v1.8.1 tags remain without published releases. The mixed BTC and forex test now supplies both transports offline for Node 20. The root `global.json` selects .NET 8 for the Windows helper to match its locked runtime identifier.
 
 | Area | Behavior and upgrade notes |
 | --- | --- |

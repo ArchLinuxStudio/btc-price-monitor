@@ -14,7 +14,7 @@ Bybit's `ANTAUSDT` identifies Antalpha Platform Holding Company. Gate's `ANTA_US
 
 **Current evidence:** See the dated verification snapshot in [`CURRENT_STATE.md`](CURRENT_STATE.md); query GitHub again for a future commit.
 
-**Runner warning:** The successful `v1.7.0` run `34436389439` reports that the Node 20 action runtimes in `actions/checkout@v4` and `actions/setup-node@v4` are deprecated and being forced to Node 24. This concerns the actions' own runtime, not the project's explicit `setup-node` selection of Node 20. Update those action majors in scoped CI maintenance and verify the matrix again; this warning did not fail the release.
+The [v1.8.2 workflow](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/50636972887) succeeded with a runtime warning. GitHub runs `actions/checkout@v4`, `actions/setup-dotnet@v4` and `actions/setup-node@v4` on Node 24 because their declared Node 20 runtime is deprecated. The frontend checks still use the Node 20 toolchain selected by the workflow. Update the three action versions during CI maintenance and verify the matrix again.
 
 **Workaround:** Run the checks in `AGENTS.md` relevant to changed behavior and retain their results in `CURRENT_STATE.md`. Reuse passing checks for unchanged code; keep native acceptance separate and user-performed.
 
