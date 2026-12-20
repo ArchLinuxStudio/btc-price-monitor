@@ -42,17 +42,40 @@
         </div>
       </header>
 
-      <section class="quotes" id="quotes" role="list" aria-label="自选品种实时价格"></section>
-      <div id="quote-flag-menu" role="menu" aria-label="自选标记" hidden>
-        <button id="quote-flag-toggle" type="button" role="menuitem" tabindex="-1">
-          <span class="flag-glyph" aria-hidden="true"></span>
-          <span class="flag-action-label">添加标记</span>
-          <kbd aria-hidden="true">Alt ↵</kbd>
+      <section class="quotes" id="quotes" role="list" aria-label="自选品种实时价格">
+        <button id="empty-watchlist" type="button" aria-controls="watchlist-manager" hidden>＋ 添加自选</button>
+      </section>
+      <div id="quote-flag-menu" role="menu" aria-label="自选列表操作" hidden>
+        <div class="quote-actions" role="group" aria-label="自选标记">
+          <button id="quote-flag-toggle" type="button" role="menuitem" tabindex="-1">
+            <span class="flag-glyph" aria-hidden="true"></span>
+            <span class="flag-action-label">添加标记</span>
+            <kbd aria-hidden="true">Alt ↵</kbd>
+          </button>
+          <div class="flag-palette" role="group" aria-label="标记颜色"></div>
+        </div>
+        <button data-action="add-section" type="button" role="menuitem" tabindex="-1">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h5M2 13h5M12 8v6m-3-3h6"/></svg>
+          添加板块
         </button>
-        <div class="flag-palette" role="group" aria-label="标记颜色"></div>
+        <button data-action="add-symbol" type="button" role="menuitem" tabindex="-1">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 5v6M5 8h6"/></svg>
+          添加品种
+        </button>
+        <div class="section-actions" role="group" aria-label="板块操作">
+          <button data-action="rename" type="button" role="menuitem" tabindex="-1">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14l.8-3.7L11.3 2a1.9 1.9 0 0 1 2.7 2.7l-8.4 8.5L2 14ZM9.8 3.5l2.7 2.7"/></svg>
+            重命名
+            <kbd aria-hidden="true">F2</kbd>
+          </button>
+          <button data-action="delete-section" type="button" role="menuitem" tabindex="-1">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M7 7v4M9 7v4"/></svg>
+            删除板块
+            <small>保留品种</small>
+          </button>
+        </div>
       </div>
       <span class="sr-only" id="flag-status" role="status" aria-live="polite"></span>
-      <button id="empty-watchlist" type="button" aria-controls="watchlist-manager" hidden>＋ 添加自选</button>
 
       <section
         class="watchlist-manager"
@@ -112,7 +135,15 @@
           <span class="system-metric-value" id="gpu-usage" aria-hidden="true">—</span>
           <span class="system-metric-temperature" id="gpu-temperature" aria-hidden="true">—</span>
         </div>
-        <span class="sr-only" id="system-metrics-help">上传和下载速率按字节每秒显示；温度单位为摄氏度。— 表示传感器未提供数据或采样已过期。</span>
+        <div class="system-metric system-metric-fan" id="system-cpu-fan" role="group" aria-label="CPU 风扇转速不可用">
+          <span class="system-metric-label" aria-hidden="true">CPU 风扇</span>
+          <span class="system-metric-value" id="cpu-fan-rpm" aria-hidden="true">—</span>
+        </div>
+        <div class="system-metric system-metric-fan" id="system-gpu-fan" role="group" aria-label="显卡风扇转速不可用">
+          <span class="system-metric-label" aria-hidden="true">GPU 风扇</span>
+          <span class="system-metric-value" id="gpu-fan-rpm" aria-hidden="true">—</span>
+        </div>
+        <span class="sr-only" id="system-metrics-help">上传和下载速率按字节每秒显示，温度单位为摄氏度。风扇转速以每分钟转数（RPM）显示，同一设备有多个风扇时取最高值。— 表示传感器未提供数据或采样已过期。</span>
       </section>
 
       <button
@@ -127,7 +158,7 @@
 
       <span class="sr-only" id="manager-status" role="status" aria-live="polite"></span>
       <span class="sr-only" id="reorder-instructions">
-        单击或按回车查看 K 线。右键或按 Shift 加 F10 打开标记菜单，Alt 加回车切换标记。拖动行情行或按 Alt 加上下方向键排序。
+        单击或按回车查看 K 线。右键或按 Shift 加 F10 可添加板块或标记。Alt 加回车切换标记。拖动行情行或按 Alt 加上下方向键排序。
       </span>
       <span
         class="sr-only"
@@ -136,6 +167,24 @@
         aria-live="polite"
         aria-atomic="true"
       ></span>
+
+      <span class="sr-only" id="section-instructions">
+        点击箭头或按回车折叠和展开。双击名称或按 F2 重命名。拖动标题或按 Alt 加上下方向键移动板块标题，品种顺序保持不变。右键或按 Shift 加 F10 打开菜单。
+      </span>
+      <template id="watch-section-template">
+        <div class="watch-section" role="listitem" tabindex="0" draggable="true" aria-haspopup="menu"
+          aria-describedby="section-instructions" aria-keyshortcuts="Enter Space F2 Alt+ArrowUp Alt+ArrowDown Shift+F10 ContextMenu">
+          <button type="button" class="section-toggle" tabindex="-1">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+          </button>
+          <span class="section-name" dir="auto"></span>
+          <span class="section-rule" aria-hidden="true"></span>
+          <span class="section-count" aria-hidden="true"></span>
+          <button type="button" class="section-add">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"/></svg>
+          </button>
+        </div>
+      </template>
 
       <template id="quote-row-template">
         <article class="quote-row" role="listitem" aria-haspopup="menu" aria-controls="quote-flag-menu" aria-expanded="false">

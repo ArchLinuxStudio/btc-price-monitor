@@ -30,7 +30,7 @@ impl SystemAutostart {
     pub(super) fn new(_app: &AppHandle) -> Result<Self, String> {
         let executable = std::env::current_exe().map_err(|error| error.to_string())?;
         #[cfg(target_os = "linux")]
-        let executable = _app.env().appimage.unwrap_or(executable);
+        let executable = linux_startup_path(_app.env().appimage, executable);
         #[cfg(target_os = "linux")]
         let entry = _app
             .path()
@@ -111,6 +111,12 @@ fn ignore_missing(result: std::io::Result<()>) -> Result<(), String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error.to_string()),
     }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn linux_startup_path(appimage: Option<std::ffi::OsString>, executable: PathBuf) -> PathBuf {
+    // The mounted executable disappears when the AppImage exits.
+    appimage.map(PathBuf::from).unwrap_or(executable)
 }
 
 #[cfg(any(target_os = "linux", test))]
@@ -222,6 +228,18 @@ fn read_registration(path: &std::path::Path) -> Result<Option<Vec<u8>>, String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn linux_startup_uses_the_appimage_or_installed_executable() {
+        let image = "/home/用户/Crypto Top.AppImage";
+        let mounted = PathBuf::from("/tmp/.mount_crypto/usr/bin/crypto-top-monitor");
+        assert_eq!(
+            linux_startup_path(Some(image.into()), mounted),
+            PathBuf::from(image)
+        );
+        let installed = PathBuf::from("/usr/bin/crypto-top-monitor");
+        assert_eq!(linux_startup_path(None, installed.clone()), installed);
+    }
 
     #[test]
     fn desktop_exec_quotes_spaces_and_escapes_reserved_characters() {

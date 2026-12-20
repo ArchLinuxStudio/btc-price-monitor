@@ -666,7 +666,7 @@ test("Bitget forex display precision follows the quote currency", () => {
   })) assert.equal(bitgetPriceDigits(code), digits, code);
 });
 
-test("a public Bitget catalog works alone and refresh distinguishes failures from delisting", async () => {
+test("Bitget ticker failures and omissions preserve verified mappings and saved order", async () => {
   const initial = bitgetTickers("EURUSD", "USDJPY");
   const directory = (data: unknown) => fetchProductCatalogSnapshot(async url => {
     if (url === BITGET_TICKERS_ENDPOINT) {
@@ -693,12 +693,30 @@ test("a public Bitget catalog works alone and refresh distinguishes failures fro
     assert.equal(down.availability.bitget, false);
     assert.deepEqual(refreshProductsFromCatalog(saved, down), saved);
   }
-  const missing = refreshProductsFromCatalog(saved, await directory(bitgetTickers("EURUSD")));
-  assert.deepEqual(missing[0], { ...yen, venueUnavailable: true, bitgetSymbol: null });
-  assert.equal(venueInstrument(missing[0], "bitget"), null);
-  saveWatchlist(missing, storage);
-  assert.deepEqual(loadWatchlist(storage), missing);
-  assert.deepEqual(refreshProductsFromCatalog(loadWatchlist(storage), live), saved);
+  const partial = await directory(bitgetTickers("EURUSD"));
+  assert.equal(partial.availability.bitget, true);
+  saveWatchlist(refreshProductsFromCatalog(saved, partial), storage);
+  assert.deepEqual(loadWatchlist(storage), saved);
+  assert.equal(venueInstrument(loadWatchlist(storage)[0], "bitget"), "USDJPY");
+});
+
+test("a legacy unavailable USD/CNH row reactivates only after the exact Bitget ticker returns", async () => {
+  const directory = (...symbols: string[]) => fetchProductCatalogSnapshot(async url => {
+    if (url !== BITGET_TICKERS_ENDPOINT) throw new Error("Unavailable");
+    return { ok: true, json: async () => bitgetTickers(...symbols) };
+  });
+  const [cnh] = parseBitgetForexCatalog(bitgetTickers("USDCNH"));
+  const storage = memoryStorage();
+  const inactive = { ...cnh, venueUnavailable: true, bitgetSymbol: null };
+  saveWatchlist([inactive], storage);
+  const unrelated = await directory("EURUSD", "USDCNH.s", "CNHUSD", "USDCNY");
+  const unchanged = refreshProductsFromCatalog(loadWatchlist(storage), unrelated);
+  assert.deepEqual(unchanged, [inactive]);
+  assert.equal(venueInstrument(unchanged[0], "bitget"), null);
+  const confirmed = await directory("EURUSD", "USDCNH");
+  saveWatchlist(refreshProductsFromCatalog(unchanged, confirmed), storage);
+  assert.deepEqual(loadWatchlist(storage), [cnh]);
+  assert.equal(venueInstrument(loadWatchlist(storage)[0], "bitget"), "USDCNH");
 });
 
 test("a stalled Bitget catalog times out independently without clearing a saved forex mapping", async t => {

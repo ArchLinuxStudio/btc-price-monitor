@@ -62,6 +62,7 @@ internal sealed class Snapshot
 {
     public long sampledAtMs { get; set; } = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     public double? cpuTemperatureC { get; set; }
+    public double? cpuFanRpm { get; set; }
     public double? memoryTemperatureC { get; set; }
     public string cpuStatus { get; set; } = "unavailable";
     public string memoryStatus { get; set; } = "unavailable";
@@ -98,6 +99,10 @@ internal sealed class TemperatureSampler : IDisposable
                 nextOpenAttempt = DateTime.UtcNow.AddSeconds(30);
                 computer = new Computer { IsCpuEnabled = true, IsMemoryEnabled = true };
                 computer.Open();
+                // Initialize optional motherboard monitoring separately. Unsupported
+                // boards must not take down an already working temperature reader.
+                try { computer.IsMotherboardEnabled = true; }
+                catch { /* No readable fan controller. */ }
             }
 
             foreach (var hardware in computer.Hardware)
@@ -145,6 +150,15 @@ internal sealed class TemperatureSampler : IDisposable
     private static void ReadHardware(IHardware hardware, Snapshot sample)
     {
         var kind = hardware.HardwareType;
+        if (kind == HardwareType.Motherboard)
+        {
+            foreach (var controller in hardware.SubHardware)
+            {
+                try { sample.cpuFanRpm = Highest(sample.cpuFanRpm, CpuFan.Read(controller)); }
+                catch { /* A failed controller contributes no readings this cycle. */ }
+            }
+            return;
+        }
         if (kind != HardwareType.Cpu && kind != HardwareType.Memory)
             return;
         try
@@ -394,6 +408,19 @@ internal static class SelfTest
         Check(TemperatureSampler.Highest(40, 60) == 60);
         Check(TemperatureSampler.Highest(null, 60) == 60);
         Check(TemperatureSampler.Highest(null, null) == null);
+        CpuFan.VerifyPinnedApi();
+        foreach (var label in new[] { "CPU Fan", "CPU Fan #1", "CPU #2", "CPU", "CPU_FAN" })
+            Check(CpuFan.IsCandidate(SensorType.Fan, label, 0, null, ""));
+        foreach (var label in new[] { "CPU Pump", "CPU Fan #2 / Pump", "CPU Optional Fan", "Fan #1", "System Fan", "GPU Fan" })
+            Check(!CpuFan.IsCandidate(SensorType.Fan, label, 0, null, ""));
+        Check(!CpuFan.IsCandidate(SensorType.Control, "CPU Fan", 0, null, ""));
+        Check(CpuFan.IsCandidate(SensorType.Fan, "Fan #1", 0, "Z790 D DDR4", "/lpc/it8689e/0"));
+        Check(!CpuFan.IsCandidate(SensorType.Fan, "Fan #1", 1, "Z790 D DDR4", "/lpc/it8689e/0"));
+        Check(!CpuFan.IsCandidate(SensorType.Fan, "Fan #1", 0, "Z790 D DDR4", "/lpc/it8792e/0"));
+        Check(!CpuFan.IsCandidate(SensorType.Fan, "Fan #1", 0, "Other", "/lpc/it8689e/0"));
+        Check(CpuFan.ValidRpm(0) == 0 && CpuFan.ValidRpm(1234.5f) == 1234.5);
+        Check(CpuFan.ValidRpm(-1) == null && CpuFan.ValidRpm(65535) == null);
+        Check(CpuFan.ValidRpm(null) == null && CpuFan.ValidRpm(float.NaN) == null);
         var stale = new Reading();
         TemperatureSampler.ClearReading(stale);
         Check(stale.Value == null); // A failed refresh cannot re-publish old data.
@@ -404,7 +431,7 @@ internal static class SelfTest
         var sample = Snapshot.Failure("driver-missing");
         var json = new JavaScriptSerializer().Serialize(sample);
         var decoded = new JavaScriptSerializer().Deserialize<Snapshot>(json);
-        Check(decoded.cpuTemperatureC == null && decoded.memoryTemperatureC == null);
+        Check(decoded.cpuTemperatureC == null && decoded.memoryTemperatureC == null && decoded.cpuFanRpm == null);
         Check(decoded.cpuStatus == "driver-missing" && decoded.sampledAtMs > 0);
         CheckedAmdTemperature.VerifyPinnedApi();
         Check(CheckedAmdTemperature.CheckedResult(false, 0, 0, 0) == null);

@@ -1,0 +1,46 @@
+import {
+  drawingAnchorAt, projectDrawingAnchor, type DrawingAnchor, type DrawingView,
+} from "./chart-drawings.js";
+import { yToPrice } from "./chart-price-scale.js";
+
+const axisSlope = Math.tan(Math.PI / 8);
+const pixelEpsilon = 1e-7;
+
+/** Constrain an endpoint to the closest multiple of 45° on the displayed chart. */
+export function snapDrawingAnchor(fixed: DrawingAnchor, target: DrawingAnchor, view: DrawingView): DrawingAnchor {
+  if (!Number.isFinite(target.price) || !Number.isSafeInteger(target.time)) return fixed;
+  const a = projectDrawingAnchor(fixed, view);
+  const b = projectDrawingAnchor(target, view);
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return target;
+
+  const { plot, viewport } = view;
+  const bottom = plot.top + plot.height;
+  const horizontal = a.y >= plot.top && a.y <= bottom ? { time: target.time, price: fixed.price } : target;
+  if (Math.abs(dy) <= Math.abs(dx) * axisSlope) return horizontal;
+  if (Math.abs(dx) <= Math.abs(dy) * axisSlope) {
+    return a.x >= plot.left && a.x <= plot.left + plot.width ? { time: fixed.time, price: target.price } : target;
+  }
+
+  // Keep the pointed candle unless a 45° diagonal would leave the price range.
+  // Step back in displayed columns, which can span a weekend or extend into the future.
+  let distance = Math.abs(dx);
+  let time = target.time;
+  const available = dy > 0 ? bottom - a.y : a.y - plot.top;
+  if (distance > available + pixelEpsilon) {
+    const spacing = plot.width / viewport.count;
+    const columns = Math.ceil((distance - available - pixelEpsilon) / spacing);
+    const x = b.x - Math.sign(dx) * columns * spacing;
+    const clipped = drawingAnchorAt({ x, y: dy > 0 ? bottom : plot.top }, view);
+    if (!clipped) return horizontal;
+    const offset = projectDrawingAnchor(clipped, view).x - a.x;
+    if (Math.sign(offset) !== Math.sign(dx)) return horizontal;
+    distance = Math.abs(offset);
+    time = clipped.time;
+  }
+
+  const y = a.y + Math.sign(dy) * distance;
+  if (y < plot.top - pixelEpsilon || y > bottom + pixelEpsilon) return target;
+  const price = yToPrice(Math.max(plot.top, Math.min(bottom, y)), plot, view);
+  return Number.isFinite(price) && price >= 0 ? { time, price } : target;
+}

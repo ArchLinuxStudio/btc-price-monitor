@@ -1,13 +1,13 @@
 #[cfg(any(windows, test))]
-use super::percent;
-use super::temperature;
+use super::{fan_label, fan_rpm, gpu::select_gpu, percent};
+use super::{temperature, GpuReading};
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct SensorValues {
     pub cpu_temperature: Option<f64>,
+    pub cpu_fan_rpm: Option<f64>,
     pub memory_temperature: Option<f64>,
-    pub gpu_usage: Option<f64>,
-    pub gpu_temperature: Option<f64>,
+    pub gpu: GpuReading,
 }
 
 fn highest(current: Option<f64>, next: Option<f64>) -> Option<f64> {
@@ -39,8 +39,16 @@ impl Sensors {
                 Some("memory") => {
                     values.memory_temperature = highest(values.memory_temperature, value)
                 }
-                Some("gpu") => values.gpu_temperature = highest(values.gpu_temperature, value),
+                Some("gpu") => values.gpu.temperature = highest(values.gpu.temperature, value),
                 _ => {}
+            }
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let (cpu_fan, gpu) = super::hwmon::sample(std::path::Path::new("/sys/class/hwmon"));
+            values.cpu_fan_rpm = cpu_fan;
+            if gpu.fan_rpm.is_some() {
+                values.gpu = gpu;
             }
         }
         values
@@ -160,7 +168,7 @@ fn read_wmi(connection: &wmi::WMIConnection) -> wmi::WMIResult<SensorValues> {
     let hardware: Vec<Hardware> =
         connection.raw_query("SELECT Identifier, HardwareType FROM Hardware")?;
     let sensors: Vec<Sensor> = connection.raw_query(
-        "SELECT Identifier, Parent, Name, SensorType, Value FROM Sensor WHERE SensorType = 'Temperature' OR SensorType = 'Load'"
+        "SELECT Identifier, Parent, Name, SensorType, Value FROM Sensor WHERE SensorType = 'Temperature' OR SensorType = 'Load' OR SensorType = 'Fan'"
     )?;
     Ok(map_hardware_sensors(&hardware, &sensors))
 }
@@ -177,7 +185,7 @@ fn map_hardware_sensors(hardware: &[Hardware], sensors: &[Sensor]) -> SensorValu
             )
         })
         .collect();
-    let mut gpu_values: HashMap<&str, (Option<f64>, Option<f64>)> = HashMap::new();
+    let mut gpu_values = std::collections::BTreeMap::<&str, GpuReading>::new();
     let mut result = SensorValues::default();
     for sensor in sensors {
         let Some(kind) = kinds.get(sensor.parent.as_str()) else {
@@ -186,7 +194,22 @@ fn map_hardware_sensors(hardware: &[Hardware], sensors: &[Sensor]) -> SensorValu
         let Some(value) = sensor.value else {
             continue;
         };
-        if sensor.sensor_type == "Temperature" {
+        let graphics = matches!(
+            kind.as_str(),
+            "gpunvidia" | "gpuamd" | "gpuati" | "gpuintel"
+        );
+        if sensor.sensor_type == "Fan" {
+            if graphics && fan_label(&sensor.name, true) {
+                let gpu = gpu_values.entry(&sensor.parent).or_default();
+                gpu.fan_rpm = highest(gpu.fan_rpm, fan_rpm(value));
+            } else if matches!(
+                kind.as_str(),
+                "cpu" | "motherboard" | "mainboard" | "superio" | "embeddedcontroller"
+            ) && fan_label(&sensor.name, false)
+            {
+                result.cpu_fan_rpm = highest(result.cpu_fan_rpm, fan_rpm(value));
+            }
+        } else if sensor.sensor_type == "Temperature" {
             let temp = temperature(value);
             match kind.as_str() {
                 "cpu" if !sensor.name.to_ascii_lowercase().contains("distance") => {
@@ -198,25 +221,16 @@ fn map_hardware_sensors(hardware: &[Hardware], sensors: &[Sensor]) -> SensorValu
                 {
                     result.memory_temperature = highest(result.memory_temperature, temp)
                 }
-                "gpunvidia" | "gpuamd" | "gpuintel" if sensor.name == "GPU Core" => {
-                    gpu_values.entry(&sensor.parent).or_default().1 = temp;
+                _ if graphics && sensor.name == "GPU Core" => {
+                    gpu_values.entry(&sensor.parent).or_default().temperature = temp;
                 }
                 _ => {}
             }
-        } else if sensor.sensor_type == "Load"
-            && sensor.name == "GPU Core"
-            && matches!(kind.as_str(), "gpunvidia" | "gpuamd" | "gpuintel")
-        {
-            gpu_values.entry(&sensor.parent).or_default().0 = percent(value);
+        } else if sensor.sensor_type == "Load" && sensor.name == "GPU Core" && graphics {
+            gpu_values.entry(&sensor.parent).or_default().usage = percent(value);
         }
     }
-    if let Some((usage, temp)) = gpu_values
-        .values()
-        .max_by(|a, b| a.0.unwrap_or(-1.0).total_cmp(&b.0.unwrap_or(-1.0)))
-    {
-        result.gpu_usage = *usage;
-        result.gpu_temperature = *temp;
-    }
+    result.gpu = select_gpu(gpu_values.into_values());
     result
 }
 
@@ -258,6 +272,10 @@ mod tests {
                 hardware_type: "Motherboard".into(),
             },
             Hardware {
+                identifier: "lpc".into(),
+                hardware_type: "SuperIO".into(),
+            },
+            Hardware {
                 identifier: "gpu0".into(),
                 hardware_type: "GpuNvidia".into(),
             },
@@ -277,6 +295,13 @@ mod tests {
             sensor("cpu", "CPU Package", "Temperature", 45.0),
             sensor("cpu", "CPU Core #1", "Temperature", 51.0),
             sensor("board", "CPU", "Temperature", 99.0),
+            sensor("board", "CPU Pump", "Fan", 3300.0),
+            sensor("lpc", "CPU Fan #2 / Pump", "Fan", 2700.0),
+            sensor("lpc", "CPU Optional Fan", "Fan", 2700.0),
+            sensor("lpc", "Fan #1", "Fan", 2450.0),
+            sensor("lpc", "System Fan", "Fan", 2300.0),
+            sensor("lpc", "CPU Fan", "Control", 85.0),
+            sensor("lpc", "CPU_FAN", "Fan", 0.0),
             sensor("/memory/dimm/0", "DIMM #0", "Temperature", 33.0),
             Sensor {
                 identifier: "/memory/dimm/0/temperature/3".into(),
@@ -291,13 +316,19 @@ mod tests {
             sensor("gpu0", "GPU Memory", "Temperature", 90.0),
             sensor("gpu0", "GPU Core", "Temperature", 48.0),
             sensor("gpu0", "GPU Core", "Load", 50.0),
+            sensor("gpu0", "GPU Fan 1", "Fan", 900.0),
+            sensor("gpu0", "GPU Fan 2", "Fan", 850.0),
+            sensor("gpu0", "GPU Fan", "Fan", 65535.0),
+            sensor("gpu1", "GPU Fan", "Fan", 2100.0),
             sensor("gpu1", "GPU Core", "Temperature", 60.0),
             sensor("gpu1", "GPU Core", "Load", 10.0),
         ];
         let values = map_hardware_sensors(&hardware, &sensors);
         assert_eq!(values.cpu_temperature, Some(51.0));
         assert_eq!(values.memory_temperature, Some(33.0));
-        assert_eq!(values.gpu_usage, Some(50.0));
-        assert_eq!(values.gpu_temperature, Some(48.0));
+        assert_eq!(values.cpu_fan_rpm, Some(0.0));
+        assert_eq!(values.gpu.usage, Some(50.0));
+        assert_eq!(values.gpu.temperature, Some(48.0));
+        assert_eq!(values.gpu.fan_rpm, Some(900.0));
     }
 }

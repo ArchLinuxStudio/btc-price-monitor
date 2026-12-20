@@ -1,5 +1,7 @@
 //! Read-only NVML sampling. No driver service, executable or management API is started.
 
+use super::GpuReading;
+
 pub struct GpuSampler {
     #[cfg(any(windows, target_os = "linux"))]
     nvml: Option<nvml::Nvml>,
@@ -13,40 +15,43 @@ impl GpuSampler {
         }
     }
 
-    /// Return utilization and temperature from the same busiest readable NVIDIA GPU.
+    /// Return utilization, temperature and RPM from the same busiest readable NVIDIA GPU.
     /// Missing NVML, unsupported sensors and driver failures remain unavailable.
-    pub fn sample(&mut self) -> (Option<f64>, Option<f64>) {
+    pub fn sample(&mut self) -> GpuReading {
         #[cfg(any(windows, target_os = "linux"))]
         {
             self.nvml
                 .as_ref()
                 .map(nvml::Nvml::sample)
-                .unwrap_or((None, None))
+                .unwrap_or_default()
         }
         #[cfg(not(any(windows, target_os = "linux")))]
         {
-            (None, None)
+            GpuReading::default()
         }
     }
 }
 
 #[cfg(any(windows, target_os = "linux", test))]
-fn select_gpu(
-    readings: impl IntoIterator<Item = (Option<f64>, Option<f64>)>,
-) -> (Option<f64>, Option<f64>) {
-    readings.into_iter().fold((None, None), |best, current| {
-        let replace = match (best.0, current.0) {
-            (Some(previous), Some(usage)) => usage > previous,
-            (None, Some(_)) => true,
-            (None, None) => best.1.is_none() && current.1.is_some(),
-            (Some(_), None) => false,
-        };
-        if replace {
-            current
-        } else {
-            best
-        }
-    })
+pub(super) fn select_gpu(readings: impl IntoIterator<Item = GpuReading>) -> GpuReading {
+    readings
+        .into_iter()
+        .fold(GpuReading::default(), |best, current| {
+            let replace = match (best.usage, current.usage) {
+                (Some(previous), Some(usage)) => usage > previous,
+                (None, Some(_)) => true,
+                (None, None) => {
+                    best.temperature.is_none()
+                        && (current.temperature.is_some() || best.fan_rpm.is_none())
+                }
+                (Some(_), None) => false,
+            };
+            if replace {
+                current
+            } else {
+                best
+            }
+        })
 }
 
 #[cfg(any(windows, target_os = "linux", test))]
@@ -65,7 +70,8 @@ mod nvml {
 
     use libloading::Library;
 
-    use super::{select_gpu, temperature_c, usage_percent};
+    use super::super::fan_rpm;
+    use super::{select_gpu, temperature_c, usage_percent, GpuReading};
 
     type Device = *mut c_void;
     type Init = unsafe extern "C" fn() -> c_int;
@@ -74,6 +80,8 @@ mod nvml {
     type DeviceByIndex = unsafe extern "C" fn(c_uint, *mut Device) -> c_int;
     type GetUtilization = unsafe extern "C" fn(Device, *mut Utilization) -> c_int;
     type GetTemperature = unsafe extern "C" fn(Device, c_int, *mut c_uint) -> c_int;
+    type GetNumFans = unsafe extern "C" fn(Device, *mut c_uint) -> c_int;
+    type GetFanSpeedRpm = unsafe extern "C" fn(Device, *mut FanSpeedInfo) -> c_int;
 
     const SUCCESS: c_int = 0;
     const TEMPERATURE_GPU: c_int = 0;
@@ -86,6 +94,39 @@ mod nvml {
         memory: c_uint,
     }
 
+    // nvmlFanSpeedInfo_v1_t and NVML_STRUCT_VERSION(FanSpeedInfo, 1).
+    // nvmlDeviceGetFanSpeed[_v2] returns a percentage, never use it for RPM.
+    #[repr(C)]
+    struct FanSpeedInfo {
+        version: c_uint,
+        fan: c_uint,
+        speed: c_uint,
+    }
+
+    fn highest_rpm(
+        count: c_uint,
+        mut query: impl FnMut(&mut FanSpeedInfo) -> c_int,
+    ) -> Option<f64> {
+        // Bound work even if a broken driver returns a sentinel as the count.
+        if count > 32 {
+            return None;
+        }
+        (0..count)
+            .filter_map(|fan| {
+                let mut info = FanSpeedInfo {
+                    version: (1 << 24) | std::mem::size_of::<FanSpeedInfo>() as c_uint,
+                    fan,
+                    speed: c_uint::MAX,
+                };
+                if query(&mut info) == SUCCESS {
+                    fan_rpm(f64::from(info.speed))
+                } else {
+                    None
+                }
+            })
+            .reduce(f64::max)
+    }
+
     pub(super) struct Nvml {
         // The library outlives all copied function pointers and the shutdown call.
         _library: Library,
@@ -94,6 +135,7 @@ mod nvml {
         device_by_index: DeviceByIndex,
         utilization: GetUtilization,
         temperature: GetTemperature,
+        fans: Option<(GetNumFans, GetFanSpeedRpm)>,
     }
 
     impl Nvml {
@@ -119,6 +161,19 @@ mod nvml {
                         .ok()?,
                 )
             };
+            // SAFETY: Same library lifetime and C ABI as above. Older drivers
+            // may lack either export and must retain the other GPU readings.
+            let fans = unsafe {
+                library
+                    .get::<GetNumFans>(b"nvmlDeviceGetNumFans\0")
+                    .ok()
+                    .zip(
+                        library
+                            .get::<GetFanSpeedRpm>(b"nvmlDeviceGetFanSpeedRPM\0")
+                            .ok(),
+                    )
+                    .map(|(count, speed)| (*count, *speed))
+            };
             // SAFETY: Resolved initialization takes no parameters. No query is made
             // unless NVML confirms successful initialization of this session.
             if unsafe { init() } != SUCCESS {
@@ -131,15 +186,16 @@ mod nvml {
                 device_by_index,
                 utilization,
                 temperature,
+                fans,
             })
         }
 
-        pub(super) fn sample(&self) -> (Option<f64>, Option<f64>) {
+        pub(super) fn sample(&self) -> GpuReading {
             let mut count = 0;
             // SAFETY: The output points to initialized writable storage and the
             // live NVML session owns every handle used below for this one sample.
             if unsafe { (self.device_count)(&mut count) } != SUCCESS {
-                return (None, None);
+                return GpuReading::default();
             }
             select_gpu((0..count).filter_map(|index| {
                 let mut device = std::ptr::null_mut();
@@ -167,9 +223,41 @@ mod nvml {
                     } else {
                         None
                     };
-                Some((usage, temperature))
+                let fan_rpm = self.fans.and_then(|(get_count, get_speed)| {
+                    let mut count = 0;
+                    // SAFETY: Same live device handle. The count and each
+                    // versioned fan struct are writable for the entire call.
+                    if unsafe { get_count(device, &mut count) } != SUCCESS {
+                        return None;
+                    }
+                    highest_rpm(count, |info| unsafe { get_speed(device, info) })
+                });
+                Some(GpuReading {
+                    usage,
+                    temperature,
+                    fan_rpm,
+                })
             }))
         }
+    }
+
+    #[test]
+    fn fan_queries_use_v1_rpm_and_ignore_failures_without_losing_zero() {
+        let query = |info: &mut FanSpeedInfo| {
+            assert_eq!(info.version, 0x0100_000c);
+            info.speed = [0, 2400, u32::MAX, 950, 800][info.fan as usize];
+            if info.fan == 1 {
+                3
+            } else {
+                SUCCESS
+            }
+        };
+        assert_eq!(highest_rpm(0, query), None);
+        assert_eq!(highest_rpm(c_uint::MAX, query), None);
+        assert_eq!(highest_rpm(3, query), Some(0.0));
+        assert_eq!(highest_rpm(5, query), Some(950.0));
+        assert_eq!(highest_rpm(1, |_| 3), None);
+        assert_eq!(highest_rpm(1, |_| SUCCESS), None);
     }
 
     impl Drop for Nvml {
@@ -227,18 +315,24 @@ mod nvml {
 
 #[cfg(test)]
 mod tests {
-    use super::{select_gpu, temperature_c, usage_percent};
+    use super::{select_gpu, temperature_c, usage_percent, GpuReading};
+
+    fn gpu(usage: Option<f64>, temperature: Option<f64>, fan_rpm: Option<f64>) -> GpuReading {
+        GpuReading {
+            usage,
+            temperature,
+            fan_rpm,
+        }
+    }
 
     #[test]
-    fn chooses_busiest_gpu_without_borrowing_another_devices_temperature() {
-        assert_eq!(
-            select_gpu([(Some(15.0), Some(70.0)), (Some(90.0), Some(42.0))]),
-            (Some(90.0), Some(42.0))
-        );
-        assert_eq!(
-            select_gpu([(Some(15.0), Some(70.0)), (Some(90.0), None)]),
-            (Some(90.0), None)
-        );
+    fn chooses_busiest_gpu_without_borrowing_another_devices_temperature_or_rpm() {
+        let idle = gpu(Some(15.0), Some(70.0), Some(2000.0));
+        let busy = gpu(Some(90.0), Some(42.0), Some(0.0));
+        let partial = gpu(Some(90.0), None, None);
+        assert_eq!(select_gpu([idle, busy]), busy);
+        assert_eq!(select_gpu([idle, partial]), partial);
+        assert_eq!(select_gpu([partial, idle]), partial);
     }
 
     #[test]
@@ -247,11 +341,12 @@ mod tests {
         assert_eq!(usage_percent(100), Some(100.0));
         assert_eq!(usage_percent(101), None);
         assert_eq!(temperature_c(u32::MAX), None);
-        assert_eq!(
-            select_gpu([(None, Some(50.0)), (Some(0.0), Some(35.0))]),
-            (Some(0.0), Some(35.0))
-        );
-        assert_eq!(select_gpu([(None, Some(50.0))]), (None, Some(50.0)));
-        assert_eq!(select_gpu([]), (None, None));
+        let fan_only = gpu(None, None, Some(500.0));
+        let temp_only = gpu(None, Some(50.0), None);
+        let idle = gpu(Some(0.0), Some(35.0), None);
+        assert_eq!(select_gpu([temp_only, idle]), idle);
+        assert_eq!(select_gpu([fan_only, temp_only]), temp_only);
+        assert_eq!(select_gpu([fan_only]), fan_only);
+        assert_eq!(select_gpu([]), GpuReading::default());
     }
 }

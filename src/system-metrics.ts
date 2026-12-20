@@ -4,14 +4,17 @@ export interface SystemMetrics {
   downloadBytesPerSecond: number | null;
   cpuUsagePercent: number | null;
   cpuTemperatureC: number | null;
+  cpuFanRpm: number | null;
   memoryUsagePercent: number | null;
   memoryTemperatureC: number | null;
   gpuUsagePercent: number | null;
   gpuTemperatureC: number | null;
+  gpuFanRpm: number | null;
 }
 
 export const SYSTEM_METRICS_INTERVAL_MS = 1_000;
 export const SYSTEM_METRICS_MAX_AGE_MS = 3_000;
+const MAX_FAN_RPM = 60_000;
 
 function numberInRange(value: unknown, minimum: number, maximum: number): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= minimum && value <= maximum
@@ -31,10 +34,12 @@ export function normalizeSystemMetrics(value: unknown, now: number): SystemMetri
     downloadBytesPerSecond: numberInRange(metrics.downloadBytesPerSecond, 0, Number.MAX_VALUE),
     cpuUsagePercent: numberInRange(metrics.cpuUsagePercent, 0, 100),
     cpuTemperatureC: numberInRange(metrics.cpuTemperatureC, -100, 200),
+    cpuFanRpm: numberInRange(metrics.cpuFanRpm, 0, MAX_FAN_RPM),
     memoryUsagePercent: numberInRange(metrics.memoryUsagePercent, 0, 100),
     memoryTemperatureC: numberInRange(metrics.memoryTemperatureC, -100, 200),
     gpuUsagePercent: numberInRange(metrics.gpuUsagePercent, 0, 100),
     gpuTemperatureC: numberInRange(metrics.gpuTemperatureC, -100, 200),
+    gpuFanRpm: numberInRange(metrics.gpuFanRpm, 0, MAX_FAN_RPM),
   };
 }
 
@@ -57,6 +62,11 @@ export function formatUsage(percent: number | null): string {
 
 export function formatTemperature(celsius: number | null): string {
   return numberInRange(celsius, -100, 200) === null ? "—" : `${Math.round(celsius!)}°C`;
+}
+
+export function formatFanRpm(rpm: number | null): string {
+  const value = numberInRange(rpm, 0, MAX_FAN_RPM);
+  return value === null ? "—" : `${Math.round(value)} RPM`;
 }
 
 interface SystemMetricsPollerOptions {

@@ -764,7 +764,7 @@ function bitgetForexDirectory(payload: unknown): { products: Product[]; availabl
     }
     products.set(product.id, product);
   }
-  // An empty or malformed tick stream cannot establish a delisting.
+  // A well-formed response can still omit a pair that has no current quote.
   return { products: [...products.values()].sort(compareProducts), available: complete && products.size > 0 };
 }
 
@@ -914,6 +914,9 @@ export function refreshProductsFromCatalog(
       // USD backup directories refresh independently of the Coinbase snapshot.
       if (venue === "bitstamp" || venue === "bitfinex" || venue === "kraken") return cloneProduct(product);
       if (current && venueInstrument(current, venue)) return venueListing(current, venue, true);
+      // Bitget's ticker snapshot can omit a listed pair. Keep its last verified
+      // mapping, or leave a legacy inactive row untouched until an exact match.
+      if (venue === "bitget") return cloneProduct(product);
       const available = venue === "okx" ? okxAvailable : snapshot.availability[venue];
       return available ? venueListing(product, venue, false) : cloneProduct(product);
     }

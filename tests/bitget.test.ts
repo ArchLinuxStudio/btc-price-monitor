@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ChartCurrentPrice } from "../src/chart-current-price.js";
+import { bitgetForexBreak } from "../src/bitget-forex-hours.js";
 import { PriceFeed, parseBitgetTickers, type FetchResponseLike } from "../src/price-feed.js";
-import { BITGET_TICKERS_ENDPOINT, inferProduct, productKey, type Product } from "../src/watchlist.js";
+import { BITGET_TICKERS_ENDPOINT, DEFAULT_PRODUCTS, inferProduct, productKey, type Product } from "../src/watchlist.js";
 
 const DAY = Date.UTC(2026, 11, 16);
 const NOW = DAY + 3_600_000;
@@ -23,6 +24,131 @@ const response = (payload: unknown, status = 200) => ({
 });
 const daily = (day: number, open: string) => [String(day), open, "200", "1", "1.12"];
 const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+
+const friday = Date.parse("2026-12-18T21:56:48.374Z");
+const sunday = Date.parse("2026-12-20T09:14:00Z");
+const reopen = Date.parse("2026-12-20T22:00:00Z");
+
+test("Bitget breaks use the actual quote cutoff and each side of the New York DST transition", () => {
+  for (const [symbol, close, open] of [
+    ["USDCNH", "2026-12-18T21:57Z", "2026-12-20T22:00Z"],
+    ["EURUSD", "2026-07-10T20:57Z", "2026-07-12T21:00Z"],
+    ["USDCNH", "2026-03-06T21:57Z", "2026-03-08T21:00Z"],
+    ["USDCNH", "2026-10-30T20:57Z", "2026-11-01T22:00Z"],
+    ["USDJPY", "2026-12-16T21:58Z", "2026-12-16T22:00Z"],
+    ["USDCNH", "2026-12-24T21:58Z", "2026-12-27T22:00Z"],
+    ["USDCNH", "2026-12-31T21:58Z", "2027-01-03T22:00Z"],
+    ["USDKRW", "2026-12-18T21:00Z", "2026-12-21T00:00Z"],
+    ["USDTWD", "2026-12-17T20:00Z", "2026-12-18T00:10Z"],
+    ["USDINR", "2026-07-10T20:00Z", "2026-07-13T02:00Z"],
+    ["USDCLP", "2026-12-18T17:30Z", "2026-12-21T12:30Z"],
+    ["USDIDR", "2026-12-23T21:00Z", "2026-12-28T01:00Z"],
+    ["USDTRY", "2026-12-18T22:00Z", "2026-12-20T22:00Z"],
+  ]) {
+    const from = Date.parse(close), until = Date.parse(open);
+    assert.deepEqual(bitgetForexBreak(symbol, from - 25_000), { from, until }, symbol + " " + close);
+  }
+  assert.equal(bitgetForexBreak("USDTRY", Date.parse("2026-12-17T21:59Z")), null);
+  assert.equal(bitgetForexBreak("USDCNH", friday - 3_600_000), null);
+  assert.equal(bitgetForexBreak("USDCNH", sunday), null);
+});
+
+test("a confirmed closing bid does not turn a live BTC watchlist yellow or hide an actual outage", () => {
+  let now = sunday;
+  const btc = DEFAULT_PRODUCTS[0];
+  const feed = new PriceFeed({ products: [btc, cnh], now: () => now });
+  const bitcoin = () => feed.handleQuotes([{ asset: btc.id, price: 94_500, source: "coinbase",
+    sourceLabel: "Coinbase", exchangeAt: now, receivedAt: now }]);
+  const forex = (timestamp: number) => feed.handleQuotes(parseBitgetTickers([cnh], ok([tick("USDCNH", "6.712", timestamp)]), now));
+  bitcoin();
+  assert.equal(feed.getState().status, "partial");
+  forex(friday - 3_600_000);
+  assert.equal(feed.getState().status, "partial");
+  forex(friday);
+  const price = feed.getState().prices[productKey(cnh)]!;
+  assert.equal(feed.getState().status, "live");
+  assert.equal(price.marketClosed, true);
+  assert.equal(price.stale, false);
+  assert.equal(price.exchangeAt, friday);
+  assert.equal(price.receivedAt, friday);
+  assert.equal(price.changeUtc, null);
+  now += 13_000;
+  forex(friday);
+  assert.equal(feed.getState().status, "reconnecting");
+  bitcoin();
+  assert.equal(feed.getState().status, "live");
+  now += 13_000;
+  bitcoin();
+  forex(friday - 1);
+  assert.equal(feed.getState().status, "partial");
+  assert.equal(feed.getState().prices[productKey(cnh)]?.stale, true);
+  now = reopen - 1;
+  bitcoin();
+  forex(friday);
+  assert.equal(feed.getState().status, "live");
+  now = reopen;
+  assert.equal(feed.getState().status, "partial");
+  assert.equal(feed.getState().prices[productKey(cnh)]?.marketClosed, undefined);
+  forex(friday);
+  assert.equal(feed.getState().status, "partial");
+  forex(reopen);
+  assert.equal(feed.getState().status, "live");
+});
+
+test("a weekend forex-only monitor requires a recent valid response for every individual pair", async () => {
+  let now = sunday;
+  let mode = "both";
+  const feed = new PriceFeed({ products: [cnh, eur], now: () => now, fetchImpl: async () => {
+    if (mode === "throttled") return response(null, 429);
+    if (mode === "offline") throw new Error("offline");
+    const rows = [tick("USDCNH", "6.712", friday)];
+    if (mode === "both") rows.push(tick("EURUSD", "1.06656", friday + 4000));
+    return response(ok(rows));
+  } });
+  try {
+    feed.start();
+    await settle();
+    assert.equal(feed.getState().status, "closed");
+    assert.equal(feed.getState().lastUpdateAt, friday + 4000);
+    now += 13_000;
+    mode = "missing";
+    await feed.pollRestFallback();
+    const prices = feed.getState().prices;
+    assert.equal(prices[productKey(cnh)]?.marketClosed, true);
+    assert.equal(prices[productKey(eur)]?.stale, true);
+    assert.equal(feed.getState().status, "reconnecting");
+    now += 13_000;
+    mode = "offline";
+    await feed.pollRestFallback();
+    assert.ok(Object.values(feed.getState().prices).every(p => p?.stale && !p.marketClosed));
+    mode = "both";
+    await feed.pollRestFallback();
+    assert.equal(feed.getState().status, "closed");
+    mode = "throttled";
+    now += 13_000;
+    await feed.pollRestFallback();
+    assert.equal(feed.getState().status, "reconnecting");
+  } finally { feed.stop(); }
+});
+
+test("a daily quote break ends on time and does not carry yesterday's close into a later session", () => {
+  const end = Date.parse("2026-12-16T21:58Z");
+  let now = end - 1000;
+  const feed = new PriceFeed({ products: [cnh], now: () => now });
+  const poll = () => feed.handleQuotes(parseBitgetTickers([cnh], ok([tick("USDCNH", "6.712", end - 2000)]), now));
+  poll();
+  assert.equal(feed.getState().status, "live");
+  now = end;
+  assert.equal(feed.getState().status, "closed");
+  now = end + 119_999;
+  poll();
+  assert.equal(feed.getState().status, "closed");
+  now++;
+  assert.equal(feed.getState().status, "reconnecting");
+  now = sunday;
+  poll();
+  assert.equal(feed.getState().status, "reconnecting");
+});
 
 test("Bitget accepts only the selected CFD bid and exchange time, irrespective of ticker order", () => {
   const row = tick("EURUSD");

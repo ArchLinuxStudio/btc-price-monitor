@@ -14,10 +14,21 @@ function menuPosition(anchor: number, size: number, viewport: number): number {
   return Math.max(inset, Math.min(position, viewport - size - inset));
 }
 
-export function createQuoteFlagMenu(menu: HTMLElement, status: HTMLElement, isMac: boolean) {
+const watchActions = ["add-section", "add-symbol", "rename", "delete-section"] as const;
+export type WatchMenuAction = typeof watchActions[number];
+
+export function createQuoteFlagMenu(
+  menu: HTMLElement,
+  status: HTMLElement,
+  isMac: boolean,
+  onAction: (action: WatchMenuAction, owner: HTMLElement) => void,
+) {
   const flags = loadWatchlistFlags();
   let lastColor = loadLastFlagColor();
   let owner: HTMLElement | null = null;
+  let items: HTMLButtonElement[] = [];
+  const quoteActions = menu.querySelector<HTMLElement>(".quote-actions")!;
+  const sectionActions = menu.querySelector<HTMLElement>(".section-actions")!;
   const action = menu.querySelector<HTMLButtonElement>("#quote-flag-toggle")!;
   const actionLabel = action.querySelector<HTMLElement>(".flag-action-label")!;
   const palette = menu.querySelector<HTMLElement>(".flag-palette")!;
@@ -58,7 +69,8 @@ export function createQuoteFlagMenu(menu: HTMLElement, status: HTMLElement, isMa
     if (!owner) return;
     const row = owner;
     owner = null;
-    row.setAttribute("aria-expanded", "false");
+    // On a section, aria-expanded describes the group of symbols below it.
+    if (row.matches(".quote-row")) row.setAttribute("aria-expanded", "false");
     menu.hidden = true;
     if (restoreFocus && row.isConnected) row.focus({ preventScroll: true });
   }
@@ -75,33 +87,46 @@ export function createQuoteFlagMenu(menu: HTMLElement, status: HTMLElement, isMa
     glyph.setAttribute("aria-hidden", "true");
     button.append(glyph);
     button.addEventListener("click", () => {
-      if (owner) changeFlag(owner, color);
+      if (owner?.matches(".quote-row")) changeFlag(owner, color);
       close(true);
     });
     palette.append(button);
     return button;
   });
-  const items = [action, ...swatches];
 
   function open(row: HTMLElement, point?: { x: number; y: number }): void {
     close();
     owner = row;
-    row.setAttribute("aria-expanded", "true");
-    const color = flags.get(row.dataset.productKey!);
-    action.dataset.flag = color ?? lastColor;
-    actionLabel.textContent = color ? "取消标记" : "添加标记";
-    for (const button of swatches) {
-      button.setAttribute("aria-checked", String(button.dataset.flag === color));
+    quoteActions.hidden = !row.matches(".quote-row");
+    sectionActions.hidden = !row.matches(".watch-section");
+    if (!quoteActions.hidden) {
+      row.setAttribute("aria-expanded", "true");
+      const color = flags.get(row.dataset.productKey!);
+      action.dataset.flag = color ?? lastColor;
+      actionLabel.textContent = color ? "取消标记" : "添加标记";
+      for (const button of swatches) {
+        button.setAttribute("aria-checked", String(button.dataset.flag === color));
+      }
     }
     menu.hidden = false;
+    items = Array.from(menu.querySelectorAll("button")).filter(button => !button.closest("[hidden]"));
     const bounds = row.getBoundingClientRect();
     menu.style.left = menuPosition(point?.x ?? bounds.left + 8, menu.offsetWidth, window.innerWidth) + "px";
     menu.style.top = menuPosition(point?.y ?? bounds.bottom, menu.offsetHeight, window.innerHeight) + "px";
-    action.focus({ preventScroll: true });
+    items[0].focus({ preventScroll: true });
   }
 
+  for (const command of watchActions) {
+    const button = menu.querySelector<HTMLButtonElement>(`[data-action="${command}"]`)!;
+    button.addEventListener("click", () => {
+      if (!owner || !items.includes(button)) return;
+      const row = owner;
+      close();
+      onAction(command, row);
+    });
+  }
   action.addEventListener("click", () => {
-    if (owner) toggle(owner);
+    if (owner?.matches(".quote-row")) toggle(owner);
     close(true);
   });
   menu.addEventListener("contextmenu", event => event.preventDefault());
@@ -111,7 +136,13 @@ export function createQuoteFlagMenu(menu: HTMLElement, status: HTMLElement, isMa
       close(true);
       return;
     }
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const active = document.activeElement as HTMLButtonElement;
+    let index = items.indexOf(active);
+    // Up/down move between rows. Left/right still visit each flag color.
+    if (palette.contains(active)) {
+      if (event.key === "ArrowDown") index = items.indexOf(swatches[swatches.length - 1]);
+      if (event.key === "ArrowUp") index = items.indexOf(swatches[0]);
+    }
     let next: number;
     switch (event.key) {
       case "Home": next = 0; break;
@@ -126,12 +157,12 @@ export function createQuoteFlagMenu(menu: HTMLElement, status: HTMLElement, isMa
     items[next].focus({ preventScroll: true });
   });
 
-  // A click on a quote to dismiss the menu must not also open its chart.
+  // Dismissing the menu must not also open a chart, toggle a section or add a symbol.
   let dismissedOn: Element | null = null;
   document.addEventListener("pointerdown", event => {
     dismissedOn = null;
     if (!owner || !(event.target instanceof Element) || menu.contains(event.target)) return;
-    if (event.button === 0) dismissedOn = event.target.closest(".quote-row");
+    if (event.button === 0) dismissedOn = event.target.closest(".quote-row, .watch-section, #empty-watchlist");
     close();
   }, true);
   document.addEventListener("click", event => {

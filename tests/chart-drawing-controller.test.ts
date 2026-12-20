@@ -6,8 +6,14 @@ import { drawingJournalPrefix, drawingStorageKey, type ChartDrawing, type Drawin
 class Control extends EventTarget {
   dataset: { drawingTool?: string } = {};
   textContent = "";
+  value = "";
+  hidden = true;
+  style = {};
+  offsetWidth = 240;
+  offsetHeight = 80;
   captured = new Set<number>();
   focus() {}
+  select() {}
   setAttribute() {}
   getBoundingClientRect() { return { left: 0, top: 0, width: 600, height: 100 }; }
   getContext() { return null; }
@@ -21,8 +27,10 @@ async function fixture(t: TestContext) {
   const canvas = new Control();
   const status = new Control();
   const undo = new Control(), redo = new Control();
-  const controls = new Map([["#drawing-status", status], ["#undo-drawing", undo], ["#redo-drawing", redo]]);
-  const tools = ["trend", "horizontal", "vertical"].map(name => {
+  const editor = new Control(), input = new Control(), save = new Control(), cancel = new Control();
+  const controls = new Map([["#drawing-status", status], ["#undo-drawing", undo], ["#redo-drawing", redo],
+    ["#drawing-text-editor", editor], ["#drawing-text-input", input], ["#drawing-text-save", save], ["#drawing-text-cancel", cancel]]);
+  const tools = ["trend", "horizontal", "vertical", "ray", "extended", "channel", "text", "rectangle"].map(name => {
     const button = new Control();
     button.dataset.drawingTool = name;
     return button;
@@ -56,15 +64,17 @@ async function fixture(t: TestContext) {
   const controller = new ChartDrawingController(canvas as unknown as HTMLCanvasElement, () => view);
   const key = drawingStorageKey("BTC-USD", "coinbase");
   controller.setMarket("BTC-USD", "coinbase");
-  function press(type: string, x: number, y: number, pointerId = 1) {
-    const event = Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, pointerId, isPrimary: true, button: 0 });
+  function press(type: string, x: number, y: number, pointerId = 1, shiftKey = false) {
+    const event = Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, pointerId, isPrimary: true, button: 0, shiftKey });
     canvas.dispatchEvent(event);
     return event;
   }
   return {
     choose: (name: string) => tools.find(button => button.dataset.drawingTool === name)!.dispatchEvent(new Event("click")),
     click: (x: number, y: number) => { press("pointerdown", x, y); press("pointerup", x, y); },
-    press, canvas, writes: () => writeCount,
+    press, canvas, status, editor, input, writes: () => writeCount,
+    finishText: (commit: boolean) => (commit ? save : cancel).dispatchEvent(new Event("click")),
+    shift: (held: boolean) => doc.dispatchEvent(Object.assign(new Event(held ? "keydown" : "keyup"), { key: "Shift" })),
     undo: () => undo.dispatchEvent(new Event("click")),
     redo: () => redo.dispatchEvent(new Event("click")),
     market: (id: string) => controller.setMarket(id, "coinbase"),
@@ -77,6 +87,86 @@ async function fixture(t: TestContext) {
     saved: (): ChartDrawing[] => JSON.parse(storage.get(key) ?? '{"drawings":[]}').drawings,
   };
 }
+
+test("Shift constrains drags, two-click lines, and endpoint edits but leaves other tools free", async t => {
+  const chart = await fixture(t);
+  for (const [i, tool] of ["trend", "ray", "extended", "channel", "rectangle"].entries()) {
+    chart.choose(tool);
+    if (i % 2) {
+      chart.click(50, 20);
+      chart.press("pointerdown", 350, 65, 1, true);
+    } else {
+      chart.press("pointerdown", 50, 20);
+    }
+    chart.press("pointermove", 350, 65);
+    chart.shift(true);
+    chart.press("pointerup", 350, 65, 1, true);
+    if (tool === "channel") chart.click(150, 80);
+    assert.equal(chart.saved()[i].end?.price, tool === "rectangle" ? 135 : 180);
+    if (tool !== "rectangle") {
+      chart.press("pointerdown", 350, 20);
+      chart.press("pointerup", 450, 52, 1, true);
+      assert.deepEqual(chart.saved()[i].end, { time: 5, price: 180 });
+      chart.press("pointerdown", 50, 20);
+      chart.press("pointermove", 150, 49, 1, true);
+      chart.shift(false);
+      chart.press("pointerup", 150, 49);
+      assert.deepEqual(chart.saved()[i].start, { time: 2, price: 151 });
+    }
+  }
+});
+
+test("double-click and the text tool create editable, undoable market annotations only on commit", async t => {
+  const chart = await fixture(t);
+  assert.equal(chart.press("dblclick", 610, 25).defaultPrevented, false);
+  assert.equal(chart.press("dblclick", 450, 25).defaultPrevented, true);
+  assert.equal(chart.editor.hidden, false);
+  chart.input.value = "  支撑位\n等待确认  ";
+  assert.equal(chart.writes(), 0);
+  chart.finishText(true);
+  assert.equal(chart.editor.hidden, true);
+  assert.deepEqual(chart.saved(), [{ tool: "text", start: { time: 5, price: 175 }, text: "支撑位\n等待确认" }]);
+  chart.undo();
+  assert.deepEqual(chart.saved(), []);
+  chart.redo();
+  chart.choose("text");
+  chart.click(50, 25);
+  chart.input.value = "取消";
+  chart.finishText(false);
+  assert.equal(chart.saved().length, 1);
+  chart.choose("text");
+  chart.click(50, 25);
+  chart.input.value = "测试";
+  chart.finishText(true);
+  assert.equal(chart.saved()[1].text, "测试");
+  chart.click(250, 50);
+  chart.press("dblclick", 250, 50);
+  assert.equal(chart.editor.hidden, false);
+  chart.input.value = "草稿";
+  chart.market("ETH-USD");
+  assert.equal(chart.editor.hidden, true);
+  chart.finishText(true);
+  chart.market("BTC-USD");
+  assert.equal(chart.saved().length, 2);
+});
+
+test("a rapid second line anchor cannot also open a text box and selecting a ray does not write", async t => {
+  const chart = await fixture(t);
+  chart.choose("ray");
+  chart.click(50, 30);
+  chart.click(250, 30);
+  chart.press("dblclick", 250, 30);
+  assert.equal(chart.editor.hidden, true);
+  const writes = chart.writes();
+  chart.click(250, 80);
+  assert.equal(chart.status.hidden, true);
+  chart.click(450, 30);
+  assert.match(chart.status.textContent, /已选中射线/);
+  assert.equal(chart.writes(), writes);
+  chart.press("dblclick", 450, 30);
+  assert.equal(chart.editor.hidden, false);
+  chart.finishText(false);
+});
 
 test("drawing history restores completed edits, invalidates redo on a new edit and isolates replaced markets", async t => {
   const chart = await fixture(t);

@@ -60,9 +60,9 @@ function marketKey(market: Market): string { return drawingStorageKey(market.pro
 function anchor({ time, price }: DrawingAnchor): DrawingAnchor { return { time, price }; }
 function drawingList(value: unknown): ChartDrawing[] {
   if (!Array.isArray(value) || !value.every(isDrawing)) throw invalidCloud();
-  return value.map(({ tool, start, end, third }) => ({
-    tool, start: anchor(start), end: end && anchor(end), third: third && anchor(third),
-  }));
+  return value.map(({ tool, start, end, third, text }) => tool === "text"
+    ? { tool, start: anchor(start), text }
+    : { tool, start: anchor(start), end: end && anchor(end), third: third && anchor(third) });
 }
 
 function parseMarket(value: Record<string, unknown>, updatedAt: number): Market {

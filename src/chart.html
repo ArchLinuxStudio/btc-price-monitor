@@ -119,6 +119,9 @@
           <button type="button" data-drawing-tool="rectangle" aria-label="矩形" aria-pressed="false" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12m2 2v10m-2 2H6m-2-2V7"/><path d="M2.5 3.5h3v3h-3zm16 0h3v3h-3zm0 14h3v3h-3zm-16 0h3v3h-3z"/></svg>
           </button>
+          <button type="button" data-drawing-tool="text" aria-label="文字注释" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8V5h14v3M12 5v14m-3 0h6"/></svg>
+          </button>
         </div>
         <div class="rail-group">
           <button type="button" data-drawing-tool="range" aria-label="日期和价格范围" aria-pressed="false" disabled>
@@ -142,6 +145,16 @@
           aria-describedby="chart-summary chart-navigation-help"
         ></canvas>
         <canvas id="drawing-canvas" aria-hidden="true"></canvas>
+        <div id="drawing-text-editor" role="group" aria-label="编辑文字注释" hidden>
+          <textarea id="drawing-text-input" rows="2" aria-label="文字注释" aria-describedby="drawing-text-help"
+            placeholder="输入文字…" dir="auto" autocomplete="off" spellcheck="false"></textarea>
+          <div class="text-edit-actions">
+            <span id="drawing-text-help">Shift + Enter 换行</span>
+            <span id="drawing-text-count"></span>
+            <button type="button" id="drawing-text-cancel" aria-label="取消注释编辑" aria-keyshortcuts="Escape">取消</button>
+            <button type="button" id="drawing-text-save" aria-label="保存文字注释" aria-keyshortcuts="Enter">保存</button>
+          </div>
+        </div>
         <div id="history-start-marker" role="img" aria-label="已确认的历史起点" hidden>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 14V2m0 1h8l-2 3 2 3H4" /></svg>
           <span id="history-start-label" aria-hidden="true"></span>
@@ -298,7 +311,7 @@
         在价格轴上向上拖动或按上方向键可纵向放大，向下拖动或按下方向键可缩小。双击价格轴或按 Home 恢复自动缩放。右键或按 Shift 加 F10 选择价格刻度。
       </p>
       <p class="sr-only" id="chart-navigation-help">
-        移动指针显示十字线及价格、时间标记。右下角时钟可切换图表时区。在图表上滚轮或使用加减键缩放，缩小显示更多历史，放大查看细节。按住拖动或使用左右方向键平移，允许两端留白，直到只保留一根完整 K 线。确认已到达历史起点后，日期轴才会显示起点旗标。按 Home 查看最早已加载数据，按 End 查看最新数据，按 0 或双击重置视图到最近 120 根 K 线
+        移动指针显示十字线及价格、时间标记。右下角时钟可切换图表时区。在图表上滚轮或使用加减键缩放，缩小显示更多历史，放大查看细节。按住拖动或使用左右方向键平移，允许两端留白，直到只保留一根完整 K 线。确认已到达历史起点后，日期轴才会显示起点旗标。按 Home 查看最早已加载数据，按 End 查看最新数据，按 0 或双击时间轴重置视图到最近 120 根 K 线。画线或拖动端点时按住 Shift 可按 45 度吸附。双击绘图区添加文字注释，双击已有注释可修改。
       </p>
     </main>
   </body>

@@ -10,21 +10,24 @@ None. Current implementation, package delivery and verification state are record
 
 ## P2 — Release quality and cross-platform confidence
 
-- [ ] Collect user-performed system-status/temperature acceptance from the latest Windows preview in `CURRENT_STATE.md`.
+- [ ] Collect user-performed system-status/temperature acceptance using the Windows build in [the current handoff](CURRENT_STATE.md).
+  - Check CPU and GPU fan RPM on the third row after normal elevated startup. On the Gigabyte Z790 D DDR4, compare the provisional CPU mapping with the firmware's CPU_FAN speed at similar load. Check that the higher of the GPU fan readings is displayed and a reported stop shows `0 RPM`.
   - CPU temperature was confirmed working by the user on 2026-11-14. Verify upload appears before download with matching typography/alignment, the installer handles PawnIO, double-click startup requests administrator access, enabled login startup retains that access, and unsupported DIMM temperature stays honest. The `44px` footer is unchanged. DIMM temperature requires actual sensor/chipset support. Automated checks are in `CURRENT_STATE.md`; no agent-driven driver installation, task registration or desktop automation. Linux/macOS runtime acceptance remains target-dependent.
 
-- [ ] Collect user-performed settings and elevated login-autostart acceptance from the latest local preview.
+- [ ] Collect user-performed settings and elevated login-autostart acceptance using the same Windows build.
   - Verify tray “设置” opens one reusable window, closing hides it, and the switch enables/disables launch on the next user login. On Windows, reinstall to a custom path outside Program Files, enable startup, then confirm the switch still reads correctly after the next login. macOS 12/Linux acceptance requires a suitable target package. Do not launch/install or change this machine's autostart settings on the user's behalf without an explicit request.
 
-- [ ] Collect user-performed Windows acceptance of the preview identified in [the source handoff](CURRENT_STATE.md).
+- [ ] Collect user-performed Windows acceptance of the watchlist and chart.
   - On login, verify that the saved list and footer fit the screen. Check addition, empty-list persistence, flags and separate price/change columns.
-  - Search for 外汇, check Bitget pair prices and the available candle intervals on the target network, then verify that the watchlist retains the quote currency after restart.
+  - Check the section menu and inline Chinese input in WebView2. Move a section title between two of its own quotes, drop a quote into a folded section and relaunch with all groups folded. Confirm window height and saved order at the display's usual scaling.
+  - Search for 外汇, check Bitget pair prices and the available candle intervals on the target network, then verify that the watchlist retains the quote currency after restart. Check the transition between 休市 and active quotes with a mixed watchlist around a real reopening.
   - Open the chart from a secondary-screen monitor. Check its primary-screen placement, native window controls, right-side data window and object tree, interval and date-range selection, price-axis dragging and timezone clock.
   - At the display's normal scaling, check the price and time labels while zooming. Place a drawing, move it across a gap, then undo and redo the move.
+  - Check Shift while placing and adjusting a ray, selection highlighting across overlapping lines and Chinese text composition in WebView2. Confirm that a note stays with its market after closing and reopening the chart.
   - Pan left to expose space after the latest candle. Check that the legend follows live updates there. Draw a line into that space, move its endpoint, reopen the chart and pan back to verify the saved position.
   - If the user opts into live GitHub sync, check that a signed GitHub CLI on the local PATH outside Program Files is detected. Verify the first download on a second upgraded device and edit or delete a drawing while one device is offline. Confirm that both devices converge on the latest edit after reconnecting. Automated acceptance uses mock GitHub responses.
 
-- [ ] Collect user-performed runtime acceptance on supported macOS and Linux environments after the next relevant release candidate.
+- [ ] Collect user-performed runtime acceptance on supported macOS and Linux environments using the current release.
   - Done when macOS bundle/deployment metadata reports the 12.0 floor and startup plus the fixed ES2025 output are exercised on macOS 12.x; tray visibility/actions (including About and its scoped GitHub opener), monitor/About/chart close-to-hide, chart/main dual-window work-area maximize and always-on-top interaction, source-specific candle intervals and locally saved chart drawings plus chart wheel/button/keyboard zoom, pointer-captured pan and reset, crosshair/axis markers and paced prefetch/cancellation, main-row mouse/keyboard activation/ordering and restart persistence, screen-bounded quote-height drag (fixed `208px` width, expansion to the available work-area/content limit, overflow behavior, and `170px` management cap), Coinbase/Bybit/Gate/OKX catalog and WebSocket/REST connectivity, Bitget forex CFD quotes and history over HTTPS, distinct USD/USDT spot and crypto/TradFi perpetual search/display, UTC rollover, and packaging startup are recorded for macOS arm64/x64 as available plus a mainstream Linux desktop/Wayland setup.
 
 - [ ] Add signing/notarization before broad end-user distribution.

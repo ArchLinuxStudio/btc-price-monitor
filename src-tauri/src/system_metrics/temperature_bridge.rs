@@ -26,6 +26,7 @@ pub struct TemperatureStatus {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Reading {
     pub cpu: Option<f64>,
+    pub cpu_fan_rpm: Option<f64>,
     pub memory: Option<f64>,
     pub status: TemperatureStatus,
 }
@@ -93,6 +94,7 @@ impl TemperatureMonitor {
 struct WireReading {
     sampled_at_ms: u64,
     cpu_temperature_c: Option<f64>,
+    cpu_fan_rpm: Option<f64>,
     memory_temperature_c: Option<f64>,
     cpu_status: Status,
     memory_status: Status,
@@ -123,6 +125,8 @@ fn decode(line: &str, now_ms: u64) -> Option<Reading> {
     let (memory, memory_status) = field(wire.memory_temperature_c, wire.memory_status);
     Some(Reading {
         cpu,
+        // Board fan and CPU temperature are independent sensor channels.
+        cpu_fan_rpm: wire.cpu_fan_rpm.and_then(super::fan_rpm),
         memory,
         status: TemperatureStatus {
             cpu_status,
@@ -217,6 +221,18 @@ mod tests {
     }
 
     #[test]
+    fn fan_rpm_does_not_depend_on_cpu_temperature_or_survive_stale_samples() {
+        let line = r#"{"sampledAtMs":10000,"cpuFanRpm":0,"cpuStatus":"unavailable","memoryTemperatureC":40,"memoryStatus":"available"}"#;
+        let reading = decode(line, 11000).unwrap();
+        assert_eq!(reading.cpu, None);
+        assert_eq!(reading.cpu_fan_rpm, Some(0.0));
+        assert!(decode(line, 13001).is_none());
+        let bad = decode(&line.replace(":0,", ":65535,"), 11000).unwrap();
+        assert_eq!(bad.cpu_fan_rpm, None);
+        assert_eq!(bad.memory, Some(40.0));
+    }
+
+    #[test]
     fn stalled_helper_expires_independently_of_base_metrics() {
         let monitor = TemperatureMonitor::default();
         assert_eq!(monitor.snapshot().status.cpu_status, Status::Starting);
@@ -232,10 +248,12 @@ mod tests {
             Instant::now() - Duration::from_secs(4),
             Reading {
                 cpu: Some(45.0),
+                cpu_fan_rpm: Some(1200.0),
                 ..Reading::default()
             },
         );
         assert_eq!(monitor.snapshot().cpu, None);
+        assert_eq!(monitor.snapshot().cpu_fan_rpm, None);
         assert_eq!(monitor.snapshot().status.cpu_status, Status::Error);
     }
 }

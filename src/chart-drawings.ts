@@ -8,7 +8,7 @@ import { formatPriceDifference } from "./price-format.js";
 
 const anchorCounts = {
   trend: 2, horizontal: 1, vertical: 1, rectangle: 2, fibonacci: 2,
-  "horizontal-ray": 1, ray: 2, extended: 2, channel: 3, range: 2,
+  "horizontal-ray": 1, ray: 2, extended: 2, channel: 3, range: 2, text: 1,
 } as const;
 
 export type DrawingTool = keyof typeof anchorCounts;
@@ -27,6 +27,16 @@ export interface ChartDrawing {
   readonly start: DrawingAnchor;
   readonly end?: DrawingAnchor;
   readonly third?: DrawingAnchor;
+  readonly text?: string;
+}
+
+export const DRAWING_TEXT_LIMIT = 500;
+
+/** Keep Unicode code points intact and use LF for every line break. */
+export function normalizeDrawingText(value: string): string {
+  const clean = value.replace(/\r\n?|\u2028|\u2029/g, "\n").replace(/\t/g, " ")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\ud800-\udfff]/gu, "").trim();
+  return Array.from(clean).slice(0, DRAWING_TEXT_LIMIT).join("").trimEnd();
 }
 
 export interface DrawingView extends ChartPriceRange {
@@ -294,6 +304,11 @@ function isAnchor(value: unknown): value is DrawingAnchor {
 
 export function isDrawing(value: unknown): value is ChartDrawing {
   if (!isRecord(value) || !isAnchor(value.start)) return false;
+  if (value.tool === "text") {
+    return Object.keys(value).every(key => key === "tool" || key === "start" || key === "text")
+      && typeof value.text === "string" && value.text.length > 0 && value.text.length <= DRAWING_TEXT_LIMIT * 2
+      && value.text === normalizeDrawingText(value.text);
+  }
   if (!Object.keys(value).every(key => key === "tool" || key === "start" || key === "end" || key === "third")) return false;
   if (typeof value.tool !== "string" || !Object.prototype.hasOwnProperty.call(anchorCounts, value.tool)) return false;
   const count = drawingAnchorCount(value.tool as DrawingTool);
@@ -359,7 +374,7 @@ export function isLaterDrawing(candidate: DrawingSnapshot, current: DrawingSnaps
   if (!candidate.updatedAt) return false;
   if (!candidate.drawings.length || !current.drawings.length) return current.drawings.length > 0;
   // Canonical property order makes an exact millisecond tie independent of upload order.
-  const fields = ["tool", "start", "end", "third", "time", "price"];
+  const fields = ["tool", "start", "end", "third", "text", "time", "price"];
   return JSON.stringify(candidate.drawings, fields) > JSON.stringify(current.drawings, fields);
 }
 

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DrawingStore, channelCorners, drawingAnchorAt, drawingAnchorCount, drawingRangeLabel,
-  drawingSegments, projectDrawingAnchor, translateDrawing,
+  drawingSegments, isDrawing, normalizeDrawingText, projectDrawingAnchor, translateDrawing,
 } from "../src/chart-drawings.ts";
 import type { ChartDrawing, DrawingView } from "../src/chart-drawings.ts";
 
@@ -157,6 +157,33 @@ function memoryStorage() {
   return { values, getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); } };
 }
+
+test("annotation input normalizes pasted line breaks and limits Unicode code points without splitting emoji", () => {
+  assert.equal(normalizeDrawingText(" \r\n支撑\r\n区间\t1\u0000\r观察\u2028📈\u2029回测 \n"), "支撑\n区间 1\n观察\n📈\n回测");
+  assert.equal(normalizeDrawingText(" \u0007 \ud800\ud800 \u0085\t"), "");
+  const full = "📈".repeat(500);
+  assert.equal(normalizeDrawingText(full + "额外内容"), full);
+  assert.equal(normalizeDrawingText("a".repeat(499) + "\n下一行"), "a".repeat(499));
+  assert.equal(isDrawing({ tool: "text", start: anchor, text: full }), true);
+});
+
+test("a text annotation retains its contents across movement and reload and never turns into a segment", () => {
+  const note: ChartDrawing = { tool: "text", start: anchor, text: "支撑 < 175\n观察突破 📈" };
+  assert.equal(drawingAnchorCount(note.tool), 1);
+  assert.deepEqual(drawingSegments(note, hourly), []);
+  const moved = translateDrawing(note, anchor, trend.end!, hourly);
+  assert.deepEqual(moved, { ...note, start: trend.end });
+  const storage = memoryStorage();
+  const store = new DrawingStore(() => storage);
+  assert.equal(store.write("BTC-USD", "coinbase", [trend, moved!]), true);
+  assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), [trend, moved]);
+  for (const text of [null, undefined, 1, {}, "", " \n", " x", "x\r\ny", "x\u2028y", "x\0y", "\ud800", "📈".repeat(501)]) {
+    assert.equal(isDrawing({ ...note, text }), false);
+  }
+  assert.equal(isDrawing({ ...note, end: anchor }), false);
+  assert.equal(isDrawing({ ...note, third: anchor }), false);
+  assert.equal(isDrawing({ ...trend, text: note.text }), false);
+});
 
 test("rays are clipped in their actual direction and extended lines reach both edges", () => {
   assert.deepEqual(drawingSegments({ tool: "horizontal-ray", start: anchor }, hourly),

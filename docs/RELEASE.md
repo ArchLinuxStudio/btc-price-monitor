@@ -32,6 +32,8 @@ cargo clippy --locked --all-targets --manifest-path src-tauri\Cargo.toml -- -D w
 git diff --check
 ```
 
+Finish `npm run check` before starting Rust checks. The frontend build replaces `dist/` and Tauri reads that directory at compile time.
+
 Windows NSIS build:
 
 ```powershell
@@ -42,7 +44,7 @@ Output is under `src-tauri/target/release/bundle/nsis/`. macOS and Linux bundles
 
 Local desktop builds through the npm scripts remap Rust source paths for the developer's home, Cargo directory and checkout. Release builds of the Windows temperature helper omit the debug symbol path.
 
-Windows builds additionally require .NET SDK 8 for the bundled CPU/DIMM temperature helper. `tauri.windows.conf.json` invokes `npm run temperature:build` before build/dev, and CI installs the SDK only for Windows. The PowerShell script performs locked NuGet restore and builds net472 x64 with DLLs/licenses into ignored `src-tauri/resources/temperature-helper/`; no runtime SDK is needed by users. Windows packaging also invokes `npm run pawnio:prepare`, which fetches the pinned official PawnIO 2.2.0 setup, checks its expected hash/publisher, and includes it unmodified inside NSIS. This download is the explicitly requested third-party installation dependency, not independent verification of this project's GitHub-built release attachments. See `native/pawnio/README.md` and the helper README for provenance and behavior. A missing/invalid dependency fails the build.
+Windows builds additionally require .NET SDK 8 for the bundled temperature and CPU fan helper. Keep both reference-assembly packages explicit so machines with and without a local .NET Framework targeting pack restore the same locked dependency graph. `tauri.windows.conf.json` invokes `npm run temperature:build` before build/dev, and CI installs the SDK only for Windows. The PowerShell script performs locked NuGet restore and builds net472 x64 with DLLs/licenses into ignored `src-tauri/resources/temperature-helper/`; no runtime SDK is needed by users. Windows packaging also invokes `npm run pawnio:prepare`, which fetches the pinned official PawnIO 2.2.0 setup, checks its expected hash/publisher, and includes it unmodified inside NSIS. This download is the explicitly requested third-party installation dependency, not independent verification of this project's GitHub-built release attachments. See `native/pawnio/README.md` and the helper README for provenance and behavior. A missing/invalid dependency fails the build.
 
 Release builds embed `windows/app.manifest` with `requireAdministrator`; debug tests retain normal privileges. NSIS uses per-machine Program Files installation and `windows/hooks.nsh` for missing/outdated PawnIO, 0/3010 exit handling, legacy shortcut migration and product-scoped task cleanup on uninstall. The shared driver remains installed. Legacy per-user binaries/data are not deleted; matching current-user shortcuts are retargeted without running an HKCU-provided uninstall command. Inspect the built executable's manifest and generated NSIS resource/hook list without launching either executable. `scripts/check-windows-startup.ps1` verifies task definitions in memory without registering or executing tasks.
 
@@ -97,7 +99,7 @@ The Windows dot after `Crypto` is intentional compatibility with v1.1.0+ assets 
 - If a release attempt fails for a transient runner/service reason and its tag source is unchanged, rerun the complete workflow. Rerunning only the release job can lose access to artifacts from a previous attempt.
 - If recovery changes source or workflow code after a public tag was pushed, preserve that failed tag and increment the patch version for a new commit/tag. Never move, delete, or overwrite the public tag to make it contain the repair.
 - `gh release upload --clobber` deletes/replaces a same-name asset and is not atomic. A mid-upload failure requires workflow recovery and a successful publication result; it does not override the standing preference against independent attachment downloads/checks.
-- An existing Release keeps its title/body; the workflow clobbers binary assets. A new Release uses generated notes.
+- An existing Release keeps its title and body. A new Release starts with generated notes. For the new version, replace those notes with a UTF-8 Chinese summary of changes since the previous published tag, upgrade instructions, the five download links and relevant limitations. Use `gh release edit` with `--title` and `--notes-file`, then read back the title and body.
 - Old tag runs do not gain newer workflow logic. Historical missing assets were repaired manually; GitHub Actions artifacts may expire and are not a permanent archive.
 - Tauri's DMG builder may remove the temporary `bundle/macos/*.app` after producing the disk image. Post-build macOS metadata validation must therefore mount and inspect the final DMG rather than rely on that temporary path.
 - A DMG generated with `bundle.licenseFile` can require license acceptance even for read-only inspection. Unattended `hdiutil attach` must receive `Y` on standard input with interactive paging disabled; otherwise GitHub macOS runners can report `attach canceled` before metadata is read.

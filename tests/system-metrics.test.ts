@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  formatFanRpm,
   formatNetworkRate,
   formatTemperature,
   formatUsage,
@@ -16,10 +17,12 @@ function sample(sampledAtMs = 10_000): SystemMetrics {
     downloadBytesPerSecond: 1_250_000,
     cpuUsagePercent: 12,
     cpuTemperatureC: 52,
+    cpuFanRpm: 1350.5,
     memoryUsagePercent: 64,
     memoryTemperatureC: null,
     gpuUsagePercent: 0,
     gpuTemperatureC: 40,
+    gpuFanRpm: 0,
   };
 }
 
@@ -35,6 +38,25 @@ test("fresh samples distinguish zero readings from unavailable sensors", () => {
   assert.equal(formatUsage(value.gpuUsagePercent), "0%");
   assert.equal(formatTemperature(value.memoryTemperatureC), "—");
   assert.equal(formatTemperature(0), "0°C");
+  assert.equal(formatFanRpm(value.cpuFanRpm), "1351 RPM");
+  assert.equal(formatFanRpm(value.gpuFanRpm), "0 RPM");
+});
+
+test("missing or invalid RPM never masks other readings or becomes a stopped fan", () => {
+  for (const invalid of [undefined, null, -1, "1200", NaN, Infinity, 60_001, 65_535]) {
+    const cpu = normalizeSystemMetrics({ ...sample(), cpuFanRpm: invalid }, 10_000)!;
+    assert.equal(cpu.cpuFanRpm, null);
+    assert.equal(cpu.gpuFanRpm, 0);
+    assert.equal(cpu.cpuTemperatureC, 52);
+    const gpu = normalizeSystemMetrics({ ...sample(), gpuFanRpm: invalid }, 10_000)!;
+    assert.equal(gpu.gpuFanRpm, null);
+    assert.equal(gpu.cpuFanRpm, 1350.5);
+    assert.equal(gpu.gpuUsagePercent, 0);
+  }
+  for (const invalid of [null, -1, NaN, Infinity, 60_001]) {
+    assert.equal(formatFanRpm(invalid), "—");
+  }
+  assert.equal(formatFanRpm(60_000), "60000 RPM");
 });
 
 test("missing, stale and implausibly future timestamps never produce live values", () => {

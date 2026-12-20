@@ -1,4 +1,4 @@
-# Windows temperature collector
+# Windows temperature and CPU fan collector
 
 This small .NET Framework 4.7.2 x64 child process integrates the unmodified
 LibreHardwareMonitorLib **0.9.6** NuGet package. The complete graph is pinned by
@@ -16,13 +16,13 @@ folder is bundled only in Windows packages. Test without accessing hardware:
 
 `--probe` performs one read-only sample. Ordinary operation uses redirected stdin
 and stdout: each `sample` line requests one JSON response. Fields are
-`sampledAtMs`, nullable `cpuTemperatureC` / `memoryTemperatureC`, and `cpuStatus` /
+`sampledAtMs`, nullable `cpuTemperatureC`, `memoryTemperatureC` and `cpuFanRpm`, and temperature statuses `cpuStatus` /
 `memoryStatus` (`available`, `driver-missing`, `permission-required`, `unavailable`,
 or `error`). The timestamp precedes hardware work. Only one background worker
 samples; stdin EOF ends the process even when the worker is stalled. The Rust
 parent owns deadlines, hidden process creation and restart backoff.
 
-The helper only enables CPU and memory devices. The footer reports the highest
+The helper enables CPU and memory devices before optional motherboard monitoring. The footer reports the highest
 valid current temperature among the readable CPU sensors / DIMM sensors. Memory
 temperature accepts only `/memory/dimm/` hardware and temperature sensor index 0.
 Other DDR4/DDR5 temperature fields are **limits or resolution**, not live readings.
@@ -43,6 +43,22 @@ follow the pinned source's addresses and sensor metadata. Unknown metadata and
 ambiguous legacy AMD10 extended-range values remain unavailable instead of using
 an invented offset. The conversions are based on the
 [upstream CPU sources](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6/LibreHardwareMonitorLib/Hardware/Cpu).
+
+## CPU fan identification
+
+`CpuFan.cs` reads motherboard Super I/O and embedded controller `Fan` sensors.
+It accepts CPU labels and takes the highest valid current RPM, preserving zero.
+It excludes pump, optional, system and control channels. The reader clears both
+the underlying `Fans` array and the public sensor values before updating. An
+[ISA timeout](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/v0.9.6/LibreHardwareMonitorLib/Hardware/Motherboard/Lpc/IT87XX.cs#L441-L495)
+can otherwise reuse stale values. No fan control is requested.
+
+One provisional mapping covers Gigabyte Z790 D DDR4 with `/lpc/it8689e/0`.
+The [board manual](https://download.gigabyte.com/FileList/Manual/mb_manual_z790-ud-series_1206_e.pdf#page=5)
+shows the Z790 UD family layout. LHM 0.9.6 [maps the UD and UD AC CPU fan to index 0](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/v0.9.6/LibreHardwareMonitorLib/Hardware/Motherboard/SuperIOHardware.cs#L2269-L2298)
+but leaves the D DDR4 channels numbered. Only this model and controller can
+use index 0 labeled `Fan #1`. Verify against the firmware's CPU_FAN reading on
+the target machine. Other anonymous motherboard channels remain unavailable.
 
 ## Driver and access
 

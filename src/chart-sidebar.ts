@@ -99,7 +99,7 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
         const toolIcon = document.querySelector('[data-drawing-tool="' + drawing.tool + '"] svg');
         if (toolIcon) button.append(toolIcon.cloneNode(true));
         const label = document.createElement("span");
-        label.textContent = toolNames[drawing.tool];
+        label.textContent = drawing.text ?? toolNames[drawing.tool];
         button.append(label);
         const value = document.createElement("small");
         value.textContent = drawing.tool === "vertical"

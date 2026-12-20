@@ -3,11 +3,17 @@ import { startDrawingSyncWorker } from "./drawing-sync-worker.js";
 import type { DisplayQuote, FeedStatus, MarketSource, PriceFeedState } from "./price-feed.js";
 import { formatQuotePrice, productPriceDigits } from "./price-format.js";
 import { createProductIcon } from "./product-icons.js";
-import { createQuoteFlagMenu } from "./quote-flag-menu.js";
+import { createQuoteFlagMenu, type WatchMenuAction } from "./quote-flag-menu.js";
+import {
+  addSection, insertWatchProduct, loadWatchRows, moveWatchRow, rowKey, saveWatchRows,
+  stepWatchRow, visibleWatchRows, type WatchRow, type WatchSection,
+} from "./watchlist-sections.js";
+import { createSectionView, editSectionName } from "./watchlist-section-view.js";
 import {
   marketSourceNames, productDisplaySymbol, productQuoteCurrency, productMarketDescription, watchlistCurrencyLabel,
 } from "./product-labels.js";
 import {
+  formatFanRpm,
   formatNetworkRate,
   formatTemperature,
   formatUsage,
@@ -26,7 +32,6 @@ import {
   searchableMarketListings,
   productKey,
   refreshProductsFromCatalog,
-  reorderWatchlist,
   saveWatchlist,
   searchProducts,
 } from "./watchlist.js";
@@ -40,15 +45,18 @@ interface QuoteView {
   change: HTMLSpanElement;
 }
 
-interface MonitorLayout {
+interface QuoteLayout {
   rowCount: number;
+  sectionCount: number;
+}
+
+interface MonitorLayout extends QuoteLayout {
   managementOpen: boolean;
   itemCount: number;
   fitToContents?: boolean;
 }
 
-interface MonitorHeightRequest {
-  rowCount: number;
+interface MonitorHeightRequest extends QuoteLayout {
   requestedHeight: number;
 }
 
@@ -63,7 +71,7 @@ interface ResizeDragState {
 }
 
 interface QuoteDragState {
-  productId: string;
+  key: string;
   row: HTMLElement;
 }
 
@@ -102,6 +110,7 @@ const elements = {
   quotes: document.querySelector<HTMLElement>("#quotes")!,
   emptyWatchlist: document.querySelector<HTMLButtonElement>("#empty-watchlist")!,
   quoteTemplate: document.querySelector<HTMLTemplateElement>("#quote-row-template")!,
+  sectionTemplate: document.querySelector<HTMLTemplateElement>("#watch-section-template")!,
   manager: document.querySelector<HTMLElement>("#watchlist-manager")!,
   search: document.querySelector<HTMLInputElement>("#coin-search")!,
   clearWatchlist: document.querySelector<HTMLButtonElement>("#clear-watchlist")!,
@@ -127,6 +136,10 @@ const elements = {
   systemGpu: document.querySelector<HTMLElement>("#system-gpu")!,
   gpuUsage: document.querySelector<HTMLElement>("#gpu-usage")!,
   gpuTemperature: document.querySelector<HTMLElement>("#gpu-temperature")!,
+  systemCpuFan: document.querySelector<HTMLElement>("#system-cpu-fan")!,
+  cpuFanRpm: document.querySelector<HTMLElement>("#cpu-fan-rpm")!,
+  systemGpuFan: document.querySelector<HTMLElement>("#system-gpu-fan")!,
+  gpuFanRpm: document.querySelector<HTMLElement>("#gpu-fan-rpm")!,
 };
 
 function renderSystemMetrics(metrics: SystemMetrics | null): void {
@@ -151,10 +164,20 @@ function renderSystemMetrics(metrics: SystemMetrics | null): void {
     temperatureElement.textContent = degrees;
     group.setAttribute("aria-label", `${name}使用率 ${percent === "—" ? "不可用" : percent}，温度 ${degrees === "—" ? "不可用" : degrees}`);
   }
+  const fans = [
+    ["CPU", elements.systemCpuFan, elements.cpuFanRpm, metrics?.cpuFanRpm],
+    ["显卡", elements.systemGpuFan, elements.gpuFanRpm, metrics?.gpuFanRpm],
+  ] as const;
+  for (const [name, group, valueElement, rpm] of fans) {
+    const formatted = formatFanRpm(rpm ?? null);
+    valueElement.textContent = formatted;
+    group.setAttribute("aria-label", `${name}风扇转速 ${formatted === "—" ? "不可用" : formatted}`);
+  }
 }
 
 const statusLabels: Record<FeedStatus, { compact: string; full: string }> = {
   live: { compact: "LIVE", full: "实时行情" },
+  closed: { compact: "休市", full: "全部自选品种休市，显示收盘前的最后报价" },
   partial: { compact: "PART", full: "部分行情可用" },
   connecting: { compact: "LINK", full: "正在连接行情" },
   reconnecting: { compact: "RETRY", full: "正在重新连接" },
@@ -195,10 +218,14 @@ const nativeManagementItemLimit = 4;
 const isMac = /Mac/i.test(navigator.platform);
 
 let selectedProducts: Product[] = loadWatchlist();
+let watchRows = loadWatchRows(selectedProducts.map(productKey));
+let insertAfter: string | null = null;
+const sectionViews = new Map<string, HTMLElement>();
 const flagMenu = createQuoteFlagMenu(
   document.querySelector<HTMLElement>("#quote-flag-menu")!,
   document.querySelector<HTMLElement>("#flag-status")!,
   isMac,
+  handleWatchMenu,
 );
 let quoteViews = new Map<string, QuoteView>();
 const previousPrices = new Map<string, number>();
@@ -266,9 +293,16 @@ function updateQuoteOverflow(): void {
 function updateQuoteVisibility(): void {
   const empty = selectedProducts.length === 0;
   elements.monitor.classList.toggle("is-empty", empty);
-  elements.quotes.hidden = managementOpen || empty;
+  elements.quotes.hidden = managementOpen;
   elements.emptyWatchlist.hidden = managementOpen || !empty;
-  elements.resizeHandle.hidden = managementOpen || selectedProducts.length <= 4;
+  elements.resizeHandle.hidden = managementOpen || quoteViews.size <= 4;
+}
+
+function quoteLayout(): QuoteLayout {
+  return {
+    rowCount: selectedProducts.length ? quoteViews.size : 1,
+    sectionCount: sectionViews.size,
+  };
 }
 
 function scheduleMonitorHeight(): void {
@@ -281,7 +315,7 @@ function scheduleMonitorHeight(): void {
     resizeInFlight = true;
     layoutQueue = layoutQueue
       .then(() => tauriInvoke("resize_monitor_height", {
-        rowCount: selectedProducts.length,
+        ...quoteLayout(),
         requestedHeight: height,
       }))
       .catch(() => undefined)
@@ -311,7 +345,7 @@ function clearResizeDrag(clearPending: boolean): void {
 function setMonitorLayout(itemCount: number): void {
   const requestedItemCount = Number.isFinite(itemCount) ? itemCount : selectedProducts.length;
   pendingLayout = {
-    rowCount: selectedProducts.length,
+    ...quoteLayout(),
     managementOpen,
     itemCount: Math.min(Math.max(0, Math.trunc(requestedItemCount)), nativeManagementItemLimit),
   };
@@ -363,41 +397,113 @@ function setQuoteDropIndicator(row: HTMLElement, placeAfter: boolean): void {
 
 function quoteRowFromEvent(event: Event): HTMLElement | null {
   if (!(event.target instanceof Element)) return null;
-  const row = event.target.closest<HTMLElement>(".quote-row[data-product-id]");
+  const row = event.target.closest<HTMLElement>(".quote-row[data-product-id], .watch-section");
   return row && elements.quotes.contains(row) ? row : null;
 }
 
-function reorderSelectedProduct(
-  movingProductId: string,
-  targetProductId: string,
-  placeAfter: boolean,
-): boolean {
-  const previousOrder = selectedProducts.map(productKey).join("\u0000");
-  const reordered = reorderWatchlist(
-    selectedProducts,
-    movingProductId,
-    targetProductId,
-    placeAfter,
-  );
-  if (reordered.map(productKey).join("\u0000") === previousOrder) return false;
-
-  selectedProducts = saveWatchlist(reordered);
-  rebuildQuoteRows();
-  const position = selectedProducts.findIndex((entry) => productKey(entry) === movingProductId) + 1;
-  const product = selectedProducts[position - 1];
-  if (product && position > 0) {
-    elements.reorderStatus.textContent = `已将 ${listingLabel(product)} 移至第 ${position} 项，共 ${selectedProducts.length} 项`;
-  }
-  return true;
+function watchKey(row: HTMLElement | null): string | undefined {
+  return row?.dataset.sectionId ?? row?.dataset.productKey;
 }
 
-function moveSelectedProductBy(movingProductId: string, offset: -1 | 1): void {
-  const movingIndex = selectedProducts.findIndex((product) => productKey(product) === movingProductId);
-  const targetIndex = movingIndex + offset;
-  if (movingIndex < 0 || targetIndex < 0 || targetIndex >= selectedProducts.length) return;
-  const targetProduct = selectedProducts[targetIndex];
-  if (!reorderSelectedProduct(movingProductId, productKey(targetProduct), offset > 0)) return;
-  requestAnimationFrame(() => quoteViews.get(movingProductId)?.row.focus());
+function focusWatchRow(key: string | undefined): void {
+  const active = document.activeElement;
+  const rows = quoteViews;
+  requestAnimationFrame(() => {
+    // A second reorder or a new keyboard target takes priority over the last drop.
+    if (managementOpen || rows !== quoteViews || document.activeElement !== active) return;
+    const target = key && (sectionViews.get(key) ?? quoteViews.get(key)?.row);
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
+    } else if (!selectedProducts.length) elements.emptyWatchlist.focus();
+  });
+}
+
+// Only the display order changes here. Hidden rows stay subscribed and keep their flags.
+function applyWatchRows(next: WatchRow[], focusKey: string | undefined, fit = false): void {
+  const products = new Map(selectedProducts.map(product => [productKey(product), product]));
+  const reordered = next.filter((row): row is string => typeof row === "string").map(key => products.get(key)!);
+  if (reordered.some((product, index) => product !== selectedProducts[index])) {
+    selectedProducts = saveWatchlist(reordered);
+  }
+  watchRows = next;
+  saveWatchRows(watchRows);
+  const wasVisible = quoteViews.size;
+  rebuildQuoteRows();
+  if (fit || quoteViews.size > wasVisible) fitOnNextQuoteLayout = true;
+  focusWatchRow(focusKey);
+}
+
+function reorderSelectedProduct(next: WatchRow[], movingKey: string): void {
+  if (next.every((row, index) => row === watchRows[index])) return;
+  applyWatchRows(next, movingKey);
+  const visible = visibleWatchRows(next);
+  const position = visible.findIndex(row => rowKey(row) === movingKey);
+  const row = visible[position];
+  if (row) {
+    const name = typeof row === "string" ? listingLabel(selectedProducts.find(p => productKey(p) === row)!) : row.name;
+    elements.reorderStatus.textContent = `已将 ${name} 移至第 ${position + 1} 项，共 ${visible.length} 项`;
+  }
+}
+
+function findSection(key: string): WatchSection | undefined {
+  return watchRows.find((row): row is WatchSection => typeof row !== "string" && row.id === key);
+}
+
+function toggleSection(key: string, collapse?: boolean): void {
+  const section = findSection(key);
+  if (!section || section.collapsed === collapse) return;
+  const updated = { ...section, collapsed: !section.collapsed };
+  applyWatchRows(watchRows.map(row => row === section ? updated : row), key);
+  elements.reorderStatus.textContent = `已${updated.collapsed ? "折叠" : "展开"} ${section.name}`;
+}
+
+function renameSection(key: string): void {
+  const section = findSection(key);
+  const header = sectionViews.get(key);
+  if (!section || !header) return;
+  editSectionName(header, section, name => {
+    watchRows = watchRows.map(row => row === section ? { ...section, name } : row);
+    saveWatchRows(watchRows);
+    elements.reorderStatus.textContent = `板块已重命名为 ${name}`;
+  });
+}
+
+function deleteSection(key: string): void {
+  const section = findSection(key);
+  if (!section) return;
+  const index = watchRows.indexOf(section);
+  const next = watchRows.filter(row => row !== section);
+  // Deleting a divider should leave its symbols visible even below a folded group.
+  if (typeof next[index] === "string") {
+    for (let i = index - 1; i >= 0; i--) {
+      const previous = next[i];
+      if (typeof previous === "string") continue;
+      if (previous.collapsed) next[i] = { ...previous, collapsed: false };
+      break;
+    }
+  }
+  const focus = next[index] ?? visibleWatchRows(next).pop();
+  applyWatchRows(next, focus && rowKey(focus));
+  elements.reorderStatus.textContent = `已删除板块 ${section.name}，保留全部品种`;
+}
+
+function handleWatchMenu(action: WatchMenuAction, owner: HTMLElement): void {
+  const key = watchKey(owner);
+  if (action === "add-symbol") {
+    insertAfter = key ?? null;
+    openManager();
+  } else if (action === "add-section") {
+    const next = addSection(watchRows, key ?? null);
+    const added = next.find((row): row is WatchSection => typeof row !== "string" && !sectionViews.has(row.id));
+    if (!added) return;
+    applyWatchRows(next, added.id, true);
+    elements.reorderStatus.textContent = `已添加 ${added.name}，双击或按 F2 重命名`;
+  } else if (key && action === "rename") {
+    renameSection(key);
+  } else if (key && action === "delete-section") {
+    deleteSection(key);
+  }
 }
 
 function openProductChart(productId: string): void {
@@ -432,9 +538,30 @@ function rebuildQuoteRows(): void {
 
   clearElement(elements.quotes);
   quoteViews = new Map<string, QuoteView>();
+  sectionViews.clear();
   const fragment = document.createDocumentFragment();
-
-  selectedProducts.forEach((product, index) => {
+  const visible = visibleWatchRows(watchRows);
+  const byKey = new Map(selectedProducts.map(product => [productKey(product), product]));
+  const sizes = new Map<string, number>();
+  let size = 0;
+  for (let i = watchRows.length - 1; i >= 0; i--) {
+    const item = watchRows[i];
+    if (typeof item === "string") size++;
+    else {
+      sizes.set(item.id, size);
+      size = 0;
+    }
+  }
+  visible.forEach((item, index) => {
+    if (typeof item !== "string") {
+      const header = createSectionView(elements.sectionTemplate, item, sizes.get(item.id)!);
+      header.setAttribute("aria-posinset", String(index + 1));
+      header.setAttribute("aria-setsize", String(visible.length));
+      sectionViews.set(item.id, header);
+      fragment.appendChild(header);
+      return;
+    }
+    const product = byKey.get(item)!;
     const row = elements.quoteTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
     const asset = row.querySelector<HTMLElement>(".asset")!;
     const symbol = row.querySelector<HTMLElement>(".asset strong")!;
@@ -450,7 +577,7 @@ function rebuildQuoteRows(): void {
     flagButton.id = `quote-flag-${index}`;
     row.setAttribute("aria-describedby", `${flagButton.id} reorder-instructions`);
     row.setAttribute("aria-posinset", String(index + 1));
-    row.setAttribute("aria-setsize", String(selectedProducts.length));
+    row.setAttribute("aria-setsize", String(visible.length));
     asset.prepend(createProductIcon(product));
     const view = { row, symbol, venue, price, change };
     updateQuoteIdentity(view, product, undefined);
@@ -459,7 +586,7 @@ function rebuildQuoteRows(): void {
     fragment.appendChild(row);
   });
 
-  elements.quotes.appendChild(fragment);
+  elements.quotes.append(fragment, elements.emptyWatchlist);
   elements.quotes.scrollTop = previousScrollTop;
   updateQuoteVisibility();
   requestAnimationFrame(updateQuoteOverflow);
@@ -524,10 +651,11 @@ function render(state: PriceFeedState): void {
   }
 }
 
-function updateQuoteIdentity(view: QuoteView, product: Product, source: MarketSource | undefined): void {
+function updateQuoteIdentity(view: QuoteView, product: Product, source: MarketSource | undefined, closed = false): void {
   const exchange = product.venue ?? source;
   const venue = exchange ? marketSourceNames[exchange] : "";
   const venueLabel = product.venueUnavailable ? `${venue} · 已下架`
+    : closed ? `${venue} · 休市`
     : product.marketType === "cfd" ? `${venue} CFD 买一`
     : product.venue ? venue : venue ? `${venue} · 自动` : "自动";
   const symbol = productDisplaySymbol(product, exchange);
@@ -542,7 +670,7 @@ function renderQuote(product: Product, quote: DisplayQuote | null | undefined): 
   const key = productKey(product);
   const view = quoteViews.get(key);
   if (!view) return;
-  updateQuoteIdentity(view, product, quote?.marketSource);
+  updateQuoteIdentity(view, product, quote?.marketSource, quote?.marketClosed);
 
   if (!quote) {
     view.price.textContent = "—";
@@ -694,19 +822,27 @@ function renderManager(): void {
   clearElement(elements.managerList);
   visibleSearchResults = [];
   const query = elements.search.value.trim();
-  elements.clearWatchlist.hidden = confirmingClear || !!query || selectedProducts.length < 2;
+  elements.clearWatchlist.hidden = confirmingClear || !!query || watchRows.length < 2;
   elements.clearConfirmation.hidden = !confirmingClear;
   elements.managerList.hidden = confirmingClear;
 
   if (confirmingClear) {
-    elements.clearPrompt.textContent = `移除全部 ${selectedProducts.length} 项自选？`;
+    elements.clearPrompt.textContent = sectionViews.size ? "清空品种和板块？" : `移除全部 ${selectedProducts.length} 项自选？`;
     setMonitorLayout(1);
     return;
   }
 
   if (!query) {
     if (!selectedProducts.length) renderManagerMessage("暂无自选，搜索后即可添加", false);
-    selectedProducts.forEach(renderSelectedProduct);
+    let index = 0;
+    for (const row of watchRows) {
+      if (typeof row === "string") {
+        renderSelectedProduct(selectedProducts[index], index);
+        index++;
+      } else {
+        elements.managerList.appendChild(managerCell("manager-section", row.name));
+      }
+    }
     setMonitorLayout(elements.managerList.childElementCount);
     return;
   }
@@ -714,7 +850,7 @@ function renderManager(): void {
   const limit = isForexSearch(query) ? catalogListings.length : 24;
   visibleSearchResults = searchProducts(catalogListings, query, limit);
   // Keep the original automatic USD rows available after removal, alongside venue listings.
-  const removedDefaults = DEFAULT_PRODUCTS.filter(product => !quoteViews.has(product.id));
+  const removedDefaults = DEFAULT_PRODUCTS.filter(product => !selectedProducts.some(entry => productKey(entry) === product.id));
   visibleSearchResults.push(...searchProducts(removedDefaults, query, 24 - visibleSearchResults.length));
   visibleSearchResults.forEach(renderSearchProduct);
   if (catalogState === "idle" || catalogState === "loading") renderManagerMessage("正在加载交易所目录…", false);
@@ -865,6 +1001,8 @@ async function ensureBackupSourceMappings(force: boolean): Promise<BackupSourceM
   return backupSourceMappingRequest;
 }
 
+const defaultSearchPlaceholder = elements.search.placeholder;
+
 function openManager(): void {
   flagMenu.close();
   clearQuoteDrag();
@@ -878,6 +1016,8 @@ function openManager(): void {
   elements.watchlistButton.classList.add("is-open");
   elements.watchlistButton.setAttribute("aria-expanded", "true");
   elements.watchlistButton.setAttribute("aria-label", "返回价格列表");
+  const destination = insertAfter && findSection(insertAfter);
+  elements.search.placeholder = destination ? `添加到「${destination.name}」` : defaultSearchPlaceholder;
   elements.search.value = "";
   renderManager();
   void ensureCatalog(false);
@@ -889,6 +1029,7 @@ function openManager(): void {
 function closeManager(restoreFocus: boolean): void {
   if (!managementOpen) return;
   managementOpen = false;
+  insertAfter = null;
   confirmingClear = false;
   elements.monitor.classList.remove("is-managing");
   elements.systemMetrics.hidden = false;
@@ -906,21 +1047,30 @@ function closeManager(restoreFocus: boolean): void {
 
 function updateSelection(products: Product[]): void {
   selectedProducts = applyBackupSourceMappings(saveWatchlist(products), backupSourceMappings);
+  saveWatchRows(watchRows);
   feed.setProducts(selectedProducts);
   rebuildQuoteRows();
 }
 
 function addProduct(product: Product): void {
-  if (selectedProducts.some((entry) => productKey(entry) === productKey(product))) return;
-  updateSelection(selectedProducts.concat([product]));
+  const key = productKey(product);
+  if (selectedProducts.some(entry => productKey(entry) === key)) return;
+  watchRows = insertWatchProduct(watchRows, key, insertAfter);
+  const next = selectedProducts.slice();
+  const index = watchRows.filter(row => typeof row === "string").indexOf(key);
+  next.splice(index, 0, product);
+  updateSelection(next);
   fitOnNextQuoteLayout = true;
   announceManager(`已添加 ${listingLabel(product)}`);
   closeManager(true);
+  focusWatchRow(key);
 }
 
 function removeProduct(productId: string, previousIndex: number): void {
   const product = selectedProducts.find((entry) => productKey(entry) === productId);
   if (!product) return;
+  watchRows = watchRows.filter(row => row !== productId);
+  if (insertAfter === productId) insertAfter = null;
   updateSelection(selectedProducts.filter((entry) => productKey(entry) !== productId));
   announceManager(`已删除 ${listingLabel(product)}`);
   renderManager();
@@ -958,6 +1108,9 @@ elements.cancelClear.addEventListener("click", cancelClear);
 elements.confirmClear.addEventListener("click", () => {
   if (!managementOpen || !confirmingClear) return;
   confirmingClear = false;
+  watchRows = [];
+  insertAfter = null;
+  elements.search.placeholder = defaultSearchPlaceholder;
   updateSelection([]);
   announceManager("已清空自选列表");
   renderManager();
@@ -1007,18 +1160,18 @@ elements.manager.addEventListener("keydown", (event) => {
 elements.quotes.addEventListener("dragstart", (event) => {
   flagMenu.close();
   const row = quoteRowFromEvent(event);
-  const productId = row?.dataset.productKey;
-  if (!row || !productId || managementOpen) {
+  const key = watchKey(row);
+  if (!row || !key || managementOpen || row.classList.contains("is-editing")) {
     event.preventDefault();
     return;
   }
   suppressQuoteActivation = true;
-  quoteDrag = { productId, row };
+  quoteDrag = { key, row };
   elements.quotes.classList.add("is-reordering");
   row.classList.add("is-dragging");
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", productId);
+    event.dataTransfer.setData("text/plain", key);
   }
 });
 
@@ -1028,7 +1181,7 @@ elements.quotes.addEventListener("dragover", (event) => {
   if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
 
   const row = quoteRowFromEvent(event);
-  if (!row || row.dataset.productKey === quoteDrag.productId) {
+  if (!row || watchKey(row) === quoteDrag.key) {
     clearQuoteDropIndicator();
   } else {
     const bounds = row.getBoundingClientRect();
@@ -1053,9 +1206,9 @@ elements.quotes.addEventListener("drop", (event) => {
   event.preventDefault();
   event.stopPropagation();
   const row = quoteRowFromEvent(event);
-  const targetProductId = row?.dataset.productKey;
-  const movingProductId = quoteDrag.productId;
-  if (!row || !targetProductId || targetProductId === movingProductId) {
+  const targetKey = watchKey(row);
+  const movingKey = quoteDrag.key;
+  if (!row || !targetKey || targetKey === movingKey) {
     clearQuoteDrag();
     return;
   }
@@ -1063,9 +1216,7 @@ elements.quotes.addEventListener("drop", (event) => {
     ? quoteDrop.placeAfter
     : event.clientY >= row.getBoundingClientRect().top + row.offsetHeight / 2;
   clearQuoteDrag();
-  if (reorderSelectedProduct(movingProductId, targetProductId, placeAfter)) {
-    requestAnimationFrame(() => quoteViews.get(movingProductId)?.row.focus());
-  }
+  reorderSelectedProduct(moveWatchRow(watchRows, movingKey, targetKey, placeAfter), movingKey);
 });
 
 elements.quotes.addEventListener("dragend", () => {
@@ -1073,17 +1224,29 @@ elements.quotes.addEventListener("dragend", () => {
 });
 
 elements.quotes.addEventListener("contextmenu", (event) => {
-  const row = quoteRowFromEvent(event);
-  if (!row || quoteDrag || managementOpen) return;
+  if (quoteDrag || managementOpen || event.target instanceof HTMLInputElement) return;
+  const row = quoteRowFromEvent(event) ?? (event.target === elements.emptyWatchlist ? elements.emptyWatchlist : elements.quotes);
   event.preventDefault();
   const point = event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined;
   flagMenu.open(row, point);
 });
 elements.quotes.addEventListener("scroll", () => flagMenu.close());
 
+elements.quotes.addEventListener("dblclick", (event) => {
+  if (event.button !== 0 || quoteDrag || managementOpen || suppressQuoteActivation) return;
+  if (event.target instanceof Element && event.target.closest("button, input")) return;
+  const key = quoteRowFromEvent(event)?.dataset.sectionId;
+  if (key) renameSection(key);
+});
+
 elements.quotes.addEventListener("click", (event) => {
   if (event.button !== 0 || (isMac && event.ctrlKey) || suppressQuoteActivation || quoteDrag || managementOpen) return;
   const row = quoteRowFromEvent(event);
+  if (row?.dataset.sectionId && event.target instanceof Element) {
+    if (event.target.closest(".section-toggle")) toggleSection(row.dataset.sectionId);
+    else if (event.target.closest(".section-add")) handleWatchMenu("add-symbol", row);
+    return;
+  }
   if (row && event.target instanceof Element && event.target.closest(".quote-flag")) {
     flagMenu.toggle(row);
     row.focus({ preventScroll: true });
@@ -1096,24 +1259,35 @@ elements.quotes.addEventListener("click", (event) => {
 elements.quotes.addEventListener("keydown", (event) => {
   const row = quoteRowFromEvent(event);
   const productId = row?.dataset.productKey;
-  if (row && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
+  const key = watchKey(row);
+  if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
     event.preventDefault();
-    if (!event.repeat) flagMenu.open(row);
+    if (!event.repeat) flagMenu.open(row ?? (event.target === elements.emptyWatchlist ? elements.emptyWatchlist : elements.quotes));
     return;
   }
-  if (row && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key === "Enter") {
+  if (row && productId && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key === "Enter") {
     event.preventDefault();
     if (!event.repeat) flagMenu.toggle(row);
     return;
   }
   if (
-    productId
+    key
     && event.altKey
     && (event.key === "ArrowDown" || event.key === "ArrowUp")
   ) {
     event.preventDefault();
     event.stopPropagation();
-    moveSelectedProductBy(productId, event.key === "ArrowDown" ? 1 : -1);
+    reorderSelectedProduct(stepWatchRow(watchRows, key, event.key === "ArrowDown" ? 1 : -1), key);
+    return;
+  }
+  if (row?.dataset.sectionId && !event.altKey && !event.metaKey && !event.ctrlKey
+    && ["Enter", " ", "F2", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+    if (event.target instanceof HTMLButtonElement && (event.key === "Enter" || event.key === " ")) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (event.key === "F2") renameSection(row.dataset.sectionId);
+    else if (event.key === "ArrowLeft" || event.key === "ArrowRight") toggleSection(row.dataset.sectionId, event.key === "ArrowLeft");
+    else toggleSection(row.dataset.sectionId);
     return;
   }
   if (productId && !event.altKey && (event.key === "Enter" || event.key === " ")) {
@@ -1153,7 +1327,7 @@ function beginResizeDrag(clientY: number, pointerId: number | null): void {
 
 if ("PointerEvent" in globalThis) {
   elements.resizeHandle.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || !event.isPrimary || managementOpen || selectedProducts.length <= 4) {
+    if (event.button !== 0 || !event.isPrimary || managementOpen || quoteViews.size <= 4) {
       return;
     }
     event.preventDefault();
@@ -1185,7 +1359,7 @@ if ("PointerEvent" in globalThis) {
   });
 } else {
   elements.resizeHandle.addEventListener("mousedown", (event) => {
-    if (event.button !== 0 || managementOpen || selectedProducts.length <= 4) return;
+    if (event.button !== 0 || managementOpen || quoteViews.size <= 4) return;
     event.preventDefault();
     beginResizeDrag(event.clientY, null);
   });

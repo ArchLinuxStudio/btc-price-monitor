@@ -200,6 +200,8 @@ impl Anchor {
 enum Drawing {
     #[serde(rename = "horizontal", alias = "vertical", alias = "horizontal-ray")]
     Single { start: Anchor },
+    #[serde(rename = "text")]
+    Text { start: Anchor, text: String },
     #[serde(
         rename = "trend",
         alias = "rectangle",
@@ -221,6 +223,17 @@ impl Drawing {
     fn valid(&self) -> bool {
         match self {
             Self::Single { start } => start.valid(),
+            Self::Text { start, text } => {
+                // Match normalizeDrawingText: count Unicode scalars, allow LF
+                // within a note and trim ECMAScript whitespace (including BOM).
+                start.valid()
+                    && !text.is_empty()
+                    && text.chars().count() <= 500
+                    && text.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}') == text
+                    && text.chars().all(|c| {
+                        c == '\n' || (!c.is_control() && c != '\u{2028}' && c != '\u{2029}')
+                    })
+            }
             Self::Double { start, end } => start.valid() && end.valid(),
             Self::Channel { start, end, third } => start.valid() && end.valid() && third.valid(),
         }
@@ -464,6 +477,40 @@ mod tests {
                 validate_snapshot(&case.to_string(), Transfer::Pull).is_err(),
                 "{case}"
             );
+        }
+    }
+
+    #[test]
+    fn text_annotations_require_one_anchor_and_canonical_multiline_text() {
+        let anchor = json!({"time":1000,"price":2540.13});
+        let snapshot = |drawing: Value| {
+            json!({"version":2,"markets":[{"source":"okx","productId":"ETH-USDT",
+                "updatedAt":1000,"drawings":[drawing]}]})
+            .to_string()
+        };
+        let note = |text: &str| json!({"tool":"text","start":anchor,"text":text});
+        for text in ["支撑位\n等待确认", &"📈".repeat(500)] {
+            for transfer in [Transfer::Pull, Transfer::Push] {
+                assert!(validate_snapshot(&snapshot(note(text)), transfer).is_ok());
+            }
+        }
+        for drawing in [
+            note(""),
+            note(" \n"),
+            note("x\r\ny"),
+            note("x\u{2028}y"),
+            note("x\0y"),
+            note("\u{feff}x"),
+            note(&"📈".repeat(501)),
+            json!({"tool":"text","start":anchor}),
+            json!({"tool":"text","start":anchor,"text":42}),
+            json!({"tool":"text","start":anchor,"end":anchor,"text":"x"}),
+            json!({"tool":"horizontal","start":anchor,"text":"x"}),
+        ] {
+            let content = snapshot(drawing);
+            for transfer in [Transfer::Pull, Transfer::Push] {
+                assert!(validate_snapshot(&content, transfer).is_err(), "{content}");
+            }
         }
     }
 

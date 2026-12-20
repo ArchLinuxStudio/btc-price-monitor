@@ -4,13 +4,14 @@ import {
   type MarketVenue, type Product,
 } from "./watchlist.js";
 import { bitgetCandlesUrl, parseBitgetCandles } from "./candle-history.js";
+import { bitgetForexBreak, type ForexBreak } from "./bitget-forex-hours.js";
 
 export type MarketSource = MarketVenue;
 export type RestQuoteSource = "coinbaseRest" | "bybitRest" | "gateRest" | "okxRest" | "bitgetRest";
 export type QuoteSource = MarketSource | RestQuoteSource;
 export type QuoteTransport = "ws" | "rest";
 export type SourceConnectionStatus = "idle" | "connecting" | "reconnecting" | "open";
-export type FeedStatus = "live" | "partial" | "reconnecting" | "connecting" | "offline";
+export type FeedStatus = "live" | "closed" | "partial" | "reconnecting" | "connecting" | "offline";
 
 export interface Quote {
   kind?: never;
@@ -26,6 +27,7 @@ export interface Quote {
 
 export interface DisplayQuote extends Quote {
   stale: boolean;
+  marketClosed?: true;
   changeUtc: number | null;
 }
 
@@ -102,7 +104,8 @@ type ParsedSocketEvent = Quote | UtcOpenEvent | SubscriptionAckEvent | Subscript
 type QuoteOrUtcOpenEvent = Quote | UtcOpenEvent;
 type HandledFeedEvent = IncomingQuote | UtcOpenEvent | SubscriptionAckEvent | SubscriptionErrorEvent;
 type SymbolMapping = Map<string, string> | Readonly<Record<string, unknown>> | null;
-type SourceQuotes = Partial<Record<QuoteSource, Quote | null>>;
+type StoredQuote = Quote & { confirmedBreak?: ForexBreak };
+type SourceQuotes = Partial<Record<QuoteSource, StoredQuote | null>>;
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 interface SourceConfig {
@@ -2405,7 +2408,17 @@ export class PriceFeed {
       if (!hasOwn(this.quotes[productId], incoming.source)) continue;
       if (incoming.source === "bitgetRest"
         && incoming.exchangeAt < (this.quotes[productId].bitgetRest?.exchangeAt ?? 0)) continue;
-      const quote: Quote = { ...incoming, asset: productId, marketSource };
+      const quote: StoredQuote = { ...incoming, asset: productId, marketSource };
+      if (incoming.source === "bitgetRest") {
+        const symbol = this.subscriptions.bitget.get(productId)?.bitgetSymbol;
+        const pause = symbol && bitgetForexBreak(symbol, incoming.exchangeAt);
+        // Only another valid snapshot of this exact pair can extend this
+        // confirmation. A failed or partial batch cannot refresh other rows.
+        if (pause) quote.confirmedBreak = {
+          from: pause.from,
+          until: Math.min(pause.until, this.now() + STALE_AFTER_MS),
+        };
+      }
       this.quotes[productId][quote.source] = quote;
       accepted.push(quote);
     }
@@ -2423,25 +2436,32 @@ export class PriceFeed {
     const currentDayStart = utcDayStart(now);
     const prices = Object.fromEntries(
       this.products.map((product) => {
-        const quote = selectQuote(this.quotesForRow(product), now);
-        if (!quote) return [productKey(product), null];
+        const selected = selectQuote(this.quotesForRow(product), now);
+        if (!selected) return [productKey(product), null];
+        const { confirmedBreak, ...quote } = selected;
         const source = utcOpenSource(quote);
         const dayStart = utcDayStart(quote.exchangeAt);
         const record = this.utcOpens[source] && this.utcOpens[source][product.id];
         const changeUtc = dayStart === currentDayStart && record && record.dayStart === dayStart
           ? calculateUtcChange(quote.price, record.price)
           : null;
+        if (confirmedBreak && now >= confirmedBreak.from && now < confirmedBreak.until) {
+          return [productKey(product), { ...quote, changeUtc, marketClosed: true, stale: false }];
+        }
         return [productKey(product), { ...quote, changeUtc }];
       }),
     ) as Record<string, DisplayQuote | null>;
     const current = Object.values(prices).filter(Boolean) as DisplayQuote[];
-    const fresh = current.filter((quote) => !quote.stale);
+    const closed = current.filter(quote => quote.marketClosed).length;
+    const activeCount = this.products.length - closed;
+    const fresh = current.filter(quote => !quote.marketClosed && !quote.stale);
     const sourceStates = Object.values(this.sourceStatus);
 
     let status: FeedStatus;
-    if (this.products.length > 0 && fresh.length === this.products.length) status = "live";
+    if (closed > 0 && activeCount === 0) status = "closed";
+    else if (activeCount > 0 && fresh.length === activeCount) status = "live";
     else if (fresh.length > 0) status = "partial";
-    else if (current.length > 0) status = "reconnecting";
+    else if (current.length > closed) status = "reconnecting";
     else if (sourceStates.some((state) => (
       state === "connecting" || state === "reconnecting" || state === "open"
     ))) status = "connecting";

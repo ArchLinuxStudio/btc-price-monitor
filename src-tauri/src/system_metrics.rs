@@ -9,11 +9,20 @@ use serde::Serialize;
 use sysinfo::{MemoryRefreshKind, Networks, System};
 
 mod gpu;
+#[cfg(any(target_os = "linux", test))]
+mod hwmon;
 mod sensors;
 mod temperature_bridge;
 pub use temperature_bridge::{Status as TemperatureSourceStatus, TemperatureStatus};
 
 const SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct GpuReading {
+    usage: Option<f64>,
+    temperature: Option<f64>,
+    fan_rpm: Option<f64>,
+}
 
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,10 +32,12 @@ pub struct SystemMetrics {
     pub download_bytes_per_second: Option<f64>,
     pub cpu_usage_percent: Option<f64>,
     pub cpu_temperature_c: Option<f64>,
+    pub cpu_fan_rpm: Option<f64>,
     pub memory_usage_percent: Option<f64>,
     pub memory_temperature_c: Option<f64>,
     pub gpu_usage_percent: Option<f64>,
     pub gpu_temperature_c: Option<f64>,
+    pub gpu_fan_rpm: Option<f64>,
 }
 
 #[derive(Clone, Default)]
@@ -161,13 +172,11 @@ impl Sampler {
         self.previous_sample = now;
         let sensor_values = self.sensors.sample();
         let temperatures = self.temperatures.snapshot();
-        let native_gpu = self.gpu.sample();
-        // Do not combine utilization from one adapter with another adapter's temperature.
-        let (gpu_usage, gpu_temperature) = if native_gpu.0.is_some() || native_gpu.1.is_some() {
-            native_gpu
-        } else {
-            (sensor_values.gpu_usage, sensor_values.gpu_temperature)
-        };
+        let mut gpu = self.gpu.sample();
+        // Only switch providers as a unit. Their adapter IDs are not interchangeable.
+        if gpu == GpuReading::default() {
+            gpu = sensor_values.gpu;
+        }
         SystemMetrics {
             sampled_at_ms,
             upload_bytes_per_second: upload,
@@ -182,9 +191,11 @@ impl Sampler {
                 self.system.total_memory(),
             ),
             cpu_temperature_c: temperatures.cpu.or(sensor_values.cpu_temperature),
+            cpu_fan_rpm: temperatures.cpu_fan_rpm.or(sensor_values.cpu_fan_rpm),
             memory_temperature_c: temperatures.memory.or(sensor_values.memory_temperature),
-            gpu_usage_percent: gpu_usage,
-            gpu_temperature_c: gpu_temperature,
+            gpu_usage_percent: gpu.usage,
+            gpu_temperature_c: gpu.temperature,
+            gpu_fan_rpm: gpu.fan_rpm,
         }
     }
 }
@@ -257,6 +268,30 @@ fn temperature(value: f64) -> Option<f64> {
     (value.is_finite() && (-20.0..=150.0).contains(&value)).then_some(value)
 }
 
+#[cfg(any(windows, target_os = "linux", test))]
+fn fan_rpm(value: f64) -> Option<f64> {
+    // Preserve explicit zero for a stopped fan, exclude common 0xffff sentinels.
+    (0.0..=60_000.0).contains(&value).then_some(value)
+}
+
+#[cfg(any(windows, target_os = "linux", test))]
+fn fan_label(label: &str, graphics: bool) -> bool {
+    let label = label
+        .trim()
+        .to_ascii_lowercase()
+        .replace([' ', '_', '-', '#'], "");
+    let label = label.trim_end_matches(|c: char| c.is_ascii_digit());
+    let source = label
+        .strip_suffix("fan")
+        .unwrap_or(label)
+        .trim_end_matches(|c: char| c.is_ascii_digit());
+    if graphics {
+        source == "gpu" || label == "fan"
+    } else {
+        source == "cpu"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -325,11 +360,19 @@ mod tests {
         assert_eq!(percent(f64::NAN), None);
         assert_eq!(temperature(0.0), Some(0.0));
         assert_eq!(temperature(273.15), None);
+        assert_eq!(fan_rpm(0.0), Some(0.0));
+        assert_eq!(fan_rpm(1250.5), Some(1250.5));
+        for value in [-1.0, 60_001.0, 65535.0, f64::INFINITY, f64::NAN] {
+            assert_eq!(fan_rpm(value), None);
+        }
         let snapshot = SystemMetricsState::default().snapshot().unwrap();
         assert_eq!(snapshot.sampled_at_ms, 0);
         assert_eq!(snapshot.upload_bytes_per_second, None);
         assert_eq!(snapshot.download_bytes_per_second, None);
         assert_eq!(snapshot.cpu_usage_percent, None);
+        let json = serde_json::to_value(snapshot).unwrap();
+        assert_eq!(json.get("cpuFanRpm"), Some(&serde_json::Value::Null));
+        assert_eq!(json.get("gpuFanRpm"), Some(&serde_json::Value::Null));
     }
 
     #[test]

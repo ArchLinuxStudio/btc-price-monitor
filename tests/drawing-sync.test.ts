@@ -48,6 +48,43 @@ function setup(initial?: unknown) {
     b: new DrawingSync({ storage: second, remote }), puts: () => puts, content: () => JSON.parse(content!) };
 }
 
+test("multiline annotations keep their text through the edit journal, upload and download", async () => {
+  const { local, second, a, b, puts, content } = setup();
+  await a.run();
+  const note: ChartDrawing = { tool: "text", start: line(7).start, text: "支撑区间\n观察 📈" };
+  const drawings = [line(10), note];
+  assert.equal(new DrawingStore(() => local).write("ETH-USDT", "okx", drawings), true);
+  assert.ok(local.getItem(receiptKey));
+  await a.run();
+  await b.run();
+  assert.deepEqual(content().markets[0].drawings, drawings);
+  assert.deepEqual(new DrawingStore(() => second).read("ETH-USDT", "okx"), drawings);
+  await a.run();
+  assert.equal(puts(), 1);
+  const invalid = content();
+  invalid.markets[0].drawings[1].text = "x\ny".repeat(200);
+  await assert.rejects(setup(invalid).b.run(), /格式/);
+});
+
+test("same-millisecond edits to only the text converge independently of upload order", async () => {
+  const snapshot = (text: string) => JSON.stringify({ version: 2, updatedAt: 500,
+    drawings: [{ tool: "text", start: line(1).start, text }] });
+  for (const [x, y] of [["A", "B"], ["B", "A"]]) {
+    const { local, second, a, b, puts } = setup();
+    local.setItem(key, snapshot(x));
+    second.setItem(key, snapshot(y));
+    await a.run();
+    await b.run();
+    const settled = puts();
+    await a.run();
+    await b.run();
+    for (const storage of [local, second]) {
+      assert.deepEqual(JSON.parse(storage.getItem(key)!), JSON.parse(snapshot("B")));
+    }
+    assert.equal(puts(), settled);
+  }
+});
+
 test("Bitget forex drawings sync independently of USD spot and reject a mismatched market", async () => {
   const { local, second, a, b, content } = setup();
   const fx = drawingStorageKey("EUR-USD-CFD", "bitget");

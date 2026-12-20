@@ -205,6 +205,7 @@ function updateIntervalUi(): void {
 }
 
 function updateInstrumentUi(nextSelection: ChartSelection | null): void {
+  drawingController.finishTextEdit();
   dateRange = null;
   updateIntervalUi();
   elements.axisCurrency.hidden = !nextSelection;
@@ -256,6 +257,7 @@ function setChartState(kind: ChartStateKind, message: string): void {
 
 function abortHistoryRequest(): void {
   priceControls.cancel();
+  drawingController.finishTextEdit();
   drawingController.cancelInteraction();
   liveCandles?.stop();
   liveCandles = null;
@@ -1023,7 +1025,8 @@ elements.canvas.addEventListener("lostpointercapture", (event) => {
   if (panState?.pointerId === event.pointerId) cancelPan(false);
 });
 elements.canvas.addEventListener("dblclick", (event) => {
-  if (candles.length === 0
+  if (!crosshairScale || candles.length === 0
+    || event.clientY - elements.canvas.getBoundingClientRect().top <= crosshairScale.plot.top + crosshairScale.plot.height
     || (isCandleViewportReset(viewport, candles.length) && !navigation?.needsOlder && !priceControls.manualRange)) return;
   event.preventDefault();
   resetViewport();
@@ -1033,6 +1036,7 @@ elements.retry.addEventListener("click", () => void refreshSelectionFromNative(t
 elements.loadOlder.addEventListener("click", () => navigation?.continueLoading());
 
 document.addEventListener("keydown", (event) => {
+  if (event.target instanceof HTMLTextAreaElement) return;
   if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === "KeyL"
     && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) {
     event.preventDefault();
@@ -1060,6 +1064,7 @@ document.addEventListener("visibilitychange", () => {
 
 globalThis.addEventListener("focus", () => void refreshSelectionFromNative(false));
 globalThis.addEventListener("blur", () => {
+  drawingController.finishTextEdit();
   priceControls.cancel();
   cancelPan();
   clearCrosshair();

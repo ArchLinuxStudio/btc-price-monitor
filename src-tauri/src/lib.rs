@@ -25,13 +25,14 @@ const MAX_CHART_SELECTION_BYTES: usize = 4096;
 const MONITOR_WIDTH: u32 = 208;
 const MONITOR_MIN_HEIGHT: u32 = 92;
 const SYSTEM_METRICS_HEIGHT: u32 = 44;
+const SECTION_HEADER_HEIGHT: u32 = 24;
 const MONITOR_MANAGEMENT_MAX_HEIGHT: u32 = 170;
 
 #[derive(Debug, Default, Clone, Copy)]
 struct MonitorLayoutState {
     management_open: bool,
     quote_height: Option<u32>,
-    pending_fit_rows: Option<u32>,
+    pending_fit_rows: Option<(u32, u32)>,
 }
 
 #[derive(Default)]
@@ -50,20 +51,34 @@ enum TrayAction {
     Quit,
 }
 
-fn compact_quote_height(row_count: u32) -> u32 {
-    quote_content_height(row_count.min(4))
+fn quote_content_height(row_count: u32, section_count: u32) -> u32 {
+    // A completely collapsed watchlist needs only its headers. For an empty
+    // watchlist the frontend counts the Add button as a visible row.
+    let rows = if section_count == 0 {
+        row_count.max(1)
+    } else {
+        row_count
+    };
+    (26 + SYSTEM_METRICS_HEIGHT)
+        .saturating_add(33u32.saturating_mul(rows))
+        .saturating_add(SECTION_HEADER_HEIGHT.saturating_mul(section_count))
 }
 
-fn quote_content_height(row_count: u32) -> u32 {
-    (26 + SYSTEM_METRICS_HEIGHT).saturating_add(33u32.saturating_mul(row_count.max(1)))
-}
-
-fn quote_height(row_count: u32, requested_height: u32, available_height: u32) -> u32 {
-    let minimum_height =
-        compact_quote_height(row_count).min(available_height.max(MONITOR_MIN_HEIGHT));
-    let maximum_height = quote_content_height(row_count)
-        .min(available_height)
-        .max(minimum_height);
+fn quote_height(
+    row_count: u32,
+    section_count: u32,
+    requested_height: u32,
+    available_height: u32,
+) -> u32 {
+    let available_height = available_height.max(MONITOR_MIN_HEIGHT);
+    let maximum_height = quote_content_height(row_count, section_count).min(available_height);
+    // Small lists have no resize handle. Until the work area is known, keep
+    // even a long list of empty headers within the compact startup size.
+    let minimum_height = if row_count <= 4 && available_height != u32::MAX {
+        maximum_height
+    } else {
+        maximum_height.min(quote_content_height(4, 0))
+    };
     requested_height.clamp(minimum_height, maximum_height)
 }
 
@@ -71,19 +86,20 @@ impl MonitorLayoutState {
     fn layout_quotes(
         &mut self,
         row_count: u32,
+        section_count: u32,
         available_height: u32,
         fit_to_contents: bool,
     ) -> u32 {
         let fit = self.quote_height.is_none() || fit_to_contents || self.pending_fit_rows.is_some();
         let requested = if fit && available_height != u32::MAX {
-            quote_content_height(row_count)
+            quote_content_height(row_count, section_count)
         } else {
-            self.quote_height
-                .unwrap_or_else(|| compact_quote_height(row_count))
+            self.quote_height.unwrap_or(MONITOR_MIN_HEIGHT)
         };
-        let height = quote_height(row_count, requested, available_height);
+        let height = quote_height(row_count, section_count, requested, available_height);
         self.quote_height = Some(height);
-        self.pending_fit_rows = (fit && available_height == u32::MAX).then_some(row_count);
+        self.pending_fit_rows =
+            (fit && available_height == u32::MAX).then_some((row_count, section_count));
         height
     }
 
@@ -382,11 +398,11 @@ fn ensure_always_on_top(
     let mut state = layout_state
         .lock()
         .map_err(|_| "monitor layout state is unavailable".to_owned())?;
-    if let Some(rows) = state.pending_fit_rows.filter(|_| !state.management_open) {
+    if let Some((rows, sections)) = state.pending_fit_rows.filter(|_| !state.management_open) {
         let available = available_quote_height(&window);
         if available != u32::MAX {
             let mut next = *state;
-            let height = next.layout_quotes(rows, available, true);
+            let height = next.layout_quotes(rows, sections, available, true);
             set_monitor_size(&window, height)?;
             *state = next;
         }
@@ -400,6 +416,7 @@ fn set_monitor_layout(
     window: WebviewWindow,
     layout_state: State<'_, Mutex<MonitorLayoutState>>,
     row_count: u32,
+    section_count: u32,
     management_open: bool,
     item_count: u32,
     fit_to_contents: Option<bool>,
@@ -415,6 +432,7 @@ fn set_monitor_layout(
     } else {
         next.layout_quotes(
             row_count,
+            section_count,
             available_height,
             fit_to_contents.unwrap_or(false),
         )
@@ -430,6 +448,7 @@ fn resize_monitor_height(
     window: WebviewWindow,
     layout_state: State<'_, Mutex<MonitorLayoutState>>,
     row_count: u32,
+    section_count: u32,
     requested_height: u32,
 ) -> Result<u32, String> {
     let available_height = available_quote_height(&window);
@@ -440,7 +459,7 @@ fn resize_monitor_height(
         return Err("monitor height cannot be dragged while management is open".to_owned());
     }
 
-    let height = quote_height(row_count, requested_height, available_height);
+    let height = quote_height(row_count, section_count, requested_height, available_height);
     set_monitor_size(&window, height)?;
     state.record_manual_height(height);
     Ok(height)
@@ -663,12 +682,12 @@ mod tests {
             (u32::MAX, 900),
         ] {
             assert_eq!(
-                MonitorLayoutState::default().layout_quotes(rows, 900, false),
+                MonitorLayoutState::default().layout_quotes(rows, 0, 900, false),
                 height
             );
         }
         assert_eq!(
-            MonitorLayoutState::default().layout_quotes(8, 241, false),
+            MonitorLayoutState::default().layout_quotes(8, 0, 241, false),
             241
         );
     }
@@ -676,47 +695,78 @@ mod tests {
     #[test]
     fn startup_height_retries_with_the_latest_rows_unless_manually_resized() {
         let mut state = MonitorLayoutState::default();
-        assert_eq!(state.layout_quotes(8, u32::MAX, false), 202);
-        assert_eq!(state.pending_fit_rows, Some(8));
-        assert_eq!(state.layout_quotes(7, u32::MAX, false), 202);
-        assert_eq!(state.pending_fit_rows, Some(7));
+        assert_eq!(state.layout_quotes(8, 0, u32::MAX, false), 202);
+        assert_eq!(state.pending_fit_rows, Some((8, 0)));
+        assert_eq!(state.layout_quotes(7, 0, u32::MAX, false), 202);
+        assert_eq!(state.pending_fit_rows, Some((7, 0)));
         let mut manually_resized = state;
         manually_resized.record_manual_height(215);
         assert_eq!(manually_resized.pending_fit_rows, None);
-        assert_eq!(manually_resized.layout_quotes(7, 900, false), 215);
-        assert_eq!(state.layout_quotes(7, 900, false), 301);
+        assert_eq!(manually_resized.layout_quotes(7, 0, 900, false), 215);
+        assert_eq!(state.layout_quotes(7, 0, 900, false), 301);
         assert_eq!(state.pending_fit_rows, None);
     }
 
     #[test]
     fn adding_fits_quote_height_to_content_within_the_work_area() {
         let mut state = MonitorLayoutState::default();
-        assert_eq!(state.layout_quotes(4, 900, false), 202);
-        assert_eq!(state.layout_quotes(5, 900, true), 235);
+        assert_eq!(state.layout_quotes(4, 0, 900, false), 202);
+        assert_eq!(state.layout_quotes(5, 0, 900, true), 235);
         state.record_manual_height(214);
-        assert_eq!(state.layout_quotes(5, 900, false), 214);
-        assert_eq!(state.layout_quotes(6, 900, true), 268);
-        assert_eq!(state.layout_quotes(8, u32::MAX, true), 268);
-        assert_eq!(state.layout_quotes(8, 241, false), 241);
-        assert_eq!(state.layout_quotes(1, 900, true), 103);
-        assert_eq!(state.layout_quotes(u32::MAX, 900, true), 900);
+        assert_eq!(state.layout_quotes(5, 0, 900, false), 214);
+        assert_eq!(state.layout_quotes(6, 0, 900, true), 268);
+        assert_eq!(state.layout_quotes(8, 0, u32::MAX, true), 268);
+        assert_eq!(state.layout_quotes(8, 0, 241, false), 241);
+        assert_eq!(state.layout_quotes(1, 0, 900, true), 103);
+        assert_eq!(state.layout_quotes(u32::MAX, 0, 900, true), 900);
     }
 
     #[test]
     fn dragged_quote_height_is_clamped_to_auto_and_content_bounds() {
-        assert_eq!(quote_height(0, 400, 900), 103);
-        assert_eq!(quote_height(1, 136, 900), 103);
-        assert_eq!(quote_height(4, MONITOR_MIN_HEIGHT, 900), 202);
-        assert_eq!(quote_height(5, MONITOR_MIN_HEIGHT, 900), 202);
-        assert_eq!(quote_height(5, 214, 900), 214);
-        assert_eq!(quote_height(5, u32::MAX, 900), 235);
-        assert_eq!(quote_height(8, u32::MAX, 900), 334);
-        assert_eq!(quote_height(9, u32::MAX, 900), 367);
-        assert_eq!(quote_height(4, 202, 170), 170);
-        assert_eq!(quote_height(2, 136, 110), 110);
-        assert_eq!(quote_height(40, u32::MAX, 900), 900);
-        assert_eq!(quote_height(u32::MAX, u32::MAX, 900), 900);
-        assert_eq!(quote_content_height(u32::MAX), u32::MAX);
+        assert_eq!(quote_height(0, 0, 400, 900), 103);
+        assert_eq!(quote_height(1, 0, 136, 900), 103);
+        assert_eq!(quote_height(4, 0, MONITOR_MIN_HEIGHT, 900), 202);
+        assert_eq!(quote_height(5, 0, MONITOR_MIN_HEIGHT, 900), 202);
+        assert_eq!(quote_height(5, 0, 214, 900), 214);
+        assert_eq!(quote_height(5, 0, u32::MAX, 900), 235);
+        assert_eq!(quote_height(8, 0, u32::MAX, 900), 334);
+        assert_eq!(quote_height(9, 0, u32::MAX, 900), 367);
+        assert_eq!(quote_height(4, 0, 202, 170), 170);
+        assert_eq!(quote_height(2, 0, 136, 110), 110);
+        assert_eq!(quote_height(40, 0, u32::MAX, 900), 900);
+        assert_eq!(quote_height(u32::MAX, 0, u32::MAX, 900), 900);
+        assert_eq!(quote_content_height(u32::MAX, 0), u32::MAX);
+    }
+
+    #[test]
+    fn section_headers_fit_alongside_visible_quotes_even_when_all_are_collapsed() {
+        let mut state = MonitorLayoutState::default();
+        assert_eq!(state.layout_quotes(2, 1, 900, false), 160);
+        assert_eq!(state.layout_quotes(0, 1, 900, false), 94);
+        assert_eq!(state.layout_quotes(1, 1, 900, false), 127);
+        assert_eq!(state.layout_quotes(0, 2, 900, false), 118);
+        assert_eq!(state.layout_quotes(4, 2, 900, false), 250);
+        assert_eq!(state.layout_quotes(5, 2, 900, true), 283);
+        state.record_manual_height(219);
+        assert_eq!(state.layout_quotes(5, 2, 900, false), 219);
+        assert_eq!(state.layout_quotes(6, 2, 900, true), 316);
+        assert_eq!(quote_height(5, 2, 0, 900), 202);
+        assert_eq!(quote_height(5, 2, 400, 900), 283);
+        assert_eq!(quote_height(4, 2, 0, 207), 207);
+        assert_eq!(quote_height(0, 1, 0, 0), MONITOR_MIN_HEIGHT);
+        assert_eq!(quote_content_height(0, u32::MAX), u32::MAX);
+        assert_eq!(quote_height(u32::MAX, u32::MAX, u32::MAX, 900), 900);
+    }
+
+    #[test]
+    fn delayed_work_area_fit_preserves_header_count_without_expanding_unbounded() {
+        let mut state = MonitorLayoutState::default();
+        assert_eq!(state.layout_quotes(0, u32::MAX, u32::MAX, false), 202);
+        assert_eq!(state.layout_quotes(3, 6, u32::MAX, false), 202);
+        let (rows, sections) = state.pending_fit_rows.unwrap();
+        assert_eq!((rows, sections), (3, 6));
+        assert_eq!(state.layout_quotes(rows, sections, 900, false), 313);
+        assert_eq!(state.pending_fit_rows, None);
     }
 
     #[test]

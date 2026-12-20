@@ -115,6 +115,29 @@ test("does not expose mouse-hover text tooltips", () => {
   assert.doesNotMatch(rust, /\.tooltip\s*\(/);
 });
 
+test("uses editable section headers in the existing compact watchlist", () => {
+  const html = readProjectFile("src/index.html");
+  const css = readProjectFile("src/styles.css");
+  const main = readProjectFile("src/main.ts");
+  const view = readProjectFile("src/watchlist-section-view.ts");
+  const menu = readProjectFile("src/quote-flag-menu.ts");
+  assert.match(html, /id="quotes"[\s\S]*?id="empty-watchlist"[\s\S]*?<\/section>/);
+  assert.match(html, /id="watch-section-template"[\s\S]*?class="watch-section"[^>]+draggable="true"/);
+  assert.match(css, /\.watch-section,\s*\.manager-section\s*\{[^}]*height: 24px;/);
+  for (const action of ["add-section", "add-symbol", "rename", "delete-section"]) {
+    assert.ok(html.includes('data-action="' + action + '"'));
+    assert.ok(menu.includes('"' + action + '"'));
+  }
+  assert.match(main, /addEventListener\("dblclick"[\s\S]*?renameSection\(key\)/);
+  assert.match(main, /insertWatchProduct\(watchRows, key, insertAfter\)/);
+  assert.match(main, /moveWatchRow\(watchRows, movingKey, targetKey, placeAfter\)/);
+  assert.match(main, /stepWatchRow\(watchRows, key,/);
+  assert.match(main, /confirmClear\.addEventListener[\s\S]*?watchRows = \[\];[\s\S]*?updateSelection\(\[\]\)/);
+  assert.match(view, /input\.addEventListener\("blur"[\s\S]*?event\.isComposing[\s\S]*?event\.key === "Enter" \|\| event\.key === "Escape"/);
+  assert.match(view, /\.textContent = section\.name/);
+  assert.doesNotMatch(view + menu, /\.innerHTML\s*=|\.title\s*=/);
+});
+
 test("keeps the compact manager and exposes screen-bounded vertical quote resizing", () => {
   const html = readProjectFile("src/index.html");
   const css = readProjectFile("src/styles.css");
@@ -154,7 +177,7 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.doesNotMatch(watchlist, /normalized\.length\s*>=/);
   assert.match(
     typescript,
-    /rowCount: selectedProducts\.length/,
+    /rowCount: selectedProducts\.length \? quoteViews\.size : 1,\s*sectionCount: sectionViews\.size/,
   );
   assert.doesNotMatch(typescript, /nativeQuoteRowLimit|Math\.min\(selectedProducts\.length/);
   assert.match(
@@ -182,7 +205,7 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   for (const eventName of ["dragstart", "dragover", "dragleave", "drop", "dragend"]) {
     assert.match(typescript, new RegExp(`addEventListener\\("${eventName}"`));
   }
-  assert.match(typescript, /dataTransfer\.setData\("text\/plain", productId\)/);
+  assert.match(typescript, /dataTransfer\.setData\("text\/plain", key\)/);
   assert.match(typescript, /event\.dataTransfer\.effectAllowed = "move"/);
   assert.match(typescript, /event\.dataTransfer\.dropEffect = "move"/);
   assert.match(typescript, /event\.altKey[\s\S]*?event\.key === "ArrowDown"[\s\S]*?event\.key === "ArrowUp"/);
@@ -197,10 +220,10 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
     typescript,
     /function clearQuoteDrag[\s\S]*?requestAnimationFrame[\s\S]*?suppressQuoteActivation = false/,
   );
-  assert.match(typescript, /requestAnimationFrame\(\(\) => quoteViews\.get\(movingProductId\)\?\.row\.focus\(\)\)/);
+  assert.match(typescript, /function focusWatchRow[\s\S]*?requestAnimationFrame[\s\S]*?sectionViews\.get\(key\) \?\? quoteViews\.get\(key\)\?\.row[\s\S]*?target\.focus\(/);
   assert.match(typescript, /document\.addEventListener\("drop"[\s\S]*?event\.preventDefault\(\)/);
   const reorderFunctionPattern =
-    /function reorderSelectedProduct[\s\S]*?\r?\n}\r?\n\r?\nfunction moveSelectedProductBy/;
+    /function applyWatchRows[\s\S]*?\r?\n}\r?\n\r?\nfunction openProductChart/;
   const reorderFunction = typescript.match(reorderFunctionPattern)?.[0];
   const crlfReorderFunction = typescript
     .replace(/\r?\n/g, "\r\n")
@@ -228,7 +251,7 @@ test("keeps the compact manager and exposes screen-bounded vertical quote resizi
   assert.match(css, /\.quote-row:focus-visible/);
   assert.match(
     rust,
-    /quote_content_height\(row_count\)[\s\S]*?\.min\(available_height\)[\s\S]*?requested_height\.clamp\(minimum_height, maximum_height\)/,
+    /quote_content_height\(row_count, section_count\)[\s\S]*?\.min\(available_height\)[\s\S]*?requested_height\.clamp\(minimum_height, maximum_height\)/,
   );
   assert.match(rust, /current_monitor\(\)[\s\S]*?work_area\(\)[\s\S]*?scale_factor\(\)/);
   assert.match(windowPermission, /"resize_monitor_height"/);
@@ -254,7 +277,9 @@ test("keeps system metrics in a compact main-only read boundary", () => {
   assert.match(html, /id="system-metrics"/);
   assert.match(html, /id="system-upload"[\s\S]*id="upload-rate"[\s\S]*id="system-download"[\s\S]*id="download-rate"/);
   assert.match(html, /class="system-metric-traffic"[\s\S]*id="system-cpu"[\s\S]*id="system-memory"[\s\S]*id="system-gpu"/);
-  assert.match(css, /\.system-metrics\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)[^}]*grid-template-rows:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(html, /id="system-gpu"[\s\S]*id="system-cpu-fan"[\s\S]*CPU 风扇[\s\S]*id="cpu-fan-rpm"[\s\S]*id="system-gpu-fan"[\s\S]*GPU 风扇[\s\S]*id="gpu-fan-rpm"/);
+  assert.match(css, /\.system-metrics\s*\{[^}]*height:\s*44px[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)[^}]*grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)[^}]*padding:\s*1px 4px 7px[^}]*font-size:\s*9px/);
+  assert.match(css, /\.system-metric-fan\s*\{[^}]*grid-template-columns:\s*auto minmax\(0, 1fr\)/);
   assert.match(css, /\.system-metric-traffic\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.system-metric\s*\{[^}]*grid-template-columns:\s*18px minmax\(0, 1fr\) 34px/);
   assert.match(css, /44px/);
@@ -316,7 +341,7 @@ test("provides one switchable candlestick window with native controls and a comp
   }
   assert.match(chartHtml, /id="interval-menu-toggle"[^>]*aria-controls="interval-options"/);
   assert.match(chartHtml, /id="interval-options"[^>]*hidden/);
-  for (const tool of ["trend", "horizontal", "vertical", "rectangle", "fibonacci"]) {
+  for (const tool of ["trend", "horizontal", "vertical", "rectangle", "fibonacci", "text"]) {
     assert.match(chartHtml, new RegExp(`data-drawing-tool="${tool}" aria-label="[^"]+"`));
   }
   assert.match(chartHtml, /id="more-drawing-tools"[^>]*aria-expanded="false"[^>]*aria-controls="drawing-tool-options"/);
@@ -326,6 +351,9 @@ test("provides one switchable candlestick window with native controls and a comp
   }
   assert.match(chartHtml, /id="delete-drawing"[^>]+aria-label=/);
   assert.match(chartHtml, /id="drawing-canvas" aria-hidden="true"/);
+  assert.match(chartHtml, /id="drawing-text-editor"[^>]*hidden>[\s\S]*?<textarea id="drawing-text-input"/);
+  assert.match(chartHtml, /id="drawing-text-cancel"[\s\S]*?id="drawing-text-save"/);
+  assert.match(chartHtml, /双击绘图区添加文字注释/);
   assert.doesNotMatch(chartHtml, /id="(?:close|minimize)-chart"|chart-window-controls/);
   assert.doesNotMatch(chartTypescript, /minimize_chart_window/);
   assert.match(chartHtml, /id="state-message"[\s\S]*?aria-live="polite"/);
@@ -361,7 +389,7 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.match(plotPane, /id="price-menu-log" role="menuitemradio"/);
   assert.match(chartCss, /#price-axis-drag\s*\{[^}]*width:\s*var\(--price-axis-width\);[^}]*cursor:\s*ns-resize;[^}]*touch-action:\s*none;/);
   assert.match(chartHtml, /在图表上滚轮或使用加减键缩放/);
-  assert.match(chartHtml, /按 Home 查看最早已加载数据，按 End 查看最新数据，按 0 或双击重置视图/);
+  assert.match(chartHtml, /按 Home 查看最早已加载数据，按 End 查看最新数据，按 0 或双击时间轴重置视图/);
   assert.match(chartHtml, /<script type="module" src="\.\/chart\.js"><\/script>/);
   assert.match(chartCss, /\.chart-shell\s*\{[^}]*height:\s*100%;/);
   assert.match(chartCss, /#candle-canvas\s*\{[\s\S]*?width:\s*100%;[\s\S]*?height:\s*100%;/);
@@ -405,7 +433,7 @@ test("provides one switchable candlestick window with native controls and a comp
   }
   assert.match(chartTypescript, /setPointerCapture\(event\.pointerId\)/);
   assert.match(chartTypescript, /releasePointerCapture\(activePan\.pointerId\)/);
-  assert.match(chartTypescript, /addEventListener\("dblclick"[\s\S]*?resetViewport\(\)/);
+  assert.match(chartTypescript, /addEventListener\("dblclick"[\s\S]*?crosshairScale\.plot\.height[\s\S]*?resetViewport\(\)/);
   assert.match(chartTypescript, /case "ArrowLeft"[\s\S]*?case "ArrowRight"[\s\S]*?case "Home"[\s\S]*?case "End"[\s\S]*?case "0"/);
   assert.match(chartTypescript, /当前显示第 \$\{bounds\.startIndex \+ 1\} 至 \$\{bounds\.endIndex\} 根/);
   assert.doesNotMatch(chartTypescript, /\.innerHTML\s*=|location\.(?:assign|replace)|window\.open/);

@@ -119,6 +119,7 @@
   text-align: left;
 }
 #sidebar-object-list button[aria-pressed="true"] { background: #27354e; }
+#sidebar-object-list button span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sidebar-object-list button svg { width: 18px; height: 18px; flex: none; color: #abb1bd; }
 #sidebar-object-list button small { margin-left: auto; color: var(--chart-muted, #979da8); font-variant-numeric: tabular-nums; }
 #sidebar-empty { margin: 12px 15px; color: var(--chart-muted, #979da8); font-size: 12px; }
