@@ -2,7 +2,9 @@
 
 ## Crypto Top v1.9.0 · 2026-12-27
 
-Local release candidate for the work since [v1.8.2](https://github.com/ArchLinuxStudio/btc-price-monitor/releases/tag/v1.8.2). Publication is pending the tag workflow. Follow the [release procedure](RELEASE.md) and confirm the Chinese title and notes after publication.
+[v1.9.0](https://github.com/ArchLinuxStudio/btc-price-monitor/releases/tag/v1.9.0) was published as the latest stable release on 2026-12-27 at 12:37 UTC. The tag points to [`327f4fa`](https://github.com/ArchLinuxStudio/btc-price-monitor/commit/327f4fa1157ee8cb69b5ceb6a2ed483bcb4aa648). The follow-up on `main` only records the publication. See the [changes since v1.8.2](https://github.com/ArchLinuxStudio/btc-price-monitor/compare/v1.8.2...v1.9.0).
+
+[GitHub Actions run 52107464033](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/52107464033) succeeded on the second full attempt. The first Linux build hit HTTP 503 while fetching a Tauri packaging dependency. The remaining queued job was cancelled and all jobs reran on the same tag. Windows x64, Linux x64 and both macOS builds passed, including the macOS 12.0 deployment checks. The publication job delivered standard Windows NSIS, Linux AppImage and deb, and Apple Silicon and Intel DMGs. The Chinese title and full release notes were read back and matched. Per the [release procedure](RELEASE.md), verification used job results and release metadata without separately downloading or inspecting GitHub attachments.
 
 ## What changed
 
