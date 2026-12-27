@@ -97,8 +97,8 @@ export function visibleWatchRows(rows: readonly WatchRow[]): WatchRow[] {
   });
 }
 
-function sectionEnd(rows: readonly WatchRow[], headerIndex: number): number {
-  let index = headerIndex + 1;
+function sectionEnd(rows: readonly WatchRow[], anchorIndex: number): number {
+  let index = anchorIndex + 1;
   while (index < rows.length && typeof rows[index] === "string") index++;
   return index;
 }
@@ -119,11 +119,11 @@ function insertProductAt(rows: readonly WatchRow[], key: string, index: number):
 }
 
 export function insertWatchProduct(
-  rows: readonly WatchRow[], key: string, afterKey: string | null,
+  rows: readonly WatchRow[], key: string, anchorKey: string | null,
 ): WatchRow[] {
   if (!key || key.startsWith("section:") || rows.includes(key)) return rows.slice();
-  const anchor = rows.findIndex(row => rowKey(row) === afterKey);
-  return insertProductAt(rows, key, anchor < 0 ? rows.length : anchor + 1);
+  const anchor = rows.findIndex(row => rowKey(row) === anchorKey);
+  return insertProductAt(rows, key, anchor < 0 ? rows.length : sectionEnd(rows, anchor));
 }
 
 export function moveWatchRow(

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 
 import type { Candle, CandleHistoryPage } from "../src/candle-history.ts";
 import { CandleHistoryError } from "../src/candle-history.ts";
-import { ChartNavigation, MAX_HISTORY_CANDLES } from "../src/chart-navigation.ts";
+import { bindChartInput } from "../src/chart-input.ts";
+import { ChartNavigation } from "../src/chart-navigation.ts";
 import { dateRangeViewport, rangeInterval } from "../src/chart-date-range.ts";
 import { supportedCandleIntervals } from "../src/candle-history.ts";
 import { candleBarGeometry, candleViewportBounds } from "../src/chart-viewport.ts";
@@ -119,6 +120,31 @@ test("recent candles replace known buckets and append sorted real buckets withou
   assert.deepEqual(changes, [0, 0]);
 });
 
+test("large hourly histories repair only matching timestamps in place, preserving gaps and the original page", () => {
+  const hour = 3_600_000;
+  const first = Date.UTC(2020, 0, 1);
+  const candles = Array.from({ length: 12_000 }, (_, i) => candle(first + (i < 6_000 ? i : i + 1) * hour));
+  const navigation = new ChartNavigation({ candles, nextBefore: first }, {
+    loadPage: async () => { throw new Error("unexpected request"); }, onChange: () => {},
+  });
+  const series = navigation.candles;
+  const firstCorrection = { ...candles[0], high: 107 };
+  const middleCorrection = { ...candles[6_000], close: 100 };
+  const recentCorrection = { ...candles[11_998], volume: 27 };
+  navigation.mergeRecentCandles([
+    recentCorrection, firstCorrection, candle(first + 6_000 * hour), middleCorrection,
+  ]);
+  assert.equal(navigation.candles, series);
+  assert.equal(series.length, 12_000);
+  assert.deepEqual(series[0], firstCorrection);
+  assert.deepEqual(series[5_999], candles[5_999]);
+  assert.deepEqual(series[6_000], middleCorrection);
+  assert.deepEqual(series[11_998], recentCorrection);
+  assert.equal(candles[0].high, 102);
+  assert.equal(candles[6_000].close, 101);
+  assert.equal(candles[11_998].volume, undefined);
+});
+
 test("new real buckets follow an aligned latest viewport without changing its scale", () => {
   const navigation = new ChartNavigation(page(10_000), {
     loadPage: async () => page(9_760), onChange: () => {},
@@ -162,33 +188,34 @@ test("recent appends leave the exclusive older-history cursor unchanged", async 
   assert.equal(navigation.candles.at(-1)?.openTime, 10_240);
 });
 
-test("tail eviction preserves surviving time anchors and reports the signed drag-index shift", () => {
+test("tail updates retain the confirmed origin and leave historical and drag indices unchanged", () => {
   const changes: number[] = [];
-  const navigation = new ChartNavigation({ ...page(0, MAX_HISTORY_CANDLES), historyComplete: true }, {
+  const navigation = new ChartNavigation({ ...page(0, 4_800), historyComplete: true }, {
     loadPage: async () => { throw new Error("unexpected history request"); },
     onChange: (shift) => changes.push(shift),
   });
   assert.equal(navigation.historyStartReached, true);
   navigation.setViewport({ start: 1_000.5, count: 120 });
   changes.length = 0;
-  navigation.mergeRecentCandles([candle(MAX_HISTORY_CANDLES), candle(MAX_HISTORY_CANDLES + 1)]);
-  assert.equal(navigation.candles.length, MAX_HISTORY_CANDLES);
-  assert.equal(navigation.candles[0].openTime, 2);
-  assert.deepEqual(navigation.viewport, { start: 998.5, count: 120 });
-  assert.equal(navigation.candles[0].openTime + navigation.viewport.start, 1_000.5);
-  assert.deepEqual(changes, [-2]);
-  assert.equal(navigation.historyStartReached, false);
-  assert.match(navigation.historyMessage, /4800/);
+  navigation.mergeRecentCandles([candle(4_800), candle(4_801)]);
+  assert.equal(navigation.candles.length, 4_802);
+  assert.equal(navigation.candles[0].openTime, 0);
+  assert.deepEqual(navigation.viewport, { start: 1_000.5, count: 120 });
+  assert.deepEqual(changes, [0]);
+  assert.equal(navigation.historyStartReached, true);
+  assert.equal(navigation.historyMessage, "已到达历史起点");
   assert.equal(navigation.canLoadOlder, false);
 });
 
-test("an aligned latest view follows rolling cache eviction", () => {
-  const navigation = new ChartNavigation(page(10_000, MAX_HISTORY_CANDLES), {
+test("an aligned latest view follows live candles without dropping the earliest loaded history", () => {
+  const navigation = new ChartNavigation(page(10_000, 12_000), {
     loadPage: async () => page(9_760), onChange: () => {},
   });
-  navigation.mergeRecentCandles(page(10_000 + MAX_HISTORY_CANDLES, 3).candles);
-  assert.deepEqual(navigation.viewport, { start: MAX_HISTORY_CANDLES - 120, count: 120 });
-  assert.equal(navigation.candles.at(-1)?.openTime, 10_000 + MAX_HISTORY_CANDLES + 2);
+  navigation.mergeRecentCandles(page(22_000, 3).candles);
+  assert.deepEqual(navigation.viewport, { start: 12_003 - 120, count: 120 });
+  assert.equal(navigation.candles[0].openTime, 10_000);
+  assert.equal(navigation.candles.at(-1)?.openTime, 22_002);
+  assert.equal(navigation.canLoadOlder, true);
 });
 
 test("a pending zoom retains its pointer time anchor while recent candles arrive", () => {
@@ -212,26 +239,26 @@ test("a pending zoom retains its pointer time anchor while recent candles arrive
   navigation.cancel();
 });
 
-test("an older in-flight page cannot overflow a cache filled by a recent tail", async () => {
+test("a pending older page and an intervening live tail are both retained across 4,800 candles", async () => {
   const request = deferred<CandleHistoryPage>();
   const changes: number[] = [];
-  const navigation = new ChartNavigation(page(10_000, MAX_HISTORY_CANDLES - 10), {
+  const navigation = new ChartNavigation(page(10_000, 4_790), {
     loadPage: async () => request.promise, onChange: (shift) => changes.push(shift),
   });
   navigation.setViewport({ start: -1, count: 120 });
   assert.equal(navigation.loadingOlder, true);
-  navigation.mergeRecentCandles(page(10_000 + MAX_HISTORY_CANDLES - 10, 20).candles, false);
-  assert.equal(navigation.candles.length, MAX_HISTORY_CANDLES);
-  const before = navigation.candles;
-  const viewport = navigation.viewport;
+  navigation.mergeRecentCandles(page(14_790, 20).candles, false);
+  assert.equal(navigation.candles.length, 4_810);
+  assert.deepEqual(navigation.viewport, { start: -1, count: 120 });
   request.resolve({ ...page(9_760), historyComplete: true });
   await settle();
-  assert.equal(navigation.candles, before);
-  assert.deepEqual(navigation.viewport, viewport);
-  assert.equal(navigation.historyStartReached, false);
+  assert.equal(navigation.candles.length, 5_050);
+  assert.equal(navigation.candles[0].openTime, 9_760);
+  assert.equal(navigation.candles.at(-1)?.openTime, 14_809);
+  assert.deepEqual(navigation.viewport, { start: 239, count: 120 });
+  assert.equal(navigation.historyStartReached, true);
   assert.equal(navigation.loadingOlder, false);
-  assert.equal(changes.includes(-10), true);
-  assert.equal(changes.some((shift) => shift > 0), false);
+  assert.deepEqual(changes.filter(shift => shift !== 0), [240]);
 });
 
 test("cancelled navigation ignores recent updates without notifying or replacing its series", () => {
@@ -374,22 +401,22 @@ test("an initially empty scan can continue into earlier history and show the new
   assert.equal(navigation.needsOlder, false);
 });
 
-test("cancel aborts and ignores a late response without notifications", async () => {
+test("cancel aborts and ignores a late response after zooming beyond 4,800 candles", async () => {
   const pending = deferred<CandleHistoryPage>();
   let signal: AbortSignal | undefined;
   let changes = 0;
-  const navigation = new ChartNavigation(page(10_000), {
+  const navigation = new ChartNavigation(page(10_000, 5_000), {
     loadPage: async (_before, requestSignal) => { signal = requestSignal; return pending.promise; },
     onChange: () => { changes += 1; },
   });
-  navigation.zoom(0.25);
+  navigation.zoom(0.01);
   navigation.cancel();
   const changesBeforeResponse = changes;
   assert.equal(signal?.aborted, true);
   pending.resolve(page(9_760));
   await settle();
   assert.equal(changes, changesBeforeResponse);
-  assert.equal(navigation.candles.length, 240);
+  assert.equal(navigation.candles.length, 5_000);
   assert.equal(navigation.loadingOlder, false);
   assert.equal(navigation.canLoadOlder, false);
 });
@@ -476,28 +503,31 @@ test("prepending sorts and deduplicates older candles without replacing loaded d
   assert.equal(navigation.needsOlder, false);
 });
 
-test("history cache stops at its explicit limit and keeps the nearest older candles", async () => {
-  let requests = 0;
-  const navigation = new ChartNavigation(page(10_000, MAX_HISTORY_CANDLES - 10), {
-    loadPage: async () => { requests += 1; return page(9_760); },
+test("panning past 4,800 candles keeps full older pages and the next exclusive cursor", async () => {
+  const cursors: number[] = [];
+  const navigation = new ChartNavigation(page(10_000, 4_790), {
+    loadPage: async (before) => { cursors.push(before); return page(before - 240); },
     onChange: () => {},
   });
   navigation.setViewport({ start: -100, count: 120 });
   await settle();
-  assert.equal(navigation.candles.length, MAX_HISTORY_CANDLES);
-  assert.equal(navigation.candles[0].openTime, 9_990);
-  assert.equal(navigation.canLoadOlder, false);
+  assert.equal(navigation.candles.length, 5_030);
+  assert.equal(navigation.candles[0].openTime, 9_760);
+  assert.deepEqual(navigation.viewport, { start: 140, count: 120 });
+  assert.equal(navigation.canLoadOlder, true);
   assert.equal(navigation.needsOlder, false);
-  assert.match(navigation.historyMessage, /4800.*上限/);
-  navigation.pan(-1_000);
-  navigation.continueLoading();
+  assert.equal(navigation.historyMessage, "");
+  navigation.pan(-200);
   await settle();
-  assert.equal(requests, 1);
-  assert.deepEqual(navigation.viewport, { start: -119, count: 120 });
+  assert.deepEqual(cursors, [10_000, 9_760]);
+  assert.deepEqual(navigation.viewport, { start: 180, count: 120 });
+  assert.equal(navigation.candles.length, 5_270);
+  assert.equal(navigation.candles[0].openTime, 9_520);
+  assert.equal(navigation.candles.at(-1)?.openTime, 14_789);
 });
 
-test("completed history and a full cache allow extra zoom without requesting more data", async () => {
-  for (const initial of [page(0, 1), page(0, 9), page(0), page(10_000, MAX_HISTORY_CANDLES)]) {
+test("completed history allows extra zoom without requesting more data regardless of size", async () => {
+  for (const initial of [page(0, 1), page(0, 9), page(0), page(0, 12_000)]) {
     let requests = 0;
     const clock = fakeClock();
     const navigation = new ChartNavigation(initial, {
@@ -523,7 +553,7 @@ test("completed history and a full cache allow extra zoom without requesting mor
     await clock.advance(10_000);
     assert.equal(requests, 0);
     assert.equal(clock.pending(), 0);
-    assert.equal(navigation.historyStartReached, initial.nextBefore === 0);
+    assert.equal(navigation.historyStartReached, true);
   }
 });
 
@@ -553,33 +583,43 @@ test("pending zoom resolves around its anchor when the final page is empty or pa
   }
 });
 
-test("pending zoom gets its blank reserve when either older pages or a live append fills the cache", async () => {
+test("pending zoom keeps its pointer anchor past 4,800 candles and waits for the actual origin", async () => {
   for (const live of [false, true]) {
     const pending = deferred<CandleHistoryPage>();
+    const last = deferred<CandleHistoryPage>();
     let requests = 0;
-    const navigation = new ChartNavigation(page(10_000, MAX_HISTORY_CANDLES - 10), {
-      loadPage: async () => { requests += 1; return pending.promise; }, onChange: () => {},
+    const navigation = new ChartNavigation(page(10_000, 4_790), {
+      loadPage: async () => ++requests === 1 ? pending.promise : last.promise, onChange: () => {},
     });
     const anchor = 0.25;
-    const anchorTime = 10_000 + navigation.viewport.start + navigation.viewport.count * anchor;
+    const anchorTime = () => navigation.candles[0].openTime + navigation.viewport.start
+      + navigation.viewport.count * anchor;
+    const original = anchorTime();
     navigation.zoom(0.01, anchor);
-    if (live) navigation.mergeRecentCandles(page(10_000 + MAX_HISTORY_CANDLES - 10, 20).candles);
+    if (live) navigation.mergeRecentCandles(page(14_790, 20).candles);
     pending.resolve(page(9_760));
     await settle();
-    assert.equal(navigation.candles.length, MAX_HISTORY_CANDLES);
-    assert.equal(navigation.viewport.count, MAX_HISTORY_CANDLES * 2);
-    assert.equal(navigation.candles[0].openTime + navigation.viewport.start + navigation.viewport.count * anchor,
-      anchorTime);
+    const total = live ? 5_050 : 5_030;
+    assert.equal(navigation.candles.length, total);
+    assert.equal(navigation.viewport.count, total);
+    assert.equal(anchorTime(), original);
+    assert.equal(navigation.canLoadOlder, true);
+    assert.equal(navigation.needsOlder, true);
+    assert.equal(navigation.historyStartReached, false);
+    assert.equal(requests, 2);
+    last.resolve({ ...page(9_760, 0), historyComplete: true });
+    await settle();
+    assert.equal(navigation.viewport.count, total * 2);
+    assert.equal(anchorTime(), original);
     assert.equal(navigation.canLoadOlder, false);
     assert.equal(navigation.needsOlder, false);
-    assert.equal(navigation.historyStartReached, false);
-    assert.match(navigation.historyMessage, /4800.*上限/);
-    assert.equal(requests, 1);
+    assert.equal(navigation.historyStartReached, true);
+    assert.equal(requests, 2);
   }
 });
 
 test("live appends retain the expanded scale and follow only an aligned latest edge", () => {
-  for (const initial of [page(0), page(10_000, MAX_HISTORY_CANDLES)]) {
+  for (const initial of [page(0), page(0, 12_000)]) {
     for (const anchor of [0.5, 1]) {
       const navigation = new ChartNavigation(initial, {
         loadPage: async () => { throw new Error("unexpected request"); }, onChange: () => {},
@@ -669,29 +709,29 @@ test("short pages and four empty windows remain unconfirmed instead of inventing
   assert.equal(navigation.historyMessage, "尚未确认历史起点，可继续查询");
 });
 
-test("a confirmed origin discarded at the cache limit never marks the retained edge", async () => {
-  const navigation = new ChartNavigation(page(10_000, MAX_HISTORY_CANDLES - 10), {
+test("a final older page beyond 4,800 candles retains the actual origin", async () => {
+  const navigation = new ChartNavigation(page(10_000, 4_790), {
     loadPage: async () => ({ ...page(9_760), historyComplete: true }),
     onChange: () => {},
   });
-  navigation.pan(-MAX_HISTORY_CANDLES);
+  navigation.pan(-4_800);
   await settle();
-  assert.equal(navigation.candles[0].openTime, 9_990);
-  assert.equal(navigation.historyStartReached, false);
+  assert.equal(navigation.candles[0].openTime, 9_760);
+  assert.equal(navigation.historyStartReached, true);
   assert.equal(navigation.canLoadOlder, false);
-  assert.match(navigation.historyMessage, /4800.*上限/);
-  const truncatedInitial = new ChartNavigation({ ...page(1, MAX_HISTORY_CANDLES + 1), historyComplete: true }, {
-    loadPage: async () => { throw new Error("unexpected request"); }, onChange: () => {},
-  });
-  assert.equal(truncatedInitial.historyStartReached, false);
+  assert.equal(navigation.historyMessage, "已到达历史起点");
 });
 
-test("an origin exactly filling the cache is confirmed and takes priority over the limit", () => {
-  const navigation = new ChartNavigation({ ...page(1, MAX_HISTORY_CANDLES), historyComplete: true }, {
-    loadPage: async () => { throw new Error("unexpected request"); }, onChange: () => {},
-  });
-  assert.equal(navigation.historyStartReached, true);
-  assert.equal(navigation.historyMessage, "已到达历史起点");
+test("a large initial series keeps every candle and honors explicit source completion", () => {
+  for (const count of [4_800, 4_801, 12_000]) {
+    const navigation = new ChartNavigation({ ...page(1, count), historyComplete: true }, {
+      loadPage: async () => { throw new Error("unexpected request"); }, onChange: () => {},
+    });
+    assert.equal(navigation.candles.length, count);
+    assert.equal(navigation.candles[0].openTime, 1);
+    assert.equal(navigation.historyStartReached, true);
+    assert.equal(navigation.historyMessage, "已到达历史起点");
+  }
 });
 
 test("confirmed all-empty history stops queries without creating a candle or flag", async () => {
@@ -793,6 +833,43 @@ test("a nonadvancing cursor cannot spin or silently declare history exhausted", 
   assert.match(navigation.historyMessage, /未返回更早.*重试/);
 });
 
+test("demand pacing credits network latency and skips the delay on cached ranges", async () => {
+  for (const [duration, cached, expectedDelay] of [
+    [75, false, 200], [220, false, 0], [2, true, 0],
+  ] as const) {
+    let elapsed = 0;
+    const delays: number[] = [];
+    const navigation = new ChartNavigation(page(10_000), {
+      now: () => elapsed,
+      schedule: (_callback, delay) => { delays.push(delay); return () => {}; },
+      loadPage: async before => {
+        elapsed += duration;
+        // A rollover may leave only a few cached candles before the cursor.
+        return cached ? { ...page(before - 3, 3), fromCache: true } : page(before - 240);
+      },
+      onChange: () => {},
+    });
+    navigation.zoom(0.01);
+    await settle();
+    assert.deepEqual(delays, [expectedDelay]);
+    assert.equal(navigation.loadingOlder, true);
+    navigation.cancel();
+  }
+});
+
+test("a warm cache can finish prefetch immediately after the first lookup", async () => {
+  const clock = fakeClock();
+  const navigation = new ChartNavigation(page(10_000), {
+    ...clock,
+    loadPage: async before => ({ ...page(before - 240), fromCache: true }),
+    onChange: () => {},
+  });
+  navigation.startPrefetch();
+  await clock.advance(250);
+  assert.equal(navigation.candles.length, 720);
+  assert.equal(clock.pending(), 0);
+});
+
 test("prefetch warms a bounded left buffer at 250ms per page without moving the visible candles", async () => {
   const clock = fakeClock();
   const requests: number[] = [];
@@ -880,7 +957,7 @@ test("zoom-out prefetch tracks two visible screens and caps its buffer without s
   assert.equal(requests, 13);
 });
 
-test("prefetch spacing starts after a slow response completes and never overlaps requests", async () => {
+test("a slow response counts toward prefetch spacing without overlapping the next request", async () => {
   const clock = fakeClock();
   const first = deferred<CandleHistoryPage>();
   const started: number[] = [];
@@ -898,10 +975,9 @@ test("prefetch spacing starts after a slow response completes and never overlaps
   assert.equal(clock.pending(), 0);
   first.resolve(page(9_760));
   await settle();
-  await clock.advance(249);
   assert.deepEqual(started, [250]);
-  await clock.advance(1);
-  assert.deepEqual(started, [250, 1_500]);
+  await clock.advance(0);
+  assert.deepEqual(started, [250, 1_250]);
   assert.equal(navigation.candles.length, 720);
   assert.equal(clock.pending(), 0);
 });
@@ -966,13 +1042,13 @@ test("demand arriving during prefetch reuses its request and continues paced for
   assert.equal(clock.pending(), 0);
 });
 
-test("dense history automatically fulfills a large zoom in paced batches up to the real cache limit", async () => {
+test("dense history loads 12,000 candles in paced batches and stops at the requested zoom", async () => {
   const clock = fakeClock();
   const started: number[] = [];
   const renderedCounts: number[] = [];
   let inFlight = 0;
   let peakInFlight = 0;
-  const navigation = new ChartNavigation(page(10_000), {
+  const navigation = new ChartNavigation(page(20_000), {
     ...clock,
     loadPage: async (before) => {
       started.push(clock.now());
@@ -993,23 +1069,24 @@ test("dense history automatically fulfills a large zoom in paced batches up to t
   assert.equal(clock.pending(), 1);
   await clock.advance(499);
   assert.equal(started.length, 4);
-  for (let batch = 0; batch < 4; batch += 1) {
+  for (let batch = 0; batch < 12; batch += 1) {
     await clock.advance(batch === 0 ? 1 : 500);
     for (let pageNumber = 0; pageNumber < 4; pageNumber += 1) await settle();
   }
-  assert.equal(started.length, 19);
   assert.equal(peakInFlight, 1);
-  assert.deepEqual(started, [
-    0, 0, 0, 0, 500, 500, 500, 500, 1_000, 1_000, 1_000, 1_000,
-    1_500, 1_500, 1_500, 1_500, 2_000, 2_000, 2_000,
-  ]);
-  assert.equal(navigation.candles.length, MAX_HISTORY_CANDLES);
-  assert.deepEqual(navigation.viewport, { start: -4_800, count: 9_600 });
+  assert.deepEqual(started, Array.from({ length: 49 }, (_, i) => Math.floor(i / 4) * 500));
+  assert.deepEqual(renderedCounts, Array.from({ length: 49 }, (_, i) => (i + 2) * 240));
+  assert.equal(navigation.candles.length, 12_000);
+  assert.equal(navigation.candles[0].openTime, 8_240);
+  assert.equal(navigation.candles.at(-1)?.openTime, 20_239);
+  assert.deepEqual(navigation.viewport, { start: 0, count: 12_000 });
+  assert.equal(navigation.canLoadOlder, true);
   assert.equal(navigation.needsOlder, false);
   assert.equal(navigation.loadingOlder, false);
+  assert.equal(navigation.historyMessage, "");
   assert.equal(clock.pending(), 0);
   await clock.advance(100_000);
-  assert.equal(started.length, 19);
+  assert.equal(started.length, 49);
 });
 
 for (const action of ["reset", "zoom-in", "End", "loaded-pan", "cancel"] as const) {
@@ -1062,7 +1139,7 @@ test("a queued dense batch honors a replacement historical range without bypassi
   assert.equal(clock.pending(), 0);
 });
 
-test("a live append reaching the cache cap cancels queued older work and resolves the pending scale", async () => {
+test("a live append reaching 4,800 preserves queued older work until the user changes course", async () => {
   const clock = fakeClock();
   let requests = 0;
   const navigation = new ChartNavigation(page(10_000, 3_600), {
@@ -1075,11 +1152,21 @@ test("a live append reaching the cache cap cancels queued older work and resolve
   assert.equal(requests, 4);
   assert.equal(clock.pending(), 1);
   navigation.mergeRecentCandles(page(13_600).candles);
-  assert.equal(navigation.candles.length, MAX_HISTORY_CANDLES);
-  assert.equal(navigation.viewport.count, 9_600);
+  assert.equal(navigation.candles.length, 4_800);
+  assert.equal(navigation.viewport.count, 4_800);
+  assert.equal(navigation.needsOlder, true);
+  assert.equal(clock.pending(), 1);
+  await clock.advance(500);
+  assert.equal(requests, 8);
+  assert.equal(navigation.candles.length, 5_760);
+  assert.equal(navigation.candles[0].openTime, 8_080);
+  assert.equal(navigation.candles.at(-1)?.openTime, 13_839);
+  assert.equal(navigation.needsOlder, true);
+  navigation.reset();
   assert.equal(clock.pending(), 0);
   await clock.advance(10_000);
-  assert.equal(requests, 4);
+  assert.equal(requests, 8);
+  assert.deepEqual(navigation.viewport, { start: 5_640, count: 120 });
 });
 
 for (const failure of ["sparse", "empty", "duplicate", "nonadvancing", "network"] as const) {
@@ -1378,10 +1465,29 @@ for (const status of [429, 403]) {
   });
 }
 
-test("prefetch never starts on an empty initial range, a full cache, or a historical boundary", async () => {
+test("prefetch can cross 4,800 candles and still stops when the left buffer is ready", async () => {
+  const clock = fakeClock();
+  const cursors: number[] = [];
+  const navigation = new ChartNavigation(page(10_000, 4_800), {
+    ...clock,
+    loadPage: async (before) => { cursors.push(before); return page(before - 240); },
+    onChange: () => {},
+  });
+  navigation.startPrefetch();
+  assert.equal(clock.pending(), 0);
+  navigation.setViewport({ start: 0, count: 120 });
+  await clock.advance(10_000);
+  assert.deepEqual(cursors, [10_000, 9_760]);
+  assert.equal(navigation.candles.length, 5_280);
+  assert.deepEqual(navigation.viewport, { start: 480, count: 120 });
+  assert.equal(navigation.candles[navigation.viewport.start].openTime, 10_000);
+  assert.equal(clock.pending(), 0);
+});
+
+test("prefetch never starts on an empty initial range or at a historical boundary", async () => {
   const clock = fakeClock();
   let requests = 0;
-  for (const initial of [{ candles: [], nextBefore: 10_000 }, page(10_000, MAX_HISTORY_CANDLES), page(0)]) {
+  for (const initial of [{ candles: [], nextBefore: 10_000 }, page(0, 4_800), page(0)]) {
     const navigation = new ChartNavigation(initial, {
       ...clock,
       loadPage: async () => { requests += 1; return page(0); },
@@ -1397,7 +1503,7 @@ test("prefetch never starts on an empty initial range, a full cache, or a histor
 
 test("both data ends allow blank-space pan even when all data are visible or history cannot grow", () => {
   let requests = 0;
-  for (const initial of [page(0, 1), page(0, 8), page(0), page(10_000, MAX_HISTORY_CANDLES)]) {
+  for (const initial of [page(0, 1), page(0, 8), page(0), page(0, 12_000)]) {
     const navigation = new ChartNavigation(initial, {
       loadPage: async () => { requests += 1; return page(0); },
       onChange: () => {},
@@ -1659,3 +1765,134 @@ for (const retreat of ["pan", "reset"] as const) {
     assert.equal(requests, 2);
   });
 }
+
+test("moving the wheel anchor during a pending zoom cannot throw the candles off either edge", async () => {
+  for (const [first, second] of [[0.9, 0.8], [0.8, 0.9]]) {
+    const older = deferred<CandleHistoryPage>(), last = deferred<CandleHistoryPage>();
+    let requests = 0;
+    const navigation = new ChartNavigation(page(10_000), {
+      loadPage: () => ++requests === 1 ? older.promise : last.promise, onChange: () => {},
+    });
+    const timeAt = (ratio: number) => navigation.candles[0].openTime
+      + navigation.viewport.start + navigation.viewport.count * ratio;
+    navigation.zoom(0.01, first);
+    const visible = navigation.viewport;
+    const anchor = timeAt(second);
+    navigation.zoom(0.8, second);
+    assert.deepEqual(navigation.viewport, visible);
+    assert.equal(requests, 1);
+
+    older.resolve(page(9_760));
+    await settle();
+    assert.equal(navigation.viewport.count, 480);
+    assert.equal(timeAt(second), anchor);
+    const beforeFinal = navigation.viewport;
+    const finalAnchor = timeAt(0.25);
+    navigation.zoom(0.8, 0.25);
+    assert.deepEqual(navigation.viewport, beforeFinal);
+    last.resolve({ ...page(9_520), historyComplete: true });
+    await settle();
+    assert.equal(navigation.viewport.count, 1_440);
+    assert.equal(timeAt(0.25), finalAnchor);
+    assert.equal(navigation.historyStartReached, true);
+  }
+});
+
+test("switching from pointer to button zoom preserves visible center and accumulated demand", async () => {
+  const navigation = new ChartNavigation(page(10_000), {
+    loadPage: async before => page(before - 240), onChange: () => {},
+  });
+  navigation.zoom(0.25, 0.9);
+  assert.deepEqual(navigation.viewport, { start: 12, count: 240 });
+  navigation.zoom(0.8);
+  assert.deepEqual(navigation.viewport, { start: 12, count: 240 });
+  await settle();
+  assert.deepEqual(navigation.viewport, { start: 312, count: 600 });
+  assert.equal(navigation.needsOlder, false);
+});
+
+test("extreme pending demand preserves fractional positions and zoom-in supersedes it immediately", async () => {
+  const older = deferred<CandleHistoryPage>();
+  const navigation = new ChartNavigation(page(10_000), {
+    loadPage: () => older.promise, onChange: () => {},
+  });
+  navigation.setViewport({ start: 100.125, count: 120 });
+  navigation.zoom(Number.MIN_VALUE, 0.625);
+  assert.deepEqual(navigation.viewport, { start: 25.125, count: 240 });
+  navigation.zoom(0.5, 0.375);
+  assert.deepEqual(navigation.viewport, { start: 25.125, count: 240 });
+  navigation.zoom(2, 0.375);
+  assert.deepEqual(navigation.viewport, { start: 70.125, count: 120 });
+  assert.equal(navigation.needsOlder, false);
+  older.resolve(page(9_760));
+  await settle();
+  assert.deepEqual(navigation.viewport, { start: 310.125, count: 120 });
+});
+
+function canvasInput() {
+  let captured: number | undefined;
+  let viewport = { start: 20, count: 100 };
+  const zooms: [number, number | undefined][] = [];
+  const canvas = Object.assign(new EventTarget(), {
+    getBoundingClientRect: () => ({ left: 10, top: 0, width: 600, height: 300 }),
+    setPointerCapture: (id: number) => { captured = id; },
+    hasPointerCapture: (id: number) => captured === id,
+    releasePointerCapture: () => { captured = undefined; },
+    focus() {},
+  }) as unknown as HTMLCanvasElement;
+  const button = () => new EventTarget() as HTMLButtonElement;
+  const elements = {
+    canvas, zoomIn: button(), zoomOut: button(), panLeft: button(), panRight: button(),
+    resetView: button(), toggleCrosshair: button(), goToStart: button(), goToLatest: button(),
+  };
+  const input = bindChartInput(elements, {
+    scale: { low: 1, high: 10, mode: "linear", ticks: [], plot: { left: 0, top: 0, width: 500, height: 250 } },
+    clearCrosshair() {}, trackCrosshair() {}, toggleCrosshair() {}, scheduleDraw() {},
+  }, { manualRange: null, setManualRange() {} }, {
+    navigation: {
+      setViewport(next) { viewport = next; },
+      zoom(scale, anchor) { zooms.push([scale, anchor]); },
+      pan() {}, needsOlder: false,
+    },
+    candleCount: 300, get viewport() { return viewport; }, clearDateRange() {}, resetViewport() {},
+  });
+  function send(type: string, fields: Record<string, unknown>) {
+    const event = Object.assign(new Event(type, { cancelable: true }), fields);
+    canvas.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+  return {
+    elements, input, send, zooms, get viewport() { return viewport; },
+    prepend(count: number) {
+      viewport = { ...viewport, start: viewport.start + count };
+      input.prependHistory(count);
+    },
+  };
+}
+
+test("a drag keeps its candle anchor when history arrives and releases capture on cancellation", () => {
+  const chart = canvasInput();
+  const pointer = { pointerId: 3, button: 0, isPrimary: true, clientX: 260, clientY: 100 };
+  assert.equal(chart.send("pointerdown", pointer), true);
+  assert.equal(chart.input.panning, true);
+  assert.equal(chart.send("pointermove", { ...pointer, clientX: 210 }), true);
+  assert.deepEqual(chart.viewport, { start: 30, count: 100 });
+  chart.prepend(100);
+  assert.equal(chart.send("pointermove", { ...pointer, clientX: 205 }), true);
+  assert.deepEqual(chart.viewport, { start: 131, count: 100 });
+  assert.equal(chart.send("pointercancel", pointer), true);
+  assert.equal(chart.input.panning, false);
+  assert.equal(chart.elements.canvas.hasPointerCapture(pointer.pointerId), false);
+  assert.equal(chart.send("pointermove", pointer), false);
+});
+
+test("wheel, keyboard and button zoom reach navigation synchronously with the original factors", () => {
+  const chart = canvasInput();
+  assert.equal(chart.send("wheel", { clientX: 135, deltaY: -2, deltaMode: 1 }), true);
+  assert.deepEqual(chart.zooms, [[Math.exp(32 * 0.002), 0.25]]);
+  assert.equal(chart.send("keydown", { key: "+" }), true);
+  chart.elements.zoomOut.dispatchEvent(new Event("click"));
+  assert.deepEqual(chart.zooms.slice(1), [[1.4, undefined], [1 / 1.4, undefined]]);
+  assert.equal(chart.send("keydown", { key: "+", ctrlKey: true }), false);
+  assert.equal(chart.zooms.length, 3);
+});

@@ -1,5 +1,5 @@
 import { DrawingSync } from "./drawing-sync.js";
-import { DRAWING_STORAGE_PREFIX, drawingJournalPrefix } from "./chart-drawings.js";
+import { DRAWING_STORAGE_PREFIX, drawingJournalPrefix } from "./chart-drawing-store.js";
 import {
   CLOUD_REPORT_KEY, CLOUD_REQUEST_KEY, cloudError, type CloudReport,
   type DrawingCloudConfig,

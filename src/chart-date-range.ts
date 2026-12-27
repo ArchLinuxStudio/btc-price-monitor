@@ -1,5 +1,5 @@
-import { candleIntervalDurationMs, type Candle, type CandleInterval } from "./candle-history.js";
-import type { MarketSource } from "./price-feed.js";
+import { candleIntervalDurationMs, type Candle, type CandleInterval } from "./candle-intervals.js";
+import type { MarketSource } from "./price-feed-types.js";
 import { createCandleViewport, type CandleViewport } from "./chart-viewport.js";
 
 // Weekly bars keep the one-year preset compact where the source provides them.

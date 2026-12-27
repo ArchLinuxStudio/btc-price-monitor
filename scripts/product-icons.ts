@@ -2,7 +2,8 @@ import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { productIcon } from "../src/product-icons.js";
-import { fetchProductCatalogSnapshot, inferProduct } from "../src/watchlist.js";
+import { inferProduct } from "../src/watchlist.js";
+import { fetchProductCatalogSnapshot } from "./catalog/product-catalog.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const assets = resolve(root, "assets/product-icons");

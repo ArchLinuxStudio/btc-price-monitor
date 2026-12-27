@@ -1,0 +1,70 @@
+import { productDisplaySymbol } from "./product-labels.js";
+import { compareProducts, isMarketVenue, type SearchableProduct } from "./product-model.js";
+
+export function isForexSearch(query: string): boolean {
+  return /^(?:外汇|fx|forex|cfd|bitget(?:[:\s].*)?)$/i.test(query.trim());
+}
+
+export function searchRank(product: SearchableProduct, query: string): number | null {
+  if (!query) return 0;
+  const symbol = product.symbol.toLowerCase();
+  if (product.venue === "bitget") {
+    const compact = symbol.replace("/", "");
+    if (isForexSearch(query) || compact === query) return 0;
+    if (compact.startsWith(query)) return 1;
+  }
+  const underlying = symbol.endsWith(".p") ? symbol.slice(0, -2) : symbol;
+  const id = product.id.toLowerCase();
+  const name = product.name.toLowerCase();
+  const pair = productDisplaySymbol(product).toLowerCase();
+  if (symbol === query || underlying === query || id === query || pair === query) return 0;
+  if (symbol.startsWith(query) || underlying.startsWith(query) || pair.startsWith(query)) return 1;
+  if (id.startsWith(query)) return 2;
+  if (name.startsWith(query)) return 3;
+  if (symbol.includes(query)) return 4;
+  if (id.includes(query)) return 5;
+  if (name.includes(query)) return 6;
+  return null;
+}
+
+export function isSearchableProduct(value: unknown): value is SearchableProduct {
+  const candidate = value as Partial<SearchableProduct> | null | undefined;
+  return !!candidate
+    && typeof candidate.id === "string"
+    && typeof candidate.symbol === "string"
+    && typeof candidate.name === "string";
+}
+
+export function searchProducts<T extends SearchableProduct>(
+  catalog: readonly T[],
+  query: unknown,
+  limit?: unknown,
+): T[];
+export function searchProducts(
+  catalog: unknown,
+  query: unknown,
+  limit?: unknown,
+): SearchableProduct[];
+export function searchProducts(
+  catalog: unknown,
+  query: unknown,
+  limit?: unknown,
+): SearchableProduct[] {
+  if (!Array.isArray(catalog)) return [];
+  let normalizedQuery = query == null ? "" : String(query).trim().toLowerCase();
+  const venuePrefix = /^([a-z]+)(?::\s*|\s+|$)(.*)$/.exec(normalizedQuery);
+  const venue = venuePrefix && isMarketVenue(venuePrefix[1]) ? venuePrefix[1] : null;
+  if (venue && venuePrefix) normalizedQuery = venuePrefix[2].trim();
+  const requestedLimit = limit == null ? catalog.length : Number(limit);
+  if (!Number.isFinite(requestedLimit) || requestedLimit <= 0) return [];
+  const resultLimit = Math.floor(requestedLimit);
+
+  return catalog
+    .filter(isSearchableProduct)
+    .filter((product) => !venue || product.venue === venue)
+    .map((product) => ({ product, rank: searchRank(product, normalizedQuery) }))
+    .filter((entry): entry is { product: SearchableProduct; rank: number } => entry.rank !== null)
+    .sort((left, right) => left.rank - right.rank || compareProducts(left.product, right.product))
+    .slice(0, resultLimit)
+    .map((entry) => entry.product);
+}

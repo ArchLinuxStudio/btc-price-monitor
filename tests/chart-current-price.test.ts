@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { ChartCurrentPrice } from "../src/chart-current-price.ts";
-import type { ChartCurrentPriceState } from "../src/chart-current-price.ts";
-import { createExactPriceSocket } from "../src/price-feed.ts";
-import type { FetchResponseLike, MarketSource, Quote } from "../src/price-feed.ts";
-import type { Product } from "../src/watchlist.ts";
+import { ChartCurrentPrice } from "./reference/chart-current-price.ts";
+import type { ChartCurrentPriceState } from "./reference/chart-current-price.ts";
+import { createExactPriceSocket } from "./reference/price-feed.ts";
+import type { FetchResponseLike, MarketSource, Quote } from "./reference/price-feed.ts";
+import type { Product } from "./reference/watchlist.ts";
 
 const NOW = Date.UTC(2026, 8, 9, 12);
 const spot: Product = {

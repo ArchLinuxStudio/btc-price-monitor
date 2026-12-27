@@ -14,7 +14,7 @@ function readTimeZone(): string {
   }
 }
 
-export function createChartClock(onZoneChange: () => void) {
+export function createChartClock(onDisplayChange: () => void) {
   const clock = document.querySelector<HTMLTimeElement>("#chart-clock")!;
   const offset = document.querySelector<HTMLElement>("#chart-timezone-offset")!;
   const picker = document.querySelector<HTMLSelectElement>("#chart-timezone")!;
@@ -24,6 +24,7 @@ export function createChartClock(onZoneChange: () => void) {
   picker.value = readTimeZone();
   let formatter = createChartTimeFormatter(picker.value);
   let timer: number | undefined;
+  let pixelRatio = window.devicePixelRatio;
 
   function stop(): void {
     window.clearTimeout(timer);
@@ -33,6 +34,12 @@ export function createChartClock(onZoneChange: () => void) {
   function tick(): void {
     stop();
     if (document.hidden) return;
+    // Some WebViews change density without firing resize or resolution events.
+    // Reuse the visible clock tick as a fallback without another polling timer.
+    if (pixelRatio !== window.devicePixelRatio) {
+      pixelRatio = window.devicePixelRatio;
+      onDisplayChange();
+    }
     const now = Date.now();
     clock.textContent = formatter.clock(now);
     offset.textContent = `(${formatter.offset(now)})`;
@@ -47,7 +54,7 @@ export function createChartClock(onZoneChange: () => void) {
       // This chart can still use the selection when persistent storage is unavailable.
     }
     tick();
-    onZoneChange();
+    onDisplayChange();
   });
   document.addEventListener("visibilitychange", tick);
   window.addEventListener("pagehide", stop);

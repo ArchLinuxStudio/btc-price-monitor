@@ -1,0 +1,18 @@
+{
+  "start": 1767229200000,
+  "products": [
+    {"id":"BTC-USD","symbol":"BTC","name":"Bitcoin","krakenSymbol":"BTC/USD","bitstampSymbol":null,"bitfinexSymbol":null,"fixed":false},
+    {"id":"BTC-USD","symbol":"BTC","name":"Bitcoin","venue":"kraken","krakenSymbol":"BTC/USD","bitstampSymbol":null,"bitfinexSymbol":null,"fixed":false}
+  ],
+  "opens":{"coinbase":100,"kraken":80},
+  "steps":[
+    {"at":0,"source":"coinbaseRest","price":99,"expected":["partial","coinbaseRest",false,-1,null]},
+    {"at":1000,"source":"coinbase","price":105,"expected":["partial","coinbase",false,5,null]},
+    {"at":6000,"source":"kraken","price":120,"expected":["live","coinbase",false,5,50]},
+    {"at":6001,"expected":["live","kraken",false,50,50]},
+    {"at":18000,"source":"coinbaseRest","price":110,"expected":["live","kraken",false,50,50]},
+    {"at":18001,"expected":["partial","coinbaseRest",false,10,50]},
+    {"at":30001,"expected":["reconnecting","coinbaseRest",true,10,50]},
+    {"at":82800000,"expected":["reconnecting","coinbaseRest",true,null,null]}
+  ]
+}

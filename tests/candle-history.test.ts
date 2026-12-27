@@ -14,7 +14,9 @@ import {
   fetchRecentCandleHistory,
   parseBitgetCandles,
   type CandleInterval,
-} from "../src/candle-history.ts";
+} from "./reference/candle-history.ts";
+import { createCandleHistoryLoader as nativeLoader, fetchRecentCandleHistory as nativeRecent } from "../src/candle-history.ts";
+import { nativeHistory } from "../src/candle-native-history.ts";
 import { MARKET_VENUES, type Product } from "../src/watchlist.ts";
 import type { MarketSource } from "../src/price-feed.ts";
 
@@ -231,6 +233,43 @@ test("uses exact native durations and UTC weekly mappings for new source interva
   }), "malformed-response");
 });
 
+test("backward paging uses venue-specific request sizes and retains the whole ordered page", async () => {
+  const hour = 3_600_000;
+  const before = Date.UTC(2026, 10, 1);
+  for (const [source, product, size] of [
+    ["coinbase", BTC_PRODUCT, 300],
+    ["bybit", MU_PRODUCT, 1_000],
+    ["gate", MU_PRODUCT, 1_000],
+    ["okx", { ...MU_PRODUCT, okxSymbol: "MU-USDT-SWAP" }, 300],
+    ["bitget", EURUSD_PRODUCT, 100],
+  ] as const) {
+    const times = Array.from({ length: size }, (_, i) => before - (i + 1) * hour);
+    const loader = createCandleHistoryLoader({
+      product, marketSource: source, interval: "1h",
+      fetchImpl: async url => {
+        const params = new URL(url).searchParams;
+        if (source === "coinbase") {
+          assert.equal(Date.parse(params.get("start")!), before - size * hour);
+          return response(times.map(t => [t / 1_000, 95, 110, 100, 105, 5]));
+        }
+        if (source === "gate") {
+          assert.equal(Number(params.get("from")), (before - size * hour) / 1_000);
+          return response(times.map(t => ({ t: t / 1_000, o: 100, h: 110, l: 95, c: 105, v: 5 })));
+        }
+        assert.equal(Number(params.get("limit")), size);
+        const rows = times.map(t => [String(t), "100", "110", "95", "105"]);
+        if (source === "bybit") return response({ retCode: 0, result: { symbol: "MUUSDT", list: rows } });
+        if (source === "okx") return response({ code: "0", data: rows.map(row => [...row, "1", "2", "3", "1"]) });
+        return response({ code: "00000", data: rows });
+      },
+    });
+    const page = await loader(before);
+    assert.equal(page.capacity, size);
+    assert.equal(page.nextBefore, before - size * hour);
+    assert.deepEqual(page.candles.map(candle => candle.openTime), times.reverse());
+  }
+});
+
 for (const [interval, componentMinutes, count] of [
   ["30m", 15, 2], ["4h", 60, 4], ["1w", 1440, 7],
 ] as const) {
@@ -272,7 +311,9 @@ for (const [interval, componentMinutes, count] of [
     for (const url of queries) assert.equal(url.searchParams.get("granularity"), String(component / 1000));
     assert.equal(queries[0].searchParams.get("start"), new Date(expectedStart).toISOString());
     assert.equal(queries[2].searchParams.get("end"), new Date(expectedStart - 1).toISOString());
-    assert.equal(older.nextBefore, expectedStart - capacity * duration);
+    const olderCapacity = Math.floor(300 / count);
+    assert.equal(older.capacity, olderCapacity);
+    assert.equal(older.nextBefore, expectedStart - olderCapacity * duration);
   });
 }
 
@@ -578,29 +619,76 @@ test("preserves AbortError for already-aborted and in-flight requests", async ()
   ));
 });
 
-test("binds the runtime fetch method to globalThis", async () => {
+test("the chart never uses WebView fetch when the native history command is unavailable", async () => {
   const originalFetch = globalThis.fetch;
-  let observedThis: typeof globalThis | null = null;
-  globalThis.fetch = function fakeFetch(this: typeof globalThis) {
-    observedThis = this;
-    return Promise.resolve(new Response("[]", {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    }));
-  } as typeof fetch;
-
+  let called = false;
+  globalThis.fetch = () => { called = true; throw Error("unexpected external request"); };
   try {
-    const candles = await fetchCandleHistory({
-      product: BTC_PRODUCT,
-      marketSource: "coinbase",
-      interval: "1d",
-      now: () => Date.parse("2026-09-01T12:00:00.000Z"),
-    });
-    assert.deepEqual(candles, []);
-    assert.equal(observedThis, globalThis);
+    const options = { product: BTC_PRODUCT, marketSource: "coinbase", interval: "1d" } as const;
+    await rejectsWithCode(nativeLoader(options)(), "fetch-unavailable");
+    await rejectsWithCode(nativeRecent(options), "fetch-unavailable");
+    assert.equal(called, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("native chart history sends exact series, independent recent repairs and one lazy origin probe", async () => {
+  const calls: { kind: string; id: number; series: string; before?: number }[] = [];
+  const time = Date.UTC(2026, 10, 1);
+  const transport = nativeHistory(async (command, args) => {
+    assert.equal(command, "fetch_market_history");
+    const request = args.request as typeof calls[number];
+    calls.push(request);
+    if (request.kind === "origin") return time - 86_400_000;
+    if (request.before) return { candles: [], nextBefore: 0 };
+    return { candles: [{ openTime: time, open: 99, high: 101, low: 95, close: 100 }], nextBefore: time };
+  });
+  const options = { product: BTC_PRODUCT, marketSource: "coinbase", interval: "1d", now: () => time } as const;
+  const load = nativeLoader(options, undefined, transport);
+  assert.equal((await load()).nextBefore, time);
+  assert.equal((await nativeRecent(options, transport)).candles[0].close, 100);
+  assert.equal((await load(time)).historyComplete, true);
+  assert.equal((await load(time - 86_400_000)).historyComplete, true);
+  assert.deepEqual(calls.map(c => c.kind), ["history", "recent", "history", "origin", "history"]);
+  assert.equal(new Set(calls.map(c => c.id)).size, calls.length);
+  for (const call of calls) {
+    assert.ok(Number.isSafeInteger(call.id));
+    assert.equal(call.series, JSON.stringify(["coinbase", "BTC-USD", "BTC-USD", "1d"]));
+    assert.deepEqual(Object.keys(call).sort(), ["before", "id", "kind", "series"]);
+  }
+});
+
+test("native errors retain retry status and abort cancels only the active request", async () => {
+  const options = { product: BTC_PRODUCT, marketSource: "coinbase", interval: "1d" } as const;
+  const unavailable = nativeHistory(async () => { throw { code: "http", message: "受限", status: 429 }; });
+  await assert.rejects(nativeRecent(options, unavailable),
+    (error: unknown) => error instanceof CandleHistoryError && error.status === 429);
+  const limitedOrigin = nativeHistory(async (_command, { request }) => {
+    if ((request as { kind: string }).kind === "origin") throw { code: "http", message: "受限", status: 403 };
+    return { candles: [], nextBefore: 1 };
+  });
+  const load = nativeLoader(options, undefined, limitedOrigin);
+  assert.equal((await load()).olderRetryAfterMs, 600_000);
+  assert.equal((await load()).olderRetryAfterMs, undefined);
+
+  const controller = new AbortController();
+  const calls: string[] = [];
+  let requestId: number | undefined;
+  const pending = nativeHistory(async (command, args) => {
+    calls.push(command);
+    if (command === "cancel_market_history") {
+      assert.equal(args.id, requestId);
+      return;
+    }
+    requestId = (args.request as { id: number }).id;
+    return new Promise(() => {});
+  });
+  const request = nativeRecent({ ...options, signal: controller.signal }, pending);
+  controller.abort();
+  await assert.rejects(request, { name: "AbortError" });
+  await assert.rejects(nativeRecent({ ...options, signal: controller.signal }, pending), { name: "AbortError" });
+  assert.deepEqual(calls, ["fetch_market_history", "cancel_market_history"]);
 });
 
 test("wraps ordinary transport failures without changing abort failures", async () => {

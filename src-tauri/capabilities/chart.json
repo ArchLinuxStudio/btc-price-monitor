@@ -8,6 +8,15 @@
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "allow-get-chart-selection",
-    "allow-close-chart-window"
+    "allow-close-chart-window",
+    "allow-set-chart-fullscreen",
+    "allow-start-market-feed",
+    "allow-update-market-feed",
+    "allow-fetch-market-history",
+    "allow-cancel-market-history",
+    "allow-read-candle-history",
+    "allow-write-candle-history",
+    "allow-candle-migration-status",
+    "allow-import-candle-history"
   ]
 }

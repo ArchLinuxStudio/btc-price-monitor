@@ -32,15 +32,19 @@ cargo clippy --locked --all-targets --manifest-path src-tauri\Cargo.toml -- -D w
 git diff --check
 ```
 
-Run the frontend checks on the workflow's Node.js version before tagging. The current matrix uses Node 20, where tests must supply their own WebSocket implementation. Finish `npm run check` before starting Rust checks. The frontend build replaces `dist/` and Tauri reads that directory at compile time.
+Run the frontend checks on the workflow's Node.js version before tagging. The current matrix uses Node 20, where tests must supply their own WebSocket implementation. Finish `npm run check` before starting Rust checks. Keep `tests/reference/` and `tests/market-replay.json` in the checkout for the migration comparisons. They are excluded from the packaged frontend. The frontend build replaces `dist/` and Tauri reads that directory at compile time.
 
-Windows NSIS build:
+For an optional read-only market connectivity check, see [exchange network diagnostics](KNOWN_ISSUES.md#exchange-network-diagnostics). It requires public exchange access and does not launch the desktop application.
+
+Build the Windows NSIS package with the standard command.
 
 ```powershell
 npm.cmd run build:windows
 ```
 
 Output is under `src-tauri/target/release/bundle/nsis/`. macOS and Linux bundles must be built on suitable target runners/systems; do not relabel a Windows artifact or otherwise fabricate cross-platform bundles.
+
+The user requested standard Windows packages only on 2026-12-27. Build the standard NSIS installer with `npm.cmd run build:windows`, verify that `INSTALLWEBVIEW2MODE` is `downloadBootstrapper`, and preserve its checksum. The installer detects WebView2 and downloads the Microsoft bootstrapper if needed. Skip the separate offline bundle step. The five-platform release matrix stays unchanged.
 
 Local desktop builds through the npm scripts remap Rust source paths for the developer's home, Cargo directory and checkout. Release builds of the Windows temperature helper omit the debug symbol path.
 

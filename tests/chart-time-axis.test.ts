@@ -84,6 +84,30 @@ test("sparse candles mark actual session opens at local month and year changes",
   assert.equal(shiftedOpen.label, "09:00", "history prepend and truncation invalidate a changed predecessor");
 });
 
+test("a second pass over ten thousand visible candles reuses every time mark", () => {
+  const formatter = createChartTimeFormatter("UTC");
+  const candles = Array.from({ length: 10_000 }, (_, index) => ({ openTime: firstOpen + index * hour }));
+  const markAt = (index: number) => formatter.tickMark(candles[index], candles[index - 1]?.openTime ?? null, false);
+  const firstPass = candles.map((_, index) => markAt(index));
+  for (let index = 0; index < candles.length; index++) {
+    assert.strictEqual(markAt(index), firstPass[index]);
+  }
+});
+
+test("cached marks follow history prepends, interval changes and the active timezone", () => {
+  const formatter = createChartTimeFormatter("UTC");
+  const candle = { openTime: Date.UTC(2026, 0, 2, 9, 30) };
+  const intraday = formatter.tickMark(candle, null, false);
+  assert.equal(intraday.label, "09:30");
+  assert.equal(formatter.tickMark(candle, candle.openTime - 12 * hour, false).label, "2");
+  assert.equal(formatter.tickMark(candle, null, false).label, "09:30");
+  assert.equal(formatter.tickMark(candle, null, true).label, "2");
+  assert.deepEqual(formatter.tickMark(candle, null, false), intraday);
+  const otherZone = createChartTimeFormatter(DEFAULT_CHART_TIME_ZONE);
+  assert.equal(otherZone.tickMark(candle, null, false).label, "17:30");
+  assert.equal(formatter.tickMark(candle, null, false).label, "09:30");
+});
+
 test("an unconfirmed loaded edge gets an ordinary date instead of an origin flag", () => {
   const layout = hourlyLayout({ start: -119, count: 120 }, 240, plot, measureDate, null);
   assert.deepEqual(layout, {

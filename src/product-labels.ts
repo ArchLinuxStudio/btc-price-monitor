@@ -1,5 +1,5 @@
-import type { Product, ProductQuoteCurrency } from "./watchlist.js";
-import type { MarketSource } from "./price-feed.js";
+import type { Product, ProductQuoteCurrency } from "./product-model.js";
+import type { MarketSource } from "./price-feed-types.js";
 
 export const marketSourceNames: Readonly<Record<MarketSource, string>> = Object.freeze({
   coinbase: "Coinbase", kraken: "Kraken", bitstamp: "Bitstamp", bitfinex: "Bitfinex",
@@ -21,13 +21,6 @@ export function productDisplaySymbol(
 
 export function productQuoteCurrency(product: Pick<Product, "quoteCurrency">): ProductQuoteCurrency {
   return product.quoteCurrency ?? "USD";
-}
-
-export function watchlistCurrencyLabel(products: readonly Product[]): { text: string; description: string } {
-  const currencies = [...new Set(products.map(productQuoteCurrency))];
-  if (!currencies.length) return { text: "USD", description: "美元计价" };
-  const text = currencies.length > 2 ? "多币种" : currencies.sort().join("/");
-  return { text, description: `计价货币为 ${currencies.join("、")}` };
 }
 
 /** Unit of the quantity field returned by this venue's candle endpoint. */

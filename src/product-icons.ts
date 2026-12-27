@@ -1,4 +1,4 @@
-import type { Product } from "./watchlist.js";
+import type { Product } from "./product-model.js";
 import { PRODUCT_ICON_FILES, PRODUCT_ICON_DARK_FILES } from "./product-icon-catalog.js";
 
 export interface ProductIcon {

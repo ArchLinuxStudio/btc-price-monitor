@@ -5,6 +5,7 @@ import {
   formatNetworkRate,
   formatTemperature,
   formatUsage,
+  MetricIndicators,
   normalizeSystemMetrics,
   SystemMetricsPoller,
 } from "../src/system-metrics.ts";
@@ -113,6 +114,46 @@ test("compact formats use decimal byte rates and retain unavailable markers", ()
   assert.equal(formatUsage(null), "—");
   assert.equal(formatTemperature(52.2), "52°C");
   assert.equal(formatTemperature(null), "—");
+});
+
+test("usage and temperature indicators follow the displayed reading and recover independently", () => {
+  const indicators = new MetricIndicators();
+  for (const [key, warning, critical] of [
+    ["cpuUsagePercent", 90, 98], ["gpuUsagePercent", 90, 98], ["memoryUsagePercent", 90, 98],
+    ["cpuTemperatureC", 80, 90], ["gpuTemperatureC", 80, 90], ["memoryTemperatureC", 60, 70],
+  ] as const) {
+    for (const [value, expected] of [
+      [warning - 0.6, "normal"], [warning - 0.5, "warning"], [warning, "warning"],
+      [critical - 1, "warning"], [critical, "critical"], [warning - 1, "normal"],
+    ] as const) {
+      assert.equal(indicators.state(key, { ...sample(), [key]: value }), expected, key);
+    }
+  }
+});
+
+test("stopped fans need a high reading from their own sensor and network rates have no assumed ceiling", () => {
+  const indicators = new MetricIndicators();
+  const hot = { ...sample(), cpuFanRpm: 0, gpuFanRpm: 0, cpuTemperatureC: 80, gpuTemperatureC: 42 };
+  assert.equal(indicators.state("cpuFanRpm", hot), "critical");
+  assert.equal(indicators.state("gpuFanRpm", hot), "normal");
+  assert.equal(indicators.state("gpuFanRpm", { ...hot, gpuTemperatureC: 98 }), "critical");
+  assert.equal(indicators.state("cpuFanRpm", { ...hot, cpuTemperatureC: null }), "normal");
+  assert.equal(indicators.state("cpuFanRpm", { ...hot, cpuFanRpm: 1225 }), "normal");
+  assert.equal(indicators.state("uploadBytesPerSecond", { ...hot, uploadBytesPerSecond: 0 }), "normal");
+  assert.equal(indicators.state("downloadBytesPerSecond", { ...hot, downloadBytesPerSecond: 1e12 }), "normal");
+});
+
+test("previously observed readings flag loss and stale samples without flagging unsupported sensors", () => {
+  const indicators = new MetricIndicators();
+  assert.equal(indicators.state("gpuFanRpm", null), "missing");
+  assert.equal(indicators.state("gpuFanRpm", sample()), "normal");
+  assert.equal(indicators.state("memoryTemperatureC", sample()), "missing");
+  const invalid = normalizeSystemMetrics({ ...sample(), gpuFanRpm: -1 }, 10_000);
+  assert.equal(indicators.state("gpuFanRpm", invalid), "lost");
+  const stale = normalizeSystemMetrics(sample(), 13_001);
+  assert.equal(indicators.state("gpuFanRpm", stale), "lost");
+  assert.equal(indicators.state("memoryTemperatureC", stale), "missing");
+  assert.equal(indicators.state("gpuFanRpm", sample()), "normal");
 });
 
 test("overlapping refreshes share one flight and clear expired data while it is pending", async () => {

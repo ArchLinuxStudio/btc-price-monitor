@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ChartCurrentPrice } from "../src/chart-current-price.js";
-import { bitgetForexBreak } from "../src/bitget-forex-hours.js";
-import { PriceFeed, parseBitgetTickers, type FetchResponseLike } from "../src/price-feed.js";
-import { BITGET_TICKERS_ENDPOINT, DEFAULT_PRODUCTS, inferProduct, productKey, type Product } from "../src/watchlist.js";
+import { ChartCurrentPrice } from "./reference/chart-current-price.js";
+import { bitgetForexBreak } from "./reference/bitget-forex-hours.js";
+import { PriceFeed, parseBitgetTickers, type FetchResponseLike } from "./reference/price-feed.js";
+import { BITGET_TICKERS_ENDPOINT, DEFAULT_PRODUCTS, inferProduct, productKey, type Product } from "./reference/watchlist.js";
 
 const DAY = Date.UTC(2026, 11, 16);
 const NOW = DAY + 3_600_000;

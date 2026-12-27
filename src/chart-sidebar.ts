@@ -1,6 +1,7 @@
-import type { Candle } from "./candle-history.js";
-import { toolNames, type ChartDrawingController } from "./chart-drawing-controller.js";
-import type { ChartDrawing } from "./chart-drawings.js";
+import type { Candle } from "./candle-intervals.js";
+import { toolNames } from "./chart-drawing-tools.js";
+import type { ChartDrawingController } from "./chart-drawing-controller.js";
+import { isFibTimeTool, type ChartDrawing } from "./chart-drawing-model.js";
 import { formatAxisPrice } from "./chart-price-axis.js";
 import type { ChartSelection } from "./chart-selection.js";
 import type { ChartTimeFormatter } from "./chart-timezone.js";
@@ -9,6 +10,17 @@ import { createProductIcon } from "./product-icons.js";
 import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 
 type Panel = "data" | "objects";
+
+function drawingLockButton(index: number, name: string, locked: boolean, allLocked: boolean): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "drawing-padlock";
+  button.dataset.lockIndex = String(index);
+  button.setAttribute("aria-pressed", String(locked));
+  button.setAttribute("aria-label", allLocked ? `已锁定所有图形，${name}` : `${locked ? "解锁" : "锁定"}${name}`);
+  button.append(document.querySelector("#lock-all-drawings svg")!.cloneNode(true));
+  return button;
+}
 
 export function createChartSidebar(controller: ChartDrawingController, clock: { readonly formatter: ChartTimeFormatter }) {
   const side = document.querySelector<HTMLElement>(".chart-sidebar")!;
@@ -48,6 +60,8 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   let shownFormatter: ChartTimeFormatter | undefined;
   let selected = -1;
   let editable = false;
+  let allLocked = false;
+  let shownAllLocked = false;
 
   function setText(element: HTMLElement, value: string): void {
     if (element.textContent !== value) element.textContent = value;
@@ -86,10 +100,12 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   function showObjects(): void {
     if (active !== "objects") return;
     const focused = document.activeElement;
-    const focusIndex = focused instanceof HTMLButtonElement && list.contains(focused) ? focused.dataset.objectIndex : undefined;
-    if (shownDrawings !== drawings || shownFormatter !== clock.formatter) {
+    const focusData = focused instanceof HTMLButtonElement && list.contains(focused) ? focused.dataset : undefined;
+    const focusIndex = focusData?.objectIndex ?? focusData?.lockIndex;
+    if (shownDrawings !== drawings || shownFormatter !== clock.formatter || shownAllLocked !== allLocked) {
       shownDrawings = drawings;
       shownFormatter = clock.formatter;
+      shownAllLocked = allLocked;
       const fragment = document.createDocumentFragment();
       for (let index = drawings.length - 1; index >= 0; index--) {
         const drawing = drawings[index];
@@ -102,25 +118,31 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
         label.textContent = drawing.text ?? toolNames[drawing.tool];
         button.append(label);
         const value = document.createElement("small");
-        value.textContent = drawing.tool === "vertical"
-          ? clock.formatter.detail(drawing.start.time)
+        value.textContent = drawing.tool === "vertical" || drawing.tool === "date-range" || isFibTimeTool(drawing.tool)
+          ? clock.formatter.detail(drawing.tool === "trend-fib-time" && drawing.third ? drawing.third.time : drawing.start.time)
           : formatAxisPrice(drawing.start.price, undefined, undefined, productPriceDigits(selection?.product));
         button.append(value);
+        const name = `${label.textContent}，${value.textContent}`;
+        const lock = drawingLockButton(index, name, allLocked || !!drawing.locked, allLocked);
         const item = document.createElement("li");
-        item.append(button);
+        item.append(button, lock);
         fragment.append(item);
       }
       list.replaceChildren(fragment);
       count.textContent = "绘图 (" + drawings.length + ")";
       empty.hidden = drawings.length > 0;
     }
-    for (const button of list.querySelectorAll<HTMLButtonElement>("button")) {
+    for (const button of list.querySelectorAll<HTMLButtonElement>("[data-object-index]")) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.objectIndex) === selected));
       button.disabled = !editable;
     }
+    for (const lock of list.querySelectorAll<HTMLButtonElement>("[data-lock-index]")) {
+      lock.disabled = !editable || allLocked;
+    }
     remove.disabled = selected < 0 || !editable;
     if (focusIndex !== undefined && focused && !focused.isConnected) {
-      const next = list.querySelector<HTMLButtonElement>('[data-object-index="' + Math.min(Number(focusIndex), drawings.length - 1) + '"]');
+      const attribute = focusData?.lockIndex !== undefined && !allLocked ? "data-lock-index" : "data-object-index";
+      const next = list.querySelector<HTMLButtonElement>(`[${attribute}="${Math.min(Number(focusIndex), drawings.length - 1)}"]`);
       (next && !next.disabled ? next : objectButton).focus({ preventScroll: true });
     }
   }
@@ -159,15 +181,18 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   side.addEventListener("keydown", handleEscape);
   details?.addEventListener("keydown", handleEscape);
   list.addEventListener("click", event => {
-    const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("button[data-object-index]");
-    if (button && !button.disabled) {
-      const drawing = drawings[Number(button.dataset.objectIndex)];
-      if (drawing) controller.selectObject(drawing);
-    }
+    const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("button");
+    if (!button || button.disabled) return;
+    const { objectIndex, lockIndex } = button.dataset;
+    const drawing = drawings[Number(objectIndex ?? lockIndex)];
+    if (!drawing) return;
+    if (lockIndex !== undefined) controller.toggleDrawingLock(drawing);
+    else controller.selectObject(drawing);
   });
   remove.addEventListener("click", () => {
-    controller.removeSelected(false);
-    (list.querySelector<HTMLButtonElement>("button:enabled") ?? objectButton).focus({ preventScroll: true });
+    if (controller.removeSelected(false)) {
+      (list.querySelector<HTMLButtonElement>("[data-object-index]:enabled") ?? objectButton).focus({ preventScroll: true });
+    }
   });
   list.addEventListener("keydown", event => {
     const target = event.target;
@@ -176,11 +201,12 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
       controller.removeSelected(false);
     }
   });
-  controller.observeObjects((next, index, enabled) => {
-    if (next === drawings && index === selected && editable === enabled) return;
+  controller.observeObjects((next, index, enabled, locked) => {
+    if (next === drawings && index === selected && editable === enabled && allLocked === locked) return;
     drawings = next;
     selected = index;
     editable = enabled;
+    allLocked = locked;
     showObjects();
   });
 

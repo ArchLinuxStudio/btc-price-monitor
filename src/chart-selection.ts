@@ -1,7 +1,7 @@
-import type { MarketSource } from "./price-feed.js";
+import type { MarketSource } from "./price-feed-types.js";
 import {
   inferProduct, getOkxSymbol, isMarketVenue, normalizeBitgetForexProduct, venueInstrument, venueSupportsProduct, type Product,
-} from "./watchlist.js";
+} from "./product-model.js";
 
 const SPOT_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9._-]{0,63})-USD$/;
 const PERPETUAL_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9.]{0,39})-USDT-PERP$/;

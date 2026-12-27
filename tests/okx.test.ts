@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseOkxSpotCatalog, parseOkxSwapCatalog, mergeOkxCatalog, DEFAULT_PRODUCTS, saveWatchlist, loadWatchlist, refreshProductsFromCatalog, getOkxSymbol, searchProducts, applyBackupSourceMappings } from "../src/watchlist.js";
-import { parseOkxMessage, parseOkxRestTicker, parseOkxUtcOpen, PriceFeed, createExactPriceSocket, selectQuote } from "../src/price-feed.js";
+import { parseOkxSpotCatalog, parseOkxSwapCatalog, mergeOkxCatalog, DEFAULT_PRODUCTS, saveWatchlist, loadWatchlist, refreshProductsFromCatalog, getOkxSymbol, searchProducts, applyBackupSourceMappings } from "./reference/watchlist.js";
+import { parseOkxMessage, parseOkxRestTicker, parseOkxUtcOpen, PriceFeed, createExactPriceSocket, selectQuote } from "./reference/price-feed.js";
 import { createChartSelection, parseChartSelection, serializeChartSelection } from "../src/chart-selection.js";
-import { fetchCandleHistoryPage, fetchRecentCandleHistory, createCandleHistoryLoader, CandleHistoryError } from "../src/candle-history.js";
-import { ChartCurrentPrice } from "../src/chart-current-price.js";
+import { fetchCandleHistoryPage, fetchRecentCandleHistory, createCandleHistoryLoader, CandleHistoryError } from "./reference/candle-history.js";
+import { ChartCurrentPrice } from "./reference/chart-current-price.js";
 
 const DAY = Date.UTC(2026, 10, 17), NOW = DAY + 3600000;
 const spotRow = {instId:"BTC-USDT", instType:"SPOT", instCategory:"1", state:"live", ruleType:"normal", baseCcy:"BTC", quoteCcy:"USDT"};

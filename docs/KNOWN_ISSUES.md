@@ -32,9 +32,9 @@ The [v1.8.2 workflow](https://github.com/ArchLinuxStudio/btc-price-monitor/actio
 
 The user confirmed Windows CPU temperature readings on an earlier build. Installed-app checks still include the bundled PawnIO driver, fan readings, login startup, sections, drawing tools, history loading and multi-device sync. The [current handoff](CURRENT_STATE.md) distinguishes automated coverage from native runtime checks.
 
-**Impact:** Tray integration, WebView networking/CORS, fonts, and window-manager behavior may differ by target.
+**Impact:** Tray integration, native TLS and proxy handling, fonts, and window-manager behavior may differ by target.
 
-**Not fully verified:** The fixed ES2025 output and runtime API surface on the minimum supported macOS 12.x system WKWebView and representative Linux WebKitGTK versions; Bitstamp/Bybit/Gate/OKX/Bitget REST CORS under macOS WKWebView/Linux WebKit; Bybit/Gate/OKX public WebSockets and historical K-line requests; the stock-perpetual search/add/display flow; the compact tray-opened About window and its exact-URL repository opener; quote-row mouse drag ordering in a real Tauri WebView on each platform; the pointer-captured screen/work-area-bounded quote-height drag under macOS/Linux window managers; the new chart/main dual-window placement, maximize, always-on-top, close-to-hide, wheel/keyboard zoom, and pointer-captured candle pan interaction in a packaged Tauri runtime outside Windows; and all Wayland tray/always-on-top combinations on those platforms. The release workflow checks the macOS 12.0 deployment target in the generated DMGs. Testing on macOS 12.x still requires a compatible machine.
+**Not fully verified:** The fixed ES2025 output and runtime API surface on the minimum supported macOS 12.x system WKWebView and representative Linux WebKitGTK versions; native proxy and TLS behavior on macOS and Linux, Bybit/Gate/OKX public WebSockets and historical K-line requests; the stock-perpetual search/add/display flow; the compact tray-opened About window and its exact-URL repository opener; quote-row mouse drag ordering in a real Tauri WebView on each platform; the pointer-captured screen/work-area-bounded quote-height drag under macOS/Linux window managers; the new chart/main dual-window placement, maximize, always-on-top, close-to-hide, wheel/keyboard zoom, and pointer-captured candle pan interaction in a packaged Tauri runtime outside Windows; and all Wayland tray/always-on-top combinations on those platforms. The release workflow checks the macOS 12.0 deployment target in the generated DMGs. Testing on macOS 12.x still requires a compatible machine.
 
 **Next direction:** Provide packages for user-performed acceptance on real target systems, including macOS 12.x; automated checks must not take over the user's desktop. Do not “fix” a platform by widening CSP or claiming TypeScript `target` supplies runtime polyfills.
 
@@ -56,9 +56,9 @@ The chart loads history for Coinbase, Bybit, Gate, OKX and Bitget. A bound row c
 
 **Impact:** BTC/ETH can temporarily have no chart while a backup USD exchange is the active displayed source, even though the main live price remains available.
 
-**Reason:** This first requested slice preserves exact-source truth and uses only already allowlisted browser-safe candle endpoints. Falling back to Coinbase would make the chart describe a different exchange than the clicked quote; Bitfinex REST is already rejected for missing WebView CORS.
+The current native candle transport covers the five approved exchange families only. A cross-exchange substitution would make the chart describe a different product or provider.
 
-**Next direction:** Add a provider only with a product request, current official exact-symbol/history semantics, target-WebView CORS evidence or a narrowly allowlisted native proxy, and parser/security tests. Never “solve” this limitation with cross-source substitution, a guessed symbol, or wildcard CSP.
+**Next direction:** Add a provider only with a product request, current official exact-symbol/history semantics, narrowly scoped native requests, and parser/security tests. Never “solve” this limitation with cross-source substitution, a guessed symbol, or wildcard CSP.
 
 ## Current-candle synchronization: remaining data and acceptance limits
 
@@ -68,9 +68,11 @@ The chart loads history for Coinbase, Bybit, Gate, OKX and Bitget. A bound row c
 
 **Remaining boundary:** Quote updates only contain observed last prices, so the source's recent OHLC refresh repairs missed extrema and closed buckets. After a prolonged outage the bounded recent page may leave a real history gap; never interpolate it. No valid quote means no guide, and stale values say “报价滞后”. Packaged and macOS/Linux live-provider acceptance remains incomplete.
 
-## Chart history is intentionally bounded per viewing session
+## Chart history availability and loading time
 
-Zooming out or panning toward older history loads one page at a time from the selected exchange. Each page renders as it arrives. After four pages that each fill the available capacity and advance the cursor, the chart waits 500ms before continuing. Capacity defaults to 240 candles. Coinbase aggregates have smaller pages and Bitget returns up to 100 intraday or 90 daily candles. The 4,800-candle cache limit describes local storage for this view. Exchange history can extend further.
+Zooming out or panning toward older history reads eligible local data or loads one page at a time from the selected exchange. Each page renders as it arrives. Productive network batches credit request time toward a 500ms interval. Fully cached batches skip this delay. The chart keeps loaded history in memory for the selected series without a fixed total. Very large ranges, especially at minute intervals, take more time and memory. Reset or return to the latest candles to stop outstanding demand.
+
+Historical candles remain cached until replaced or removed outside the app. Exchange corrections to older candles may therefore remain unseen. The chart always requests a fresh snapshot for the latest page and falls back to network requests if a cache lookup fails. A full disk or removal of application data can interrupt persistence. The one-time import only sees legacy ranges that are still accessible in this app's WebView under the same OS account. The old store remains intact and may occupy extra disk space. The cache does not enable offline market data startup.
 
 **Sparse history:** An empty Coinbase/Gate bounded window advances the scanned range without fabricating candles or alone proving the instrument exhausted. A valid Bybit/OKX/Bitget end-only older-history empty result covers all earlier timestamps and can confirm completion. If a four-page batch contains sparse/empty pages and remains insufficient with unconfirmed origin, the user can continue loading. Network failures retain the chart and allow retry. Provider proof rules are authoritative in `MARKET_DATA.md`.
 
@@ -78,9 +80,9 @@ Zooming out or panning toward older history loads one page at a time from the se
 
 **Origin evidence limitations:** Coinbase trade-ID/cursor verification and Gate contract creation metadata give conservative same-source lower bounds. Bybit/OKX/Bitget end-only older-history empty results cover all older timestamps. Coinbase/Gate probe only on the first empty page, so nonempty short pages no longer wait for origin metadata before rendering. That empty-page origin query can still wait on the provider. A missing/failed/contradictory metadata probe leaves origin unconfirmed and the status says so; reloading creates a new probe opportunity. Do not replace this with one empty window, `before=0` Coinbase trades, Bybit formal `launchTime`, or a cache cap. Metadata 429/403 preserve candles and impose a one-time navigation cooldown. See `MARKET_DATA.md` for the precise contract and `CURRENT_STATE.md` for current verification.
 
-**Advance buffer:** The selected chart targets two viewport widths of older candles (`ceil(viewport.count × 2)`, clamped to 480–1,920), refilling by whole pages (usually 720 total at the initial latest-120 view, with 600 candles before that view), with a 250ms delay between speculative pages. Empty/nonadvancing/error responses or four insufficient sparse pages pause prefetch; full productive pages do not consume that sparse budget, and successful demand can resume it. HTTP 429/403 pause older requests for 60 seconds/10 minutes in the current navigation instance. This is not a provider-wide limiter across deliberate chart reloads, main feeds, or other applications. Slow provider responses, sparse history and fast navigation beyond the adaptive buffer can still require a visible load; the chart does not promise an offline copy of all exchange history.
+**Advance buffer:** The selected chart targets two viewport widths of older candles (`ceil(viewport.count × 2)`, clamped to 480–1,920), refilling by whole pages with a 250ms interval between speculative network starts. Local hits can continue immediately. Empty/nonadvancing/error responses or four insufficient sparse pages pause prefetch. Full productive pages do not consume that sparse budget, and successful demand can resume it. HTTP 429/403 pause older requests for 60 seconds/10 minutes in the current navigation instance. This is not a provider-wide limiter across deliberate chart reloads, main feeds, or other applications. Slow provider responses, sparse history and fast navigation beyond the adaptive buffer can still require a visible load; the chart does not promise an offline copy of all exchange history.
 
-**Zoom distinction:** The 4,800-candle limit bounds real cached data, not visual slots. The completed extra-space refinement permits further compression after all retained history fits; see the zoom-reserve decision in `DECISIONS.md` and current tests/evidence in `CURRENT_STATE.md`. Do not restore the earlier all-240 initial viewport, full-series zoom ceiling or fixed 12px body-width cap as workarounds.
+Once older history is exhausted, the chart can still zoom out to show blank space beside the available candles. The visual reserve is relative to the loaded series size. See the zoom-reserve decision in `DECISIONS.md`.
 
 ## Stock-related products are exchange derivatives, not shares
 
@@ -88,7 +90,7 @@ Zooming out or panning toward older history loads one page at a time from the se
 
 **Impact:** Contract price, trading hours, funding, leverage, liquidity, regional eligibility, and counterparty risk can differ from the underlying stock. Availability can also change by exchange or jurisdiction.
 
-**Current behavior:** Search and selected rows identify this class with `.P` and `USDT永续`; mixed watchlists show `USD/USDT`. Daily change uses the selected contract exchange's own UTC+0 open. The app never claims share ownership and never borrows a stock-market open.
+**Current behavior:** Each watchlist row includes the quote currency in its ticker and marks perpetuals with `.P`. The exchange appears below the ticker. Daily change uses the selected contract exchange's own UTC+0 open. The app never claims share ownership and never borrows a stock-market open.
 
 **Constraint:** Bybit/Gate/OKX equity symbols merge only when their canonical ticker, class, market type and quote currency agree. Similar aliases such as `AAPL` and `AAPLX` remain separate products rather than guessed equivalents. Other OKX perpetual classes have distinct IDs.
 
@@ -134,15 +136,11 @@ Linux also reads [hwmon](https://docs.kernel.org/hwmon/sysfs-interface.html) fan
 
 **Next direction:** Remove it consistently in a scoped maintenance change, or document a renewed caller if the product requirement changes.
 
-## Windows development network diagnostics
+## Exchange network diagnostics
 
-**Symptom:** Node/CLI WebSocket calls can time out or report certificate-chain errors while the Tauri WebView works.
+Both REST and WebSocket upgrades use the Rust client. Native TLS trust and proxy behavior may differ from the browser, especially with PAC, WPAD, protocol-specific settings or private CA certificates. The client uses bundled public roots. It builds its proxy configuration at startup. Never hardcode proxy addresses or disable certificate verification.
 
-**Cause:** Windows WebView2 follows system Internet Settings proxy behavior; Node/CLI behavior and CA configuration can differ. At an earlier Windows checkpoint, a system proxy was enabled; that address was environment evidence, not application configuration.
-
-**Already ruled out historically:** A generic WebSocket echo endpoint was reachable while some exchange direct paths were not, so “WebSocket is globally disabled” was not the cause.
-
-**Workaround:** Diagnose the active proxy/CA path separately for CLI and WebView. Never hardcode the developer's proxy or disable TLS verification in product code.
+For a deliberate read-only check against public exchanges, run `cargo test --locked --manifest-path src-tauri/Cargo.toml live_market_smoke -- --ignored --nocapture`. It prints availability, counts and connection results. Check each provider separately since quiet markets may not send a trade during the observation period. The test does not start a WebView or read stored watchlists.
 
 ## Benign MSVC linker message
 

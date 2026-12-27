@@ -84,13 +84,29 @@ test("new headers split at the chosen listing, support empty sections and have d
   assert.equal(sectionName("📈".repeat(70)), "📈".repeat(60));
 });
 
-test("adding a product below a header or quote reveals its group without disturbing other rows", () => {
+test("header and quote additions append before the next divider and retain insertion order on reload", () => {
   const rows = [first, btc, second, cnh];
-  assert.deepEqual(insertWatchProduct(rows, pinned, first.id), [first, pinned, btc, second, cnh]);
-  assert.deepEqual(insertWatchProduct(rows, pinned, btc), [first, btc, pinned, second, cnh]);
-  assert.deepEqual(insertWatchProduct(rows, pinned, second.id), [first, btc, expanded, pinned, cnh]);
+  const added = insertWatchProduct(rows, eth, first.id);
+  assert.deepEqual(added, [first, btc, eth, second, cnh]);
+  const expected = [first, btc, eth, pinned, second, cnh];
+  for (const anchor of [first.id, btc, eth]) {
+    const next = insertWatchProduct(added, pinned, anchor);
+    assert.deepEqual(next, expected);
+    const storage = memoryStorage();
+    saveWatchRows(next, storage);
+    assert.deepEqual(loadWatchRows([btc, eth, pinned, cnh], storage), expected);
+  }
+});
+
+test("additions respect empty, ungrouped and folded sections and reveal only the destination", () => {
+  assert.deepEqual(insertWatchProduct([first, second, cnh], btc, first.id), [first, btc, second, cnh]);
+  assert.deepEqual(insertWatchProduct([btc, eth, second, cnh], pinned, btc), [btc, eth, pinned, second, cnh]);
+  const folded = { ...first, collapsed: true };
+  const rows = [folded, btc, second, cnh];
+  assert.deepEqual(insertWatchProduct(rows, pinned, folded.id), [first, btc, pinned, second, cnh]);
+  assert.deepEqual(insertWatchProduct(rows, pinned, second.id), [folded, btc, expanded, cnh, pinned]);
   for (const anchor of [null, "missing"]) {
-    assert.deepEqual(insertWatchProduct(rows, eth, anchor), [first, btc, expanded, cnh, eth]);
+    assert.deepEqual(insertWatchProduct(rows, eth, anchor), [folded, btc, expanded, cnh, eth]);
   }
   assert.deepEqual(insertWatchProduct(rows, cnh, btc), rows);
   assert.deepEqual(insertWatchProduct([], btc, null), [btc]);

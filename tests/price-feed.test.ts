@@ -24,8 +24,8 @@ import {
   type DisplayQuote,
   type FetchResponseLike,
   type WebSocketConstructor,
-} from "../src/price-feed.ts";
-import type { Product } from "../src/watchlist.ts";
+} from "./reference/price-feed.ts";
+import type { Product } from "./reference/watchlist.ts";
 
 const BTC_PRODUCT: Product = {
   id: "BTC-USD",

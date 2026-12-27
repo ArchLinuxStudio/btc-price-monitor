@@ -7,6 +7,7 @@
     "resources": { "resources/temperature-helper/": "temperature-helper/", "../native/pawnio/NOTICE.txt": "licenses/PawnIO-NOTICE.txt" },
     "targets": ["nsis"],
     "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
       "nsis": {
         "installMode": "perMachine",
         "installerHooks": "windows/hooks.nsh",

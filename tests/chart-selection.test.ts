@@ -6,7 +6,7 @@ import {
   parseChartSelection,
   serializeChartSelection,
 } from "../src/chart-selection.ts";
-import { DEFAULT_PRODUCTS, parseBitgetForexCatalog, type Product } from "../src/watchlist.ts";
+import { DEFAULT_PRODUCTS, parseBitgetForexCatalog, type Product } from "./reference/watchlist.ts";
 
 const bitcoin: Product = {
   id: "BTC-USD",

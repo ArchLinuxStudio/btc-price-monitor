@@ -15,10 +15,9 @@
           <div class="connection" data-tauri-drag-region="deep">
             <span class="live-dot is-connecting" id="live-dot" aria-hidden="true"></span>
             <span class="status-text" id="status-text" role="status" aria-live="polite">LINK</span>
-            <span class="market-label" id="market-label" aria-label="美元计价">USD</span>
-            <span class="source-label" id="source-label" aria-label="等待行情来源">—</span>
           </div>
-          <span aria-hidden="true"></span>
+          <time class="watchlist-clock" id="watchlist-clock" aria-live="off"></time>
+          <time class="watchlist-date" id="watchlist-date" aria-live="off"></time>
           <span class="baseline-label" aria-label="涨跌幅以 UTC+0 当天 00:00 的价格为基准">Δ UTC+0</span>
           <span class="sr-only" id="update-time">等待首笔行情</span>
         </div>
@@ -120,15 +119,15 @@
             <span class="system-metric-value" id="download-rate" aria-hidden="true">—</span>
           </div>
         </div>
-        <div class="system-metric" id="system-cpu" role="group" aria-label="CPU 使用率、温度不可用">
-          <span class="system-metric-label" aria-hidden="true">CPU</span>
-          <span class="system-metric-value" id="cpu-usage" aria-hidden="true">—</span>
-          <span class="system-metric-temperature" id="cpu-temperature" aria-hidden="true">—</span>
-        </div>
         <div class="system-metric" id="system-memory" role="group" aria-label="内存使用率、温度不可用">
           <span class="system-metric-label" aria-hidden="true">内存</span>
           <span class="system-metric-value" id="memory-usage" aria-hidden="true">—</span>
           <span class="system-metric-temperature" id="memory-temperature" aria-hidden="true">—</span>
+        </div>
+        <div class="system-metric" id="system-cpu" role="group" aria-label="CPU 使用率、温度不可用">
+          <span class="system-metric-label" aria-hidden="true">CPU</span>
+          <span class="system-metric-value" id="cpu-usage" aria-hidden="true">—</span>
+          <span class="system-metric-temperature" id="cpu-temperature" aria-hidden="true">—</span>
         </div>
         <div class="system-metric" id="system-gpu" role="group" aria-label="显卡使用率、温度不可用">
           <span class="system-metric-label" aria-hidden="true">GPU</span>
@@ -143,7 +142,7 @@
           <span class="system-metric-label" aria-hidden="true">GPU 风扇</span>
           <span class="system-metric-value" id="gpu-fan-rpm" aria-hidden="true">—</span>
         </div>
-        <span class="sr-only" id="system-metrics-help">上传和下载速率按字节每秒显示，温度单位为摄氏度。风扇转速以每分钟转数（RPM）显示，同一设备有多个风扇时取最高值。— 表示传感器未提供数据或采样已过期。</span>
+        <span class="sr-only" id="system-metrics-help">上传和下载速率按字节每秒显示，温度单位为摄氏度。风扇转速以每分钟转数（RPM）显示，同一设备有多个风扇时取最高值。灰色横线表示暂无数据，橙色横线表示读数中断。黄色和红色分别表示读数偏高和需要关注。</span>
       </section>
 
       <button
@@ -190,6 +189,11 @@
         <article class="quote-row" role="listitem" aria-haspopup="menu" aria-controls="quote-flag-menu" aria-expanded="false">
           <button class="quote-flag" type="button" tabindex="-1" aria-label="添加标记" aria-pressed="false">
             <span class="flag-glyph" aria-hidden="true"></span>
+          </button>
+          <button class="quote-remove" type="button" aria-label="从自选中删除">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 4h12M6 4V2h4v2M3.5 4l.7 9a1 1 0 0 0 1 1h5.6a1 1 0 0 0 1-1l.7-9M6.5 7v4M9.5 7v4"/>
+            </svg>
           </button>
           <div class="asset">
             <div class="asset-details">

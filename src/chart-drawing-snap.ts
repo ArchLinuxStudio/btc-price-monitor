@@ -1,6 +1,7 @@
+import type { DrawingAnchor } from "./chart-drawing-model.js";
 import {
-  drawingAnchorAt, projectDrawingAnchor, type DrawingAnchor, type DrawingView,
-} from "./chart-drawings.js";
+  drawingAnchorAt, projectDrawingAnchor, type DrawingView,
+} from "./chart-drawing-projection.js";
 import { yToPrice } from "./chart-price-scale.js";
 
 const axisSlope = Math.tan(Math.PI / 8);

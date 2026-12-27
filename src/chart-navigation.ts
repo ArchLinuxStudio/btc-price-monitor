@@ -1,5 +1,5 @@
-import { CANDLE_HISTORY_LIMIT, CandleHistoryError } from "./candle-history.js";
-import type { Candle, CandleHistoryPage } from "./candle-history.js";
+import { CANDLE_HISTORY_LIMIT, CandleHistoryError, type Candle } from "./candle-intervals.js";
+import type { CandleHistoryPage } from "./candle-history.js";
 import {
   DEFAULT_VISIBLE_CANDLES,
   MIN_VISIBLE_CANDLES,
@@ -9,12 +9,11 @@ import {
 } from "./chart-viewport.js";
 import type { CandleViewport } from "./chart-viewport.js";
 
-export const MAX_HISTORY_CANDLES = 4_800;
 const MAX_PAGES_PER_BATCH = 4;
 const MIN_PREFETCH_BUFFER_CANDLES = 480;
 const MAX_PREFETCH_BUFFER_CANDLES = 1_920;
 const PREFETCH_DELAY_MS = 250;
-const DEMAND_CONTINUATION_DELAY_MS = 500;
+const DEMAND_BATCH_INTERVAL_MS = 500;
 
 function schedule(callback: () => void, delay: number): () => void {
   const timer = setTimeout(callback, delay);
@@ -23,21 +22,26 @@ function schedule(callback: () => void, delay: number): () => void {
 
 interface ChartNavigationOptions {
   readonly loadPage: (before: number, signal: AbortSignal) => Promise<CandleHistoryPage>;
-  /** Loaded indices shift on prepend (positive) or oldest-cache eviction (negative). */
+  /** Prepending history shifts existing candle indices by the number of new bars. */
   readonly onChange: (indexShift: number) => void;
   readonly schedule?: (callback: () => void, delay: number) => () => void;
   readonly now?: () => number;
+}
+
+interface ZoomIntent {
+  /** Fractional candle index at the pointer, shifted as history is prepended. */
+  position: number;
+  readonly ratio: number;
+  readonly count: number;
 }
 
 /** Owns a loaded series and the user's viewport intent while older pages arrive. */
 export class ChartNavigation {
   private candleData: Candle[];
   private desiredViewport: CandleViewport;
-  private pendingZoomViewport: CandleViewport | null = null;
-  private pendingZoomAnchor = 1;
+  private pendingZoom: ZoomIntent | null = null;
   private nextBefore: number;
   private historyComplete = false;
-  private oldestRetained = true;
   private olderLoading = false;
   private demandPaused = false;
   private message = "";
@@ -54,12 +58,11 @@ export class ChartNavigation {
 
   constructor(initialPage: CandleHistoryPage, options: ChartNavigationOptions) {
     this.options = options;
-    this.candleData = initialPage.candles.slice(-MAX_HISTORY_CANDLES);
+    this.candleData = initialPage.candles.slice();
     this.desiredViewport = createCandleViewport(this.candleData.length);
     this.nextBefore = initialPage.nextBefore;
     this.historyComplete = initialPage.historyComplete === true
       || (initialPage.historyComplete !== false && initialPage.nextBefore === 0);
-    this.oldestRetained = initialPage.candles.length <= MAX_HISTORY_CANDLES;
     this.acceptRetryDelay(initialPage);
     this.updateBoundaryMessage();
   }
@@ -78,18 +81,18 @@ export class ChartNavigation {
   }
 
   get canLoadOlder(): boolean {
-    return !this.cancelled && !this.historyComplete && this.candleData.length < MAX_HISTORY_CANDLES
+    return !this.cancelled && !this.historyComplete
       && Number.isSafeInteger(this.nextBefore) && this.nextBefore > 0;
   }
 
-  /** Visual zoom capacity is separate from the number of cached real candles. */
+  /** Pending zoom can request further pages. Only a terminal range has a visual limit. */
   get maximumViewportCount(): number {
-    return maximumCandleViewportCount(this.canLoadOlder ? MAX_HISTORY_CANDLES : this.candleData.length);
+    return this.canLoadOlder ? Number.MAX_SAFE_INTEGER : maximumCandleViewportCount(this.candleData.length);
   }
 
-  /** A page edge or cache limit alone never establishes the actual origin. */
+  /** A page edge alone never establishes the actual origin. */
   get historyStartReached(): boolean {
-    return this.historyComplete && this.oldestRetained && this.candleData.length > 0;
+    return this.historyComplete && this.candleData.length > 0;
   }
 
   get historyMessage(): string {
@@ -101,7 +104,7 @@ export class ChartNavigation {
 
   get needsOlder(): boolean {
     return this.canLoadOlder
-      && (this.pendingZoomViewport !== null || this.desiredViewport.start < -1e-8);
+      && (this.pendingZoom !== null || this.desiredViewport.start < -1e-8);
   }
 
   /** Call after the owner has installed this instance and shown its first page. */
@@ -113,19 +116,17 @@ export class ChartNavigation {
 
   zoom(scale: number, anchor?: number): void {
     if (this.cancelled || this.candleData.length === 0 || Number.isNaN(scale) || scale <= 0) return;
-    // Repeated zoom-out retains pending demand; reversing direction must enlarge
-    // the candles currently on screen instead of shrinking an unseen target.
-    const current = scale > 1 ? this.viewport : this.pendingZoomViewport ?? this.viewport;
+    // Only the requested count accumulates while loading. A moving pointer
+    // always picks a new anchor from the scale that is actually on screen.
+    const current = this.viewport;
+    const baseCount = scale > 1 ? current.count : this.pendingZoom?.count ?? current.count;
     const atLatestBoundary = Math.abs(current.start + current.count - this.candleData.length) < 1e-8;
     const requestedAnchor = anchor ?? (atLatestBoundary ? 1 : 0.5);
     const ratio = Number.isNaN(requestedAnchor) ? 0.5 : Math.min(1, Math.max(0, requestedAnchor));
     const minimum = Math.min(MIN_VISIBLE_CANDLES, this.candleData.length);
     const maximum = this.maximumViewportCount;
-    const count = Math.min(maximum, Math.max(minimum, current.count / scale));
-    this.changeIntent({
-      start: current.start + current.count * ratio - count * ratio,
-      count,
-    }, ratio);
+    const count = Math.min(maximum, Math.max(minimum, baseCount / scale));
+    this.changeIntent({ position: current.start + current.count * ratio, ratio, count });
   }
 
   pan(delta: number): void {
@@ -147,7 +148,7 @@ export class ChartNavigation {
   reset(): void {
     if (this.cancelled) return;
     this.clearDemandTimer();
-    this.pendingZoomViewport = null;
+    this.pendingZoom = null;
     this.demandPaused = false;
     this.desiredViewport = createCandleViewport(this.candleData.length);
     this.message = "";
@@ -167,45 +168,35 @@ export class ChartNavigation {
     const latestTime = this.candleData.at(-1)?.openTime ?? Number.NEGATIVE_INFINITY;
     const byTime = new Map(recent.map((candle) => [candle.openTime, candle]));
     let changed = false;
-    const updated = this.candleData.map((current) => {
-      const next = byTime.get(current.openTime);
-      if (!next || (next.open === current.open && next.high === current.high
-        && next.low === current.low && next.close === current.close && next.volume === current.volume)) return current;
+    const appended: Candle[] = [];
+    // A live quote normally touches only the last candle. Avoid scanning and
+    // copying the entire history on every tick, even for a deep historical view.
+    for (const next of byTime.values()) {
+      if (next.openTime > latestTime) {
+        appended.push({ ...next });
+        continue;
+      }
+      const index = next.openTime === latestTime ? previousTotal - 1 : this.indexOfTime(next.openTime);
+      const current = this.candleData[index];
+      // Recent repairs must not insert missing buckets behind the pagination cursor.
+      if (!current || (next.open === current.open && next.high === current.high
+        && next.low === current.low && next.close === current.close && next.volume === current.volume)) continue;
+      this.candleData[index] = { ...next };
       changed = true;
-      return { ...next };
-    });
-    // A tail refresh repairs known buckets and advances the right edge. It must
-    // not backfill holes or move the left boundary behind pagination's cursor.
-    const appended = [...byTime.values()].filter((candle) => candle.openTime > latestTime)
-      .sort((a, b) => a.openTime - b.openTime).map((candle) => ({ ...candle }));
+    }
     if (!changed && appended.length === 0) return;
 
     const previous = this.viewport;
-    const followsLatest = followLatest && this.pendingZoomViewport === null
+    const followsLatest = followLatest && this.pendingZoom === null
       && Math.abs(previous.start + previous.count - previousTotal) < 1e-8;
-    const evicted = Math.max(0, previousTotal + appended.length - MAX_HISTORY_CANDLES);
-    this.candleData = [...updated, ...appended].slice(-MAX_HISTORY_CANDLES);
-    if (evicted > 0) this.oldestRetained = false;
+    for (const candle of appended.sort((a, b) => a.openTime - b.openTime)) this.candleData.push(candle);
 
-    if (this.pendingZoomViewport !== null) {
-      const pending = {
-        start: this.pendingZoomViewport.start - evicted,
-        count: this.pendingZoomViewport.count,
-      };
-      if (pending.count <= this.candleData.length || !this.canLoadOlder) {
-        this.pendingZoomViewport = null;
-        this.desiredViewport = this.availableZoomViewport(pending);
-      } else {
-        this.pendingZoomViewport = pending;
-        this.desiredViewport = this.availableZoomViewport(pending);
-      }
+    if (this.pendingZoom !== null) {
+      this.updatePendingZoom(0);
     } else if (previousTotal === 0) {
       this.desiredViewport = createCandleViewport(this.candleData.length);
     } else {
-      this.desiredViewport = normalizeCandleViewport({
-        start: previous.start - evicted,
-        count: previous.count,
-      }, this.candleData.length);
+      this.desiredViewport = normalizeCandleViewport(previous, this.candleData.length);
       if (followsLatest) {
         this.desiredViewport = {
           start: this.candleData.length - this.desiredViewport.count,
@@ -214,14 +205,26 @@ export class ChartNavigation {
       }
     }
     this.updateBoundaryMessage();
-    this.options.onChange(evicted === 0 ? 0 : -evicted);
+    this.options.onChange(0);
     this.schedulePrefetch();
+  }
+
+  private indexOfTime(time: number): number {
+    let low = 0, high = this.candleData.length - 1;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      const openTime = this.candleData[mid].openTime;
+      if (openTime === time) return mid;
+      if (openTime < time) low = mid + 1;
+      else high = mid - 1;
+    }
+    return -1;
   }
 
   private continueDemand(explicit: boolean): void {
     if (this.cancelled || this.olderLoading) return;
     if (this.candleData.length === 0 && this.canLoadOlder && this.desiredViewport.count === 0) {
-      this.pendingZoomViewport = { start: -DEFAULT_VISIBLE_CANDLES, count: DEFAULT_VISIBLE_CANDLES };
+      this.pendingZoom = { position: 0, ratio: 1, count: DEFAULT_VISIBLE_CANDLES };
     }
     if (!this.needsOlder) {
       this.clearDemandTimer();
@@ -255,21 +258,13 @@ export class ChartNavigation {
     this.olderLoading = false;
   }
 
-  private changeIntent(requested: CandleViewport, zoomAnchor?: number): void {
-    const total = this.candleData.length;
-    if (zoomAnchor !== undefined && this.canLoadOlder && requested.count > total) {
-      this.pendingZoomViewport = {
-        start: Math.min(total - 1, Math.max(1 - requested.count, requested.start)),
-        count: requested.count,
-      };
-      this.pendingZoomAnchor = zoomAnchor;
-      // Preserve the established progressive zoom-out behavior until the
-      // requested scale is available, keeping the same pointer/time anchor even
-      // when the user zooms while looking into blank space.
-      this.desiredViewport = this.availableZoomViewport(this.pendingZoomViewport);
+  private changeIntent(requested: CandleViewport | ZoomIntent): void {
+    if ("position" in requested) {
+      this.pendingZoom = requested;
+      this.updatePendingZoom(0);
     } else {
-      this.pendingZoomViewport = null;
-      this.desiredViewport = normalizeCandleViewport(requested, total);
+      this.pendingZoom = null;
+      this.desiredViewport = normalizeCandleViewport(requested, this.candleData.length);
     }
     if (!this.needsOlder) {
       this.demandPaused = false;
@@ -289,20 +284,21 @@ export class ChartNavigation {
       this.message = "已到达历史起点";
     } else if (this.historyComplete && this.candleData.length === 0) {
       this.message = "该数据源暂无可查询的历史 K 线";
-    } else if (this.candleData.length >= MAX_HISTORY_CANDLES) {
-      this.message = `已达到当前图表 ${MAX_HISTORY_CANDLES} 根历史上限`;
     } else if (this.nextBefore === 0) {
       this.message = "已到达查询时间边界，历史起点尚未确认";
     }
   }
 
-  private availableZoomViewport(pending: CandleViewport): CandleViewport {
+  private updatePendingZoom(prepended: number): void {
+    const pending = this.pendingZoom;
+    if (!pending) return;
+    pending.position += prepended;
     const total = this.candleData.length;
     const count = Math.min(pending.count, this.canLoadOlder ? total : this.maximumViewportCount);
-    return normalizeCandleViewport({
-      start: pending.start + (pending.count - count) * this.pendingZoomAnchor,
-      count,
-    }, total);
+    // Project directly at the available scale. This also avoids subtracting
+    // two enormous offscreen coordinates after a long sequence of wheel inputs.
+    this.desiredViewport = normalizeCandleViewport({ start: pending.position - count * pending.ratio, count }, total);
+    if (count === pending.count || !this.canLoadOlder) this.pendingZoom = null;
   }
 
   private get isCoolingDown(): boolean {
@@ -332,14 +328,14 @@ export class ChartNavigation {
     this.cancelDemandTimer = null;
   }
 
-  private scheduleDemandContinuation(): void {
+  private scheduleDemandContinuation(delayMs: number): void {
     if (this.cancelled || !this.needsOlder || this.isCoolingDown) return;
     this.clearPrefetchTimer();
     this.cancelDemandTimer = (this.options.schedule ?? schedule)(() => {
       this.cancelDemandTimer = null;
       if (!this.cancelled && !this.olderLoading && !this.demandPaused
         && this.needsOlder && !this.isCoolingDown) void this.loadOlderBatch();
-    }, DEMAND_CONTINUATION_DELAY_MS);
+    }, delayMs);
   }
 
   private clearPrefetchTimer(): void {
@@ -347,7 +343,7 @@ export class ChartNavigation {
     this.cancelPrefetchTimer = null;
   }
 
-  private schedulePrefetch(): void {
+  private schedulePrefetch(delayMs = PREFETCH_DELAY_MS): void {
     if (!this.needsOlder) this.clearDemandTimer();
     if (this.viewport.start >= this.prefetchBuffer) this.prefetchPages = 0;
     if (!this.needsPrefetch) {
@@ -358,7 +354,7 @@ export class ChartNavigation {
     this.cancelPrefetchTimer = (this.options.schedule ?? schedule)(() => {
       this.cancelPrefetchTimer = null;
       if (this.needsPrefetch && !this.olderLoading) void this.loadOlderBatch(true);
-    }, PREFETCH_DELAY_MS);
+    }, delayMs);
   }
 
   private prependPage(page: CandleHistoryPage): number {
@@ -367,30 +363,13 @@ export class ChartNavigation {
     for (const candle of page.candles) {
       if (candle.openTime < earliest) unique.set(candle.openTime, candle);
     }
-    const room = MAX_HISTORY_CANDLES - this.candleData.length;
-    if (unique.size > room) this.oldestRetained = false;
-    // A live tail can fill the cache while an older request is in flight.
-    if (room <= 0) return 0;
-    const older = [...unique.values()].sort((a, b) => a.openTime - b.openTime).slice(-room);
+    const older = [...unique.values()].sort((a, b) => a.openTime - b.openTime);
     if (older.length === 0) return 0;
-    this.candleData = [...older, ...this.candleData];
+    this.candleData = older.concat(this.candleData);
     this.desiredViewport = {
       start: this.desiredViewport.start + older.length,
       count: this.desiredViewport.count,
     };
-    if (this.pendingZoomViewport !== null) {
-      const pending = {
-        start: this.pendingZoomViewport.start + older.length,
-        count: this.pendingZoomViewport.count,
-      };
-      if (pending.count <= this.candleData.length || !this.canLoadOlder) {
-        this.pendingZoomViewport = null;
-        this.desiredViewport = this.availableZoomViewport(pending);
-      } else {
-        this.pendingZoomViewport = pending;
-        this.desiredViewport = this.availableZoomViewport(pending);
-      }
-    }
     return older.length;
   }
 
@@ -402,6 +381,9 @@ export class ChartNavigation {
     this.message = this.needsOlder ? "正在加载更早 K 线…" : "";
     this.options.onChange(0);
     let densePages = 0;
+    let networkPages = 0;
+    const now = this.options.now ?? Date.now;
+    const startedAt = now();
     let continueDenseDemand = false;
 
     try {
@@ -412,6 +394,7 @@ export class ChartNavigation {
         const before = this.nextBefore;
         const page = await this.options.loadPage(before, controller.signal);
         if (this.cancelled || revision !== this.revision || controller.signal.aborted) return;
+        if (!page.fromCache) networkPages++;
         if (!Number.isSafeInteger(page.nextBefore) || page.nextBefore < 0
           || page.nextBefore > before || (page.nextBefore === before && page.historyComplete !== true)) {
           this.prefetchPaused = true;
@@ -424,7 +407,10 @@ export class ChartNavigation {
         this.historyComplete = page.historyComplete === true
           || (page.historyComplete !== false && page.nextBefore === 0);
         const prepended = this.prependPage(page);
-        const densePage = prepended >= (page.capacity ?? CANDLE_HISTORY_LIMIT) && page.nextBefore < before;
+        // Even an empty final page can resolve a pending zoom at the real boundary.
+        this.updatePendingZoom(prepended);
+        const densePage = page.nextBefore < before && (page.fromCache
+          ? prepended > 0 : prepended >= (page.capacity ?? CANDLE_HISTORY_LIMIT));
         if (densePage) densePages += 1;
         if (prepended === 0) {
           this.prefetchPaused = true;
@@ -438,13 +424,7 @@ export class ChartNavigation {
           }
         }
         if (this.needsOlder) this.message = "正在加载更早 K 线…";
-        if (!this.canLoadOlder) {
-          if (this.pendingZoomViewport !== null) {
-            this.desiredViewport = this.availableZoomViewport(this.pendingZoomViewport);
-          }
-          this.pendingZoomViewport = null;
-          this.desiredViewport = this.viewport;
-        }
+        if (!this.canLoadOlder) this.desiredViewport = this.viewport;
         this.updateBoundaryMessage();
         this.options.onChange(prepended);
       }
@@ -465,7 +445,7 @@ export class ChartNavigation {
         this.updateBoundaryMessage();
       } else if (error instanceof CandleHistoryError && error.code === "invalid-time") {
         this.nextBefore = Number.NaN;
-        this.pendingZoomViewport = null;
+        this.pendingZoom = null;
         this.desiredViewport = this.viewport;
         this.message = "历史查询时间无效，已暂停加载";
       } else {
@@ -478,9 +458,13 @@ export class ChartNavigation {
         // Only four fully productive pages may continue automatically. Sparse
         // scans and failures remain paused even while a held drag keeps moving.
         this.demandPaused = this.needsOlder && !continueDenseDemand;
-        if (continueDenseDemand) this.scheduleDemandContinuation();
+        // Count time already spent waiting for the exchange. A fully local
+        // batch only yields to the event loop before reading the next range.
+        const elapsed = Math.max(0, now() - startedAt);
+        const remaining = (interval: number) => networkPages ? Math.max(0, interval - elapsed) : 0;
+        if (continueDenseDemand) this.scheduleDemandContinuation(remaining(DEMAND_BATCH_INTERVAL_MS));
         this.options.onChange(0);
-        this.schedulePrefetch();
+        this.schedulePrefetch(remaining(PREFETCH_DELAY_MS));
       }
     }
   }

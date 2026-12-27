@@ -31,9 +31,11 @@ export function resolveChartTimeZone(value: unknown): string {
   return CHART_TIME_ZONES.find(({ id }) => id === value)?.id ?? DEFAULT_CHART_TIME_ZONE;
 }
 
+type CandleTime = { readonly openTime: number };
+
 export interface ChartTimeFormatter {
   axis(epochMs: number, daily: boolean): string;
-  tickMark(epochMs: number, previousMs: number | null, daily: boolean): ChartTimeMark;
+  tickMark(time: number | CandleTime, previousMs: number | null, daily: boolean): ChartTimeMark;
   detail(epochMs: number): string;
   clock(epochMs: number): string;
   offset(epochMs: number): string;
@@ -57,15 +59,17 @@ export function createChartTimeFormatter(zone: string): ChartTimeFormatter {
     return Object.fromEntries(formatter.formatToParts(epochMs).map(({ type, value }) => [type, value]));
   }
 
-  // Candles keep the same wall-clock label through pan, zoom and live quotes.
-  // Cache the predecessor too: a history prepend can change the first mark.
-  const marks = new Map<number, { previous: number | null; daily: boolean; mark: ChartTimeMark }>();
+  // Each formatter owns its zone's labels. Keep them while the chart holds
+  // their candles, even when one frame spans many thousands of bars.
+  const marks = new WeakMap<CandleTime, { epoch: number; previous: number | null; daily: boolean; mark: ChartTimeMark }>();
   let lastEpoch: number | undefined;
   let lastParts: Record<string, string> | undefined;
 
-  function timeMark(epoch: number, previousEpoch: number | null, daily: boolean): ChartTimeMark {
-    const cached = marks.get(epoch);
-    if (cached && cached.previous === previousEpoch && cached.daily === daily) return cached.mark;
+  function timeMark(time: number | CandleTime, previousEpoch: number | null, daily: boolean): ChartTimeMark {
+    const epoch = typeof time === "number" ? time : time.openTime;
+    const cached = typeof time === "number" ? undefined : marks.get(time);
+    // Prepending history changes the predecessor of the formerly first bar.
+    if (cached?.epoch === epoch && cached.previous === previousEpoch && cached.daily === daily) return cached.mark;
     const previous = previousEpoch === null ? null : previousEpoch === lastEpoch ? lastParts : partsAt(previousEpoch);
     const current = partsAt(epoch);
     lastEpoch = epoch;
@@ -90,8 +94,7 @@ export function createChartTimeFormatter(zone: string): ChartTimeFormatter {
       const level = intradayPeriods.findIndex(period => Math.floor(minutes / period) !== Math.floor(preceding / period));
       mark = { label: current.hour + ":" + current.minute, weight: level < 0 ? 0 : intradayPeriods.length - level, major: false };
     }
-    if (marks.size >= 8192) marks.clear();
-    marks.set(epoch, { previous: previousEpoch, daily, mark });
+    if (typeof time !== "number") marks.set(time, { epoch, previous: previousEpoch, daily, mark });
     return mark;
   }
 

@@ -1,7 +1,7 @@
-import { CandleHistoryError, candleBucketStart } from "./candle-history.js";
-import type { Candle, CandleHistoryPage, CandleInterval } from "./candle-history.js";
+import { CandleHistoryError, candleBucketStart, type Candle, type CandleInterval } from "./candle-intervals.js";
+import type { CandleHistoryPage } from "./candle-history.js";
 import type { ChartCurrentPriceState } from "./chart-current-price.js";
-import type { MarketSource, Quote } from "./price-feed.js";
+import type { MarketSource, Quote } from "./price-feed-types.js";
 
 export interface ChartLiveCandlesState {
   price: number | null;

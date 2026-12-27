@@ -1,8 +1,9 @@
 import {
   DRAWING_STORAGE_PREFIX, DRAWING_JOURNAL_REPO, drawingStorageKey, drawingJournalPrefix,
-  drawingDocument, readDrawingSnapshot, isLaterDrawing, isDrawing, isDrawingTimestamp, type ChartDrawing, type DrawingAnchor,
-} from "./chart-drawings.js";
-import type { MarketSource } from "./price-feed.js";
+  drawingDocument, readDrawingSnapshot, isLaterDrawing, isDrawingTimestamp,
+} from "./chart-drawing-store.js";
+import { isDrawing, type ChartDrawing, type DrawingAnchor } from "./chart-drawing-model.js";
+import type { MarketSource } from "./price-feed-types.js";
 
 interface Market {
   source: MarketSource;
@@ -60,9 +61,13 @@ function marketKey(market: Market): string { return drawingStorageKey(market.pro
 function anchor({ time, price }: DrawingAnchor): DrawingAnchor { return { time, price }; }
 function drawingList(value: unknown): ChartDrawing[] {
   if (!Array.isArray(value) || !value.every(isDrawing)) throw invalidCloud();
-  return value.map(({ tool, start, end, third, text }) => tool === "text"
-    ? { tool, start: anchor(start), text }
-    : { tool, start: anchor(start), end: end && anchor(end), third: third && anchor(third) });
+  return value.map(({ tool, start, end, third, points, text, locked }) => {
+    const drawing: ChartDrawing = tool === "text"
+      ? { tool, start: anchor(start), text }
+      : points ? { tool, start: anchor(start), points: points.map(anchor) }
+      : { tool, start: anchor(start), end: end && anchor(end), third: third && anchor(third) };
+    return locked === undefined ? drawing : { ...drawing, locked };
+  });
 }
 
 function parseMarket(value: Record<string, unknown>, updatedAt: number): Market {

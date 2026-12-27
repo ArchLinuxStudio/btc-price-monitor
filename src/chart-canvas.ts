@@ -1,4 +1,4 @@
-import type { Candle } from "./candle-history.js";
+import type { Candle } from "./candle-intervals.js";
 import type { ChartPlot } from "./chart-crosshair.js";
 import { chartPriceTicks, formatAxisPrice } from "./chart-price-axis.js";
 import { autoPriceRange, priceToY, yToPrice, type ChartPriceRange, type PriceScaleMode } from "./chart-price-scale.js";
@@ -16,16 +16,31 @@ const MAJOR_AXIS_FONT = "600 " + AXIS_FONT;
 const chartStyle = getComputedStyle(document.documentElement);
 const MIN_PRICE_AXIS_WIDTH = parseFloat(chartStyle.getPropertyValue("--price-axis-width"));
 const TIME_AXIS_HEIGHT = parseFloat(chartStyle.getPropertyValue("--time-axis-height"));
-export const CHART_COLORS = Object.freeze({
-  grid: chartStyle.getPropertyValue("--chart-grid").trim(),
-  border: chartStyle.getPropertyValue("--chart-border").trim(),
-  text: chartStyle.getPropertyValue("--chart-axis-text").trim(),
-  up: chartStyle.getPropertyValue("--chart-up").trim(),
-  down: chartStyle.getPropertyValue("--chart-down").trim(),
-  line: chartStyle.getPropertyValue("--selected").trim(),
-  muted: chartStyle.getPropertyValue("--chart-muted").trim(),
-  crosshair: chartStyle.getPropertyValue("--chart-crosshair").trim(),
-});
+
+function readChartColors() {
+  const style = getComputedStyle(document.documentElement);
+  const color = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    grid: color("--chart-grid"),
+    border: color("--chart-border"),
+    text: color("--chart-axis-text"),
+    up: color("--chart-up"),
+    down: color("--chart-down"),
+    volumeUp: color("--volume-up"),
+    volumeDown: color("--volume-down"),
+    line: color("--chart-line"),
+    muted: color("--chart-muted"),
+    crosshair: color("--chart-crosshair"),
+  };
+}
+
+// Cache resolved CSS colors across frames, including independent crosshair paints.
+let palette: { theme: string | undefined; colors: ReturnType<typeof readChartColors> } | undefined;
+export function chartColors() {
+  const theme = document.documentElement.dataset.theme;
+  if (!palette || palette.theme !== theme) palette = { theme, colors: readChartColors() };
+  return palette.colors;
+}
 
 /** Use the rounded backing dimensions themselves, including at fractional display scaling. */
 export function prepareChartCanvas(canvas: HTMLCanvasElement, bounds: DOMRect): CanvasRenderingContext2D | null {
@@ -84,7 +99,7 @@ interface CandleFrame {
   readonly verticalGridEnabled: boolean;
   readonly volumeVisible: boolean;
   readonly chartStyle: "candles" | "line";
-  readonly tickMark: (time: number, previous: number | null) => ChartTimeMark;
+  readonly tickMark: (candle: Candle, previous: number | null) => ChartTimeMark;
   readonly startLabel: string | null;
   readonly currentPrice: number | null;
   readonly quoteDigits?: number;
@@ -94,6 +109,7 @@ interface CandleFrame {
 }
 
 export function paintCandleFrame(context: CanvasRenderingContext2D, frame: CandleFrame) {
+  const colors = chartColors();
   const { candles, viewport, bounds, startLabel } = frame;
   const visibleBounds = candleViewportBounds(viewport, candles.length);
   const mode = frame.priceMode ?? "linear";
@@ -109,13 +125,22 @@ export function paintCandleFrame(context: CanvasRenderingContext2D, frame: Candl
   }
   const top = 0;
   const height = Math.max(1, bounds.height - top - TIME_AXIS_HEIGHT);
+  const volumeHeight = volumeMax > 0 ? height * 0.16 : 0;
   if (!range || (mode === "log" && range.low <= 0)) {
     range = autoPriceRange(lowest, highest, mode);
-    // Reserve space for the overlay legend without cutting the grid off below it.
-    const clearance = Math.min(height / 4, frame.legendHeight + 4);
-    if (priceToY(highest, { top, height }, range) < clearance) {
-      const high = yToPrice(0, { top: clearance, height: height - clearance }, { ...range, high: highest });
-      range = { ...range, high: Math.min(Number.MAX_VALUE, Math.max(range.high, high)) };
+    // Fit the wicks between the legend and the histogram. The axes and drawing
+    // layers still use the full plot, including the space behind both overlays.
+    if (highest > lowest) {
+      const above = Math.min(height / 4, Math.max(frame.legendHeight + 4, priceToY(highest, { top, height }, range)));
+      const below = Math.min(height / 4, Math.max(volumeHeight ? volumeHeight + 5 : 0,
+        height - priceToY(lowest, { top, height }, range)));
+      const interior = { top: above, height: height - above - below };
+      const extrema = { low: lowest, high: highest, mode };
+      range = {
+        low: Math.max(mode === "log" ? Number.MIN_VALUE : 0, yToPrice(height, interior, extrema)),
+        high: Math.min(Number.MAX_VALUE, yToPrice(0, interior, extrema)),
+        mode,
+      };
     }
   }
   const prices = { low: range.low, high: range.high, mode };
@@ -135,7 +160,7 @@ export function paintCandleFrame(context: CanvasRenderingContext2D, frame: Candl
   const priceY = (price: number) => priceToY(price, plot, prices);
   const markerWidth = startLabel === null ? null : Math.ceil(context.measureText(startLabel).width) + 30;
   const axis = layoutChartTimeAxis(viewport, candles.length, plot,
-    index => frame.tickMark(candles[index].openTime, index > 0 ? candles[index - 1].openTime : null),
+    index => frame.tickMark(candles[index], index > 0 ? candles[index - 1].openTime : null),
     (text, major) => {
       context.font = major ? MAJOR_AXIS_FONT : AXIS_FONT;
       return context.measureText(text).width;
@@ -145,10 +170,10 @@ export function paintCandleFrame(context: CanvasRenderingContext2D, frame: Candl
   const centerX = (index: number) => plot.left + (index + 0.5 - viewport.start) * slotWidth;
   const timeXs = axis.ticks.map(tick => centerX(tick.index));
   const priceYs = ticks.map(tick => tick.y);
-  context.strokeStyle = CHART_COLORS.grid;
+  context.strokeStyle = colors.grid;
   if (frame.verticalGridEnabled) strokeAxisLines(context, "vertical", timeXs, 0, bottom, "dotted");
   if (frame.horizontalGridEnabled) strokeAxisLines(context, "horizontal", priceYs, plot.left, right, "dotted");
-  context.strokeStyle = CHART_COLORS.border;
+  context.strokeStyle = colors.border;
   strokeAxisLines(context, "vertical", [right], 0, bottom);
   strokeAxisLines(context, "horizontal", [bottom], 0, right);
   strokeAxisLines(context, "vertical", timeXs, bottom, bottom + 4);
@@ -156,8 +181,9 @@ export function paintCandleFrame(context: CanvasRenderingContext2D, frame: Candl
 
   const { a: xRatio, d: yRatio } = context.getTransform();
   // Odd body widths center exactly on the same backing pixel as the wick and crosshair.
-  const targetWidth = Math.min(Math.round(bodyWidth * xRatio), Math.floor(slotWidth * xRatio) - 1);
-  const bodyPixels = Math.max(1, targetWidth % 2 === 0 ? targetWidth - 1 : targetWidth);
+  const nearestOdd = 2 * Math.floor(bodyWidth * xRatio / 2) + 1;
+  const maxOddWithGap = 2 * Math.floor(slotWidth * xRatio / 2) - 1;
+  const bodyPixels = Math.max(1, Math.min(nearestOdd, maxOddWithGap));
   const halfBody = bodyPixels / (2 * xRatio);
   context.save();
   context.beginPath();
@@ -165,18 +191,31 @@ export function paintCandleFrame(context: CanvasRenderingContext2D, frame: Candl
   context.clip();
   if (volumeMax > 0) {
     context.save();
-    context.globalAlpha = 0.35;
-    const volumeHeight = plot.height * 0.16;
+    context.globalAlpha = 0.5;
     const baseline = Math.round(bottom * yRatio) / yRatio;
     for (const rising of [false, true]) {
-      context.fillStyle = rising ? CHART_COLORS.up : CHART_COLORS.down;
+      context.fillStyle = rising ? colors.volumeUp : colors.volumeDown;
       context.beginPath();
+      // Equal-color bars on the same device pixel overlap from the baseline.
+      // Paint their union once, retaining the tallest bar in each color.
+      let column = 0, peak = 0;
+      const paintColumn = () => {
+        if (!peak) return;
+        const height = Math.max(1, Math.round(peak / volumeMax * volumeHeight * yRatio)) / yRatio;
+        context.rect(column - halfBody, baseline - height, 2 * halfBody, height);
+      };
       for (let index = visibleBounds.startIndex; index < visibleBounds.endIndex; index++) {
         const candle = candles[index];
         if (!candle.volume || (candle.close >= candle.open) !== rising) continue;
-        const barHeight = Math.max(1, Math.round(candle.volume / volumeMax * volumeHeight * yRatio)) / yRatio;
-        context.rect(pixelCenter(centerX(index), xRatio) - halfBody, baseline - barHeight, 2 * halfBody, barHeight);
+        const x = pixelCenter(centerX(index), xRatio);
+        if (x !== column) {
+          paintColumn();
+          column = x;
+          peak = 0;
+        }
+        peak = Math.max(peak, candle.volume);
       }
+      paintColumn();
       context.fill();
     }
     context.restore();
@@ -188,26 +227,35 @@ export function paintCandleFrame(context: CanvasRenderingContext2D, frame: Candl
   for (let index = visibleBounds.startIndex; index < visibleBounds.endIndex; index++) {
     const candle = candles[index];
     const x = pixelCenter(centerX(index), xRatio);
-    const closeY = priceY(candle.close);
     if (frame.chartStyle === "line") {
+      const closeY = priceY(candle.close);
       if (index === visibleBounds.startIndex) context.moveTo(x, closeY);
       context.lineTo(x, closeY);
       continue;
     }
-    const openY = priceY(candle.open);
-    const color = candle.close >= candle.open ? CHART_COLORS.up : CHART_COLORS.down;
-    context.strokeStyle = color;
+    const color = candle.close >= candle.open ? colors.up : colors.down;
     context.fillStyle = color;
+    const highRow = Math.floor(priceY(candle.high) * yRatio);
+    const lowRow = Math.floor(priceY(candle.low) * yRatio);
+    // At one physical pixel the body is wholly inside its wick. Keep the
+    // original candle order and color without stroking a path for every bar.
+    if (bodyPixels === 1) {
+      context.fillRect(x - halfBody, highRow / yRatio, 1 / xRatio, (lowRow - highRow + 1) / yRatio);
+      continue;
+    }
+    const openY = priceY(candle.open);
+    const closeY = priceY(candle.close);
+    context.strokeStyle = color;
     context.beginPath();
-    context.moveTo(x, Math.floor(priceY(candle.high) * yRatio) / yRatio);
-    context.lineTo(x, (Math.floor(priceY(candle.low) * yRatio) + 1) / yRatio);
+    context.moveTo(x, highRow / yRatio);
+    context.lineTo(x, (lowRow + 1) / yRatio);
     context.stroke();
     const firstRow = Math.floor(Math.min(openY, closeY) * yRatio);
     const lastRow = Math.floor(Math.max(openY, closeY) * yRatio);
     context.fillRect(x - halfBody, firstRow / yRatio, bodyPixels / xRatio, (lastRow - firstRow + 1) / yRatio);
   }
   if (frame.chartStyle === "line") {
-    context.strokeStyle = CHART_COLORS.line;
+    context.strokeStyle = colors.line;
     context.lineWidth = 2;
     context.lineCap = "round";
     context.lineJoin = "round";
@@ -215,7 +263,7 @@ export function paintCandleFrame(context: CanvasRenderingContext2D, frame: Candl
   }
   context.restore();
 
-  context.fillStyle = CHART_COLORS.text;
+  context.fillStyle = colors.text;
   context.textBaseline = "middle";
   context.textAlign = "center";
   for (const tick of axis.ticks) {

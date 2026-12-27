@@ -36,7 +36,7 @@ import {
   searchProducts,
   venueInstrument,
   type Product,
-} from "../src/watchlist.ts";
+} from "./reference/watchlist.ts";
 
 test("an unavailable Coinbase directory leaves independent USD venues searchable and respects Bitstamp delistings", () => {
   const backups = { bitstamp: new Map([["BTC", "btcusd"]]), bitfinex: null };

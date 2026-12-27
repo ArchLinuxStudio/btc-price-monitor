@@ -14,6 +14,15 @@ test("Windows builds select the SDK for the locked .NET Framework runtime even o
   assert.match(read("scripts/build-temperature-helper.ps1"), /restore \$project --locked-mode/);
 });
 
+test("Windows installers provision WebView2 for chart storage in both online and offline packages", () => {
+  const standard = JSON.parse(read("src-tauri/tauri.windows.conf.json"));
+  const offline = JSON.parse(read("src-tauri/windows/webview2-offline.json"));
+  assert.deepEqual(standard.bundle.windows.webviewInstallMode, { type: "downloadBootstrapper", silent: true });
+  assert.deepEqual(offline.bundle.windows.webviewInstallMode, { type: "offlineInstaller", silent: true });
+  assert.equal(JSON.parse(read("package.json")).scripts["bundle:windows:offline"],
+    "tauri bundle --bundles nsis --config src-tauri/windows/webview2-offline.json");
+});
+
 test("Windows packages request normal administrator consent and include the pinned driver", () => {
   const manifest = read("src-tauri/windows/app.manifest");
   assert.match(manifest, /level="requireAdministrator" uiAccess="false"/);

@@ -1,38 +1,53 @@
 import { bindChartMenu } from "./chart-toolbar.js";
 
-export function createDrawingPicker() {
-  const primary = document.querySelector<HTMLButtonElement>("#last-line-tool")!;
-  const toggle = document.querySelector<HTMLButtonElement>("#more-drawing-tools")!;
-  const panel = document.querySelector<HTMLElement>("#drawing-tool-options")!;
+function bindDrawingGroup(group: HTMLElement) {
+  const primary = group.querySelector<HTMLButtonElement>(".rail-primary")!;
+  const toggle = group.querySelector<HTMLButtonElement>(".rail-toggle")!;
+  const panel = group.querySelector<HTMLElement>(".chart-tool-popup")!;
   const menu = bindChartMenu(toggle, panel, "right");
-  let current = panel.querySelector<HTMLButtonElement>('button[data-drawing-tool="trend"]')!;
+  let current = panel.querySelector<HTMLButtonElement>("button[data-drawing-tool]")!;
 
   function reflectSelection(): void {
-    primary.setAttribute("aria-pressed", current.getAttribute("aria-pressed") ?? "false");
+    const pressed = current.getAttribute("aria-pressed") ?? "false";
+    if (primary.getAttribute("aria-pressed") !== pressed) primary.setAttribute("aria-pressed", pressed);
   }
 
+  // Remember the last choice even after drawing, Escape or a market switch clears its pressed state.
+  const observer = new MutationObserver(reflectSelection);
+  function showCurrentTool(): void {
+    primary.replaceChildren(current.querySelector("svg")!.cloneNode(true));
+    primary.setAttribute("aria-label", current.getAttribute("aria-label")!);
+    primary.dataset.currentTool = current.dataset.drawingTool!;
+    observer.disconnect();
+    observer.observe(current, { attributes: true, attributeFilter: ["aria-pressed"] });
+    reflectSelection();
+  }
+  showCurrentTool();
   panel.addEventListener("click", event => {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[data-drawing-tool]") : null;
     if (!button || button.disabled) return;
     if (current !== button) {
       current = button;
-      primary.replaceChildren(button.querySelector("svg")!.cloneNode(true));
-      primary.setAttribute("aria-label", button.getAttribute("aria-label")!);
+      showCurrentTool();
     }
     menu.close();
-    reflectSelection();
   });
   primary.addEventListener("click", () => current.click());
-  // The editor also deselects the tool after drawing, on Escape and when switching markets.
-  new MutationObserver(reflectSelection).observe(panel, {
-    subtree: true, attributes: true, attributeFilter: ["aria-pressed"],
-  });
 
   return {
     setEnabled(enabled: boolean): void {
       primary.disabled = !enabled;
       toggle.disabled = !enabled;
       if (!enabled) menu.close();
+    },
+  };
+}
+
+export function createDrawingPicker() {
+  const groups = Array.from(document.querySelectorAll<HTMLElement>(".chart-tool-rail .rail-split"), bindDrawingGroup);
+  return {
+    setEnabled(enabled: boolean): void {
+      for (const group of groups) group.setEnabled(enabled);
     },
   };
 }

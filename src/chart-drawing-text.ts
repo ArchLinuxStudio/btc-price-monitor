@@ -1,5 +1,6 @@
-import { DRAWING_TEXT_LIMIT, normalizeDrawingText, projectDrawingAnchor,
-  type DrawingAnchor, type DrawingView } from "./chart-drawings.js";
+import type { DrawingColors } from "./chart-drawing-colors.js";
+import { DRAWING_TEXT_LIMIT, normalizeDrawingText, type DrawingAnchor } from "./chart-drawing-model.js";
+import { projectDrawingAnchor, type DrawingView } from "./chart-drawing-projection.js";
 
 export interface LabelBox { left: number; top: number; width: number; height: number }
 interface TextDraft { start: DrawingAnchor; index: number }
@@ -60,7 +61,7 @@ export class DrawingTextEditor {
 
   position(view: DrawingView): void {
     if (!this.draft) return;
-    const point = projectDrawingAnchor(this.draft.start, view);
+    const point = projectDrawingAnchor(this.draft.start, view, "exact");
     const { plot } = view;
     this.panel.style.maxWidth = plot.width + "px";
     this.panel.style.left = Math.max(plot.left, Math.min(point.x - 10, plot.left + plot.width - this.panel.offsetWidth)) + "px";
@@ -116,29 +117,33 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, width: number, li
 
 export function paintDrawingText(
   ctx: CanvasRenderingContext2D, start: DrawingAnchor, text: string, view: DrawingView, selected: boolean,
+  colors: DrawingColors,
 ): LabelBox | null {
   const { plot } = view;
-  const { x, y } = projectDrawingAnchor(start, view);
+  const { x, y } = projectDrawingAnchor(start, view, "exact");
   const right = plot.left + plot.width, bottom = plot.top + plot.height;
   if (!Number.isFinite(x + y) || x < plot.left || x > right || y < plot.top || y > bottom) return null;
   ctx.save();
   ctx.font = '500 15px system-ui, "Microsoft YaHei", sans-serif';
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const maxWidth = Math.max(1, Math.min(plot.width - 2 * padding, 300));
   const lines = wrapText(ctx, text, maxWidth, Math.max(1, Math.floor((plot.height - 8) / lineHeight)));
   const width = Math.ceil(Math.max(...lines.map(line => ctx.measureText(line).width))) + 2 * padding;
   const height = lines.length * lineHeight + 8;
-  const left = Math.max(plot.left, Math.min(right - width, x - padding));
-  const top = Math.max(plot.top, Math.min(bottom - height, y - 14));
-  ctx.fillStyle = selected ? "rgba(23, 52, 100, .94)" : "rgba(10, 15, 23, .82)";
+  // Anchor the first line itself. The drawing layer clips overflow at the plot
+  // bounds, so wrapping or a nearby axis never pushes the note off its price/time.
+  const left = x - padding;
+  const top = y - 14;
+  ctx.fillStyle = selected ? colors.selectedNote : colors.note;
   ctx.fillRect(left, top, width, height);
   if (selected) {
-    ctx.strokeStyle = "#6ca4ff";
+    ctx.strokeStyle = colors.selection;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(left + 1, top + 1, width - 2, height - 2);
   }
-  ctx.fillStyle = selected ? "#fff" : "#b1d1ff";
-  lines.forEach((line, index) => ctx.fillText(line, left + padding, top + 14 + index * lineHeight));
+  ctx.fillStyle = selected ? colors.labelText : colors.tools.text;
+  lines.forEach((line, index) => ctx.fillText(line, x, y + index * lineHeight));
   ctx.restore();
   return { left, top, width, height };
 }

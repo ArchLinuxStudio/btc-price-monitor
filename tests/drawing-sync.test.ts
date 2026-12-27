@@ -48,6 +48,85 @@ function setup(initial?: unknown) {
     b: new DrawingSync({ storage: second, remote }), puts: () => puts, content: () => JSON.parse(content!) };
 }
 
+test("new drawing tools sync alongside older drawings without losing anchors or their order", async () => {
+  const { local, second, a, b, puts, content } = setup(legacy);
+  await a.run();
+  const chart = new DrawingStore(() => local);
+  const start = line(10).start;
+  const end = { time: start.time + 60_000, price: 15 };
+  const third = { time: end.time + 60_000, price: 12 };
+  const drawings: ChartDrawing[] = [
+    ...chart.read("ETH-USDT", "okx"),
+    { tool: "cross-line", start },
+    { tool: "arrow", start, end },
+    { tool: "triangle", start, end, third },
+    { tool: "pitchfork", start, end, third },
+    { tool: "fib-extension", start, end, third },
+    { tool: "fib-time-zone", start, end, locked: true },
+    { tool: "trend-fib-time", start, end, third, locked: true },
+    { tool: "date-range", start, end, locked: true },
+    { tool: "price-range", start, end, locked: true },
+    { tool: "circle", start, end, locked: true },
+    { tool: "ellipse", start, end, third, locked: true },
+    { tool: "curve", start, end, third, locked: true },
+    { tool: "brush", start, points: [end, third, start], locked: true },
+    { tool: "highlighter", start, points: [end], locked: true },
+  ];
+  assert.deepEqual(drawings[0], line(1));
+  assert.equal(chart.write("ETH-USDT", "okx", drawings), true);
+  await a.run();
+  await b.run();
+  assert.equal(content().version, 2);
+  assert.deepEqual(content().markets[0].drawings, drawings);
+  assert.deepEqual(new DrawingStore(() => second).read("ETH-USDT", "okx"), drawings);
+  assert.equal(puts(), 1);
+
+  for (const malformed of [
+    { tool: "fib-extension", start, end },
+    { tool: "fib-time-zone", start, end, third },
+    { tool: "trend-fib-time", start, end },
+    { tool: "date-range", start },
+    { tool: "price-range", start, end, locked: "true" },
+    { tool: "circle", start, end, third },
+    { tool: "ellipse", start, end },
+    { tool: "curve", start, end, third, points: [start] },
+    { tool: "brush", start, points: [] },
+    { tool: "brush", start, points: [end, { ...third, price: -1 }] },
+    { tool: "brush", start, points: [end], third },
+    { tool: "highlighter", start, points: [end], end },
+    { tool: "highlighter", start, points: [end], locked: 1 },
+    { tool: "highlighter", start, points: Array(513).fill(end) },
+  ]) {
+    const invalid = content();
+    invalid.markets[0].drawings.push(malformed);
+    const receiver = setup(invalid);
+    save(receiver.local, 42);
+    await assert.rejects(receiver.a.run(), /格式/);
+    assert.equal(price(receiver.local), 42);
+    assert.equal(receiver.puts(), 0);
+  }
+});
+
+test("same-millisecond edits to a single freehand point converge in either upload order", async () => {
+  const snapshot = (value: number) => JSON.stringify({ version: 2, updatedAt: 500,
+    drawings: [{ tool: "brush", start: line(1).start, locked: true,
+      points: [line(2).start, line(value).start, line(4).start] }] });
+  for (const [x, y] of [[3, 5], [5, 3]]) {
+    const { local, second, a, b, puts } = setup();
+    local.setItem(key, snapshot(x));
+    second.setItem(key, snapshot(y));
+    await a.run();
+    await b.run();
+    const settled = puts();
+    await a.run();
+    await b.run();
+    for (const storage of [local, second]) {
+      assert.deepEqual(JSON.parse(storage.getItem(key)!), JSON.parse(snapshot(5)));
+    }
+    assert.equal(puts(), settled);
+  }
+});
+
 test("multiline annotations keep their text through the edit journal, upload and download", async () => {
   const { local, second, a, b, puts, content } = setup();
   await a.run();
@@ -64,6 +143,53 @@ test("multiline annotations keep their text through the edit journal, upload and
   const invalid = content();
   invalid.markets[0].drawings[1].text = "x\ny".repeat(200);
   await assert.rejects(setup(invalid).b.run(), /格式/);
+});
+
+test("lock changes round-trip through the journal, including removal of the flag", async () => {
+  const { local, second, a, b, content, puts } = setup();
+  await a.run();
+  const original: ChartDrawing[] = [line(10), { tool: "text", start: line(7).start, text: "观察" }];
+  const locked = original.map(drawing => ({ ...drawing, locked: true }));
+  const chart = new DrawingStore(() => local);
+  assert.equal(chart.write("ETH-USDT", "okx", locked), true);
+  assert.ok(local.getItem(receiptKey));
+  await a.run();
+  await b.run();
+  const other = new DrawingStore(() => second);
+  assert.deepEqual(other.read("ETH-USDT", "okx"), locked);
+  assert.deepEqual(content().markets[0].drawings, locked);
+  assert.equal(other.write("ETH-USDT", "okx", original), true);
+  await b.run();
+  await a.run();
+  assert.deepEqual(chart.refresh("ETH-USDT", "okx"), original);
+  assert.deepEqual(content().markets[0].drawings, original);
+  assert.equal(puts(), 2);
+
+  const invalid = content();
+  invalid.markets[0].drawings[0].locked = null;
+  const receiver = setup(invalid);
+  save(receiver.local, 20);
+  await assert.rejects(receiver.a.run(), /格式/);
+  assert.equal(price(receiver.local), 20);
+  assert.equal(receiver.puts(), 0);
+});
+
+test("two edits to only the lock state converge even at the same millisecond", async () => {
+  const snapshot = (locked: boolean) => JSON.stringify({ version: 2, updatedAt: 500, drawings: [{ ...line(1), locked }] });
+  for (const firstLocked of [false, true]) {
+    const { local, second, a, b, puts } = setup();
+    local.setItem(key, snapshot(firstLocked));
+    second.setItem(key, snapshot(!firstLocked));
+    await a.run();
+    await b.run();
+    const settled = puts();
+    await a.run();
+    await b.run();
+    for (const storage of [local, second]) {
+      assert.deepEqual(JSON.parse(storage.getItem(key)!), JSON.parse(snapshot(true)));
+    }
+    assert.equal(puts(), settled);
+  }
 });
 
 test("same-millisecond edits to only the text converge independently of upload order", async () => {

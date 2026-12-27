@@ -1,4 +1,4 @@
-import type { CandleInterval, CandleIntervalOption } from "./candle-history.js";
+import type { CandleInterval, CandleIntervalOption } from "./candle-intervals.js";
 
 /** Shared positioning and keyboard behavior for disclosures in the chart chrome. */
 export function bindChartMenu(toggle: HTMLButtonElement, panel: HTMLElement, side: "below" | "right") {
@@ -69,11 +69,29 @@ export function bindChartMenu(toggle: HTMLButtonElement, panel: HTMLElement, sid
   return { close };
 }
 
+export function bindChartTheme(button: HTMLButtonElement, redraw: () => void): void {
+  const key = "crypto-top.chart-theme.v1";
+  let theme: "dark" | "light" = "dark";
+  try { if (localStorage.getItem(key) === "light") theme = "light"; } catch { /* Use the default palette. */ }
+  function apply(): void {
+    document.documentElement.dataset.theme = theme;
+    button.setAttribute("aria-label", theme === "light" ? "切换到深色主题" : "切换到浅色主题");
+  }
+  apply();
+  button.addEventListener("click", () => {
+    theme = theme === "light" ? "dark" : "light";
+    apply();
+    try { localStorage.setItem(key, theme); } catch { /* Session only. */ }
+    redraw();
+  });
+}
+
 export function createChartToolbar(
   selectInterval: (value: CandleInterval) => void,
   selectStyle: (style: "candles" | "line") => void,
   redraw: () => void,
 ) {
+  bindChartTheme(document.querySelector<HTMLButtonElement>("#chart-theme-toggle")!, redraw);
   const intervalToggle = document.querySelector<HTMLButtonElement>("#interval-menu-toggle")!;
   const intervalPanel = document.querySelector<HTMLElement>("#interval-options")!;
   const currentInterval = document.querySelector<HTMLElement>("#current-menu-interval")!;

@@ -69,6 +69,43 @@ export function formatFanRpm(rpm: number | null): string {
   return value === null ? "—" : `${Math.round(value)} RPM`;
 }
 
+export type MetricKey = Exclude<keyof SystemMetrics, "sampledAtMs">;
+export type MetricState = "normal" | "warning" | "critical" | "missing" | "lost";
+
+// Visual cues for the displayed values. Hardware limits vary by device.
+const HIGH_PROCESSOR_TEMPERATURE = 80;
+const thresholds: Partial<Record<MetricKey, readonly [number, number]>> = {
+  cpuUsagePercent: [90, 98],
+  memoryUsagePercent: [90, 98],
+  gpuUsagePercent: [90, 98],
+  cpuTemperatureC: [HIGH_PROCESSOR_TEMPERATURE, 90],
+  gpuTemperatureC: [HIGH_PROCESSOR_TEMPERATURE, 90],
+  memoryTemperatureC: [60, 70],
+};
+
+/** A sensor that has never reported a value may simply be unsupported. */
+export class MetricIndicators {
+  private readonly observed = new Set<MetricKey>();
+
+  state(key: MetricKey, metrics: SystemMetrics | null): MetricState {
+    const value = metrics?.[key];
+    if (value == null) return this.observed.has(key) ? "lost" : "missing";
+    this.observed.add(key);
+    const limits = thresholds[key];
+    if (limits) {
+      const displayed = Math.round(value);
+      if (displayed >= limits[1]) return "critical";
+      if (displayed >= limits[0]) return "warning";
+    }
+    // A stopped fan can be normal at idle. Pair it only with its own sensor.
+    if (value === 0 && (key === "cpuFanRpm" || key === "gpuFanRpm")) {
+      const temperature = key === "cpuFanRpm" ? metrics?.cpuTemperatureC : metrics?.gpuTemperatureC;
+      if (temperature != null && Math.round(temperature) >= HIGH_PROCESSOR_TEMPERATURE) return "critical";
+    }
+    return "normal";
+  }
+}
+
 interface SystemMetricsPollerOptions {
   read: () => Promise<unknown>;
   onChange: (metrics: SystemMetrics | null) => void;

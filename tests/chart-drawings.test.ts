@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  DrawingStore, channelCorners, drawingAnchorAt, drawingAnchorCount, drawingRangeLabel,
-  drawingSegments, isDrawing, normalizeDrawingText, projectDrawingAnchor, translateDrawing,
+  DrawingStore, STROKE_POINT_LIMIT, channelCorners, drawingAnchorAt, drawingAnchorCount, drawingPath, drawingRangeLabel,
+  drawingSegments, fibTimeLevels, isDrawing, normalizeDrawingText, projectDrawingAnchor, projectToolAnchor, translateDrawing,
 } from "../src/chart-drawings.ts";
 import type { ChartDrawing, DrawingView } from "../src/chart-drawings.ts";
+import { shapePath } from "../src/chart-drawing-shapes.ts";
+import { StrokeDraft } from "../src/chart-drawing-path.ts";
 
 const hour = 3_600_000;
 const start = Date.UTC(2026, 10, 19);
@@ -137,6 +139,95 @@ test("horizontal and vertical lines span the plot and disappear when their price
   assert.deepEqual(drawingSegments({ tool: "vertical", start: { ...anchor, time: start - hour } }, hourly), []);
 });
 
+test("a cross line keeps the visible axis when the other leaves the viewport", () => {
+  const cross = { tool: "cross-line", start: anchor } as const;
+  const horizontal = drawingSegments({ tool: "horizontal", start: anchor }, hourly);
+  const vertical = drawingSegments({ tool: "vertical", start: anchor }, hourly);
+  assert.deepEqual(drawingSegments(cross, hourly), [...horizontal, ...vertical]);
+  assert.deepEqual(drawingSegments({ ...cross, start: { ...anchor, price: 210 } }, hourly), vertical);
+  assert.deepEqual(drawingSegments({ ...cross, start: { ...anchor, time: start - hour } }, hourly), horizontal);
+});
+
+test("arrowheads follow the actual tip and stay in screen units as the shaft changes length", () => {
+  const arrow = { tool: "arrow", start: anchor, end: { ...anchor, time: start + 2 * hour } } as const;
+  const [shaft, ...wings] = drawingSegments(arrow, hourly);
+  assert.deepEqual(shaft, { start: { x: 170, y: 35 }, end: { x: 270, y: 35 } });
+  assert.equal(wings.length, 2);
+  for (const wing of wings) {
+    assert.deepEqual(wing.start, shaft.end);
+    assert.ok(wing.end.x < shaft.end.x);
+  }
+  assert.equal(wings[0].end.y + wings[1].end.y, 2 * shaft.end.y);
+  assert.deepEqual(drawingSegments({ ...arrow, start: { ...anchor, time: start - hour } }, hourly).slice(1), wings);
+  const reverse = drawingSegments({ ...arrow, start: arrow.end, end: arrow.start }, hourly);
+  assert.ok(reverse.slice(1).every(w => w.end.x > w.start.x));
+  const tiny = drawingSegments({ ...arrow, end: { ...anchor, price: 174 } }, hourly);
+  assert.ok(tiny.slice(1).every(w => w.end.y > 35 && w.end.y < 36));
+  assert.deepEqual(drawingSegments({ ...arrow, end: { ...anchor, time: start + 5 * hour } }, hourly),
+    [{ start: { x: 170, y: 35 }, end: { x: 420, y: 35 } }]);
+});
+
+test("three-point tools preview the first leg, then a triangle closes and clips its real sides", () => {
+  for (const tool of ["triangle", "pitchfork", "fib-extension"] as const) {
+    assert.deepEqual(drawingSegments({ ...trend, tool }, hourly), drawingSegments(trend, hourly));
+  }
+  const third = { ...anchor, time: start + 4 * hour };
+  assert.deepEqual(drawingSegments({ ...trend, tool: "triangle", third }, hourly), [
+    { start: { x: 170, y: 35 }, end: { x: 270, y: 85 } },
+    { start: { x: 270, y: 85 }, end: { x: 420, y: 47.5 } },
+    { start: { x: 420, y: 35 }, end: { x: 170, y: 35 } },
+  ]);
+});
+
+test("a classic pitchfork casts three parallel rays toward the displayed midpoint of its connector", () => {
+  const pitchfork = { tool: "pitchfork", start: { time: start, price: 150 }, end: anchor,
+    third: { time: start + 3 * hour, price: 125 } } as const;
+  assert.deepEqual(drawingSegments(pitchfork, hourly), [
+    { start: { x: 70, y: 60 }, end: { x: 420, y: 60 } },
+    { start: { x: 170, y: 35 }, end: { x: 420, y: 35 } },
+    { start: { x: 370, y: 85 }, end: { x: 420, y: 85 } },
+    { start: { x: 170, y: 35 }, end: { x: 370, y: 85 }, dashed: true },
+  ]);
+  const reversed = drawingSegments({ ...pitchfork, start: { time: start + 3 * hour, price: 140 } }, hourly);
+  for (const line of reversed.slice(0, 3)) {
+    assert.equal(line.end.x, 20);
+    assert.ok(Math.abs((line.end.y - line.start.y) / (line.end.x - line.start.x) - 0.1) < 1e-9);
+  }
+  const log: DrawingView = { ...hourly, low: 10, high: 1000, mode: "log" };
+  const [median] = drawingSegments({ ...pitchfork, start: { time: start, price: 100 },
+    end: { ...anchor, price: 200 }, third: { ...pitchfork.third, price: 50 } }, log);
+  assert.ok(Math.abs(median.end.y - median.start.y) < 1e-9);
+  const collapsed = { ...pitchfork, start: { time: start + 2 * hour, price: 150 } };
+  assert.deepEqual(drawingSegments(collapsed, hourly), [drawingSegments(pitchfork, hourly)[3]]);
+});
+
+test("trend-based Fib projects the first price move from the third point on both scales", () => {
+  const fib = { tool: "fib-extension", start: { time: start, price: 100 }, end: { ...anchor, price: 120 },
+    third: { time: start + 2 * hour, price: 110 } } as const;
+  for (const mode of ["linear", "log"] as const) {
+    const view = { ...hourly, mode };
+    const [first, second, ...levels] = drawingSegments(fib, view);
+    assert.ok(first.dashed && second.dashed);
+    assert.deepEqual(first.end, second.start);
+    assert.deepEqual(levels.map(s => s.label), [
+      "0% 110.00", "38.2% 117.64", "61.8% 122.36", "100% 130.00",
+      "161.8% 142.36", "200% 150.00", "261.8% 162.36",
+    ]);
+    assert.ok(levels.every(line => line.start.x === 270 && line.end.x === 420 && line.start.y === line.end.y));
+    const expected = projectDrawingAnchor({ ...anchor, price: 130 }, view);
+    assert.ok(Math.abs(levels[3].start.y - expected.y) < 1e-9);
+  }
+  const reversed = { ...fib, start: fib.end, end: fib.start };
+  assert.deepEqual(drawingSegments(reversed, { ...hourly, quoteDigits: 5 }).slice(2).map(s => s.label),
+    ["0% 110.00000", "38.2% 102.36000"]);
+  const outside = { ...fib, third: { ...fib.third, time: start + 5 * hour } };
+  assert.ok(drawingSegments(outside, hourly).every(line => line.dashed));
+  const flat = { ...fib, end: { ...anchor, price: 100 } };
+  assert.equal(drawingSegments(flat, hourly).filter(line => line.label).length, 1);
+  const falling = drawingSegments({ ...reversed, third: { ...fib.third, price: 20 } }, { ...hourly, low: 0 });
+  assert.deepEqual(falling.filter(line => line.label).map(line => line.label), ["0% 20.00", "38.2% 12.36", "61.8% 7.64"]);
+});
+
 test("rectangles preserve four boundaries and Fibonacci levels retrace from the second price", () => {
   const rectangle = drawingSegments({ ...trend, tool: "rectangle" }, hourly);
   assert.equal(rectangle.length, 4);
@@ -157,6 +248,24 @@ function memoryStorage() {
   return { values, getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); } };
 }
+
+test("stored drawings preserve optional boolean locks on every anchor layout and note", () => {
+  const drawings: ChartDrawing[] = [
+    { tool: "vertical", start: anchor }, trend, { ...trend, tool: "triangle", third: { time: start, price: 120 } },
+    { tool: "text", start: anchor, text: "观察" },
+  ];
+  const stored = drawings.flatMap(d => [d, { ...d, locked: true }, { ...d, locked: false }]);
+  const storage = memoryStorage();
+  const chart = new DrawingStore(() => storage);
+  assert.equal(chart.write("BTC-USD", "coinbase", stored), true);
+  for (const drawing of drawings) {
+    for (const locked of [null, undefined, "true", 1, {}, []]) {
+      assert.equal(isDrawing({ ...drawing, locked }), false);
+    }
+    assert.equal(isDrawing({ ...drawing, locked: true, extra: 1 }), false);
+  }
+  assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), stored);
+});
 
 test("annotation input normalizes pasted line breaks and limits Unicode code points without splitting emoji", () => {
   assert.equal(normalizeDrawingText(" \r\n支撑\r\n区间\t1\u0000\r观察\u2028📈\u2029回测 \n"), "支撑\n区间 1\n观察\n📈\n回测");
@@ -246,16 +355,83 @@ test("range labels measure signed prices, elapsed UTC time and observed bar dist
     end: { time: start, price: 110 } }, view), ["价差 +110.00", "0分 · 0 根"]);
 });
 
+test("single-axis measurements preserve direction while measuring only the requested dimension", () => {
+  const gap = { ...hourly, candles: [0, 1, 58, 59].map(h => ({ openTime: start + h * hour })) };
+  const date = { tool: "date-range", start: { time: start + 58 * hour, price: 175 }, end: anchor } as const;
+  assert.deepEqual(drawingRangeLabel(date, gap), ["2天 9小时 · 1 根"]);
+  assert.deepEqual(drawingRangeLabel({ ...date, end: { ...anchor, time: start + 60 * hour } }, gap), ["2小时"]);
+  const horizontal = drawingSegments(date, gap);
+  assert.equal(horizontal.length, 7);
+  assert.deepEqual(horizontal[4], { start: { x: 270, y: 35 }, end: { x: 170, y: 35 } });
+  assert.ok(horizontal[0].start.y < 35 && horizontal[2].start.y > 35);
+  assert.ok(horizontal.slice(5).every(wing => wing.end.x > wing.start.x));
+  const price = { tool: "price-range", start: anchor, end: { ...anchor, price: 140 } } as const;
+  assert.deepEqual(drawingRangeLabel(price, { ...gap, mode: "log" }), ["价差 −35.00（−20.00%）"]);
+  const vertical = drawingSegments(price, gap);
+  assert.equal(vertical.length, 7);
+  assert.deepEqual(vertical[4], { start: { x: 170, y: 35 }, end: { x: 170, y: 70 } });
+  assert.ok(vertical[0].start.x < 170 && vertical[0].end.x > 170);
+  assert.ok(vertical.slice(5).every(wing => wing.end.y < wing.start.y));
+  const clipped = drawingSegments({ ...price, end: { ...anchor, price: 50 } }, gap);
+  assert.equal(clipped.length, 4, "no arrowhead at the clipping edge");
+  assert.ok(clipped.every(line => line.end.y <= 110 && line.start.y <= 110));
+});
+
+test("Fibonacci zones use visible trading columns, reverse from the first anchor and survive prepending", () => {
+  const gap = { ...hourly, candles: [0, 1, 58, 59].map(h => ({ openTime: start + h * hour })),
+    viewport: { start: 0, count: 10 } };
+  const zones = { tool: "fib-time-zone", start: anchor, end: { ...anchor, time: start + 58 * hour } } as const;
+  const lines = drawingSegments(zones, gap);
+  assert.ok(lines[0].dashed);
+  assert.deepEqual(lines.slice(1).map(s => [s.label, s.start.x, s.end.x, s.start.y, s.end.y]), [
+    ["0", 80, 80, 10, 110], ["1", 120, 120, 10, 110], ["2", 160, 160, 10, 110],
+    ["3", 200, 200, 10, 110], ["5", 280, 280, 10, 110], ["8", 400, 400, 10, 110],
+  ]);
+  const more = { ...gap, candles: [{ openTime: start - hour }, ...gap.candles], viewport: { start: 1, count: 10 } };
+  assert.deepEqual(drawingSegments(zones, more), lines);
+  const reversed = { ...zones, start: zones.end, end: zones.start };
+  assert.deepEqual(drawingSegments(reversed, gap).slice(1).map(s => s.start.x), [120, 80, 40]);
+  assert.deepEqual(fibTimeLevels({ ...zones, end: anchor }, gap), []);
+  const far = drawingSegments(zones, { ...gap, viewport: { start: 21, count: 4 }, low: 250, high: 450 });
+  assert.deepEqual(far.map(s => s.label), ["21"], "visible projection with both base anchors offscreen");
+});
+
+test("trend time starts at the third point and keeps sub-candle precision on a coarser log chart", () => {
+  const time = { ...trend, tool: "trend-fib-time", third: { time: start + 3 * hour, price: 180 } } as const;
+  const coarse = { ...hourly, intervalMs: 4 * hour, mode: "log" as const,
+    candles: [0, 4, 8, 12].map(h => ({ openTime: start + h * hour })) };
+  assert.deepEqual(fibTimeLevels({ ...time, third: undefined }, coarse), []);
+  const lines = drawingSegments(time, coarse);
+  assert.equal(lines.filter(s => s.dashed).length, 2);
+  const visible = lines.filter(s => s.label);
+  assert.deepEqual(visible.map(s => s.label), ["0", "0.382", "0.5", "0.618", "1", "1.618", "2", "2.618"]);
+  assert.deepEqual(visible.map(s => Number(s.start.x.toFixed(2))), [145, 154.55, 157.5, 160.45, 170, 185.45, 195, 210.45]);
+  assert.equal(lines[0].start.x, projectToolAnchor(time.tool, time.start, coarse).x);
+  assert.equal(lines[1].end.x, visible[0].start.x);
+  const reversed = { ...time, start: time.end!, end: time.start };
+  assert.equal(fibTimeLevels(reversed, coarse).find(l => l.label === "1")?.x, 120);
+  const zoomed = { ...coarse, viewport: { start: 0.25, count: 2 } };
+  assert.equal(fibTimeLevels(time, zoomed).find(l => l.label === "1")?.x, 270);
+});
+
 test("all new tools round trip alongside existing v1 drawings and reject missing or foreign handles", () => {
   const storage = memoryStorage();
+  const third = { time: start, price: 155 };
   const models: ChartDrawing[] = [trend, { tool: "horizontal-ray", start: anchor },
     { ...trend, tool: "ray" }, { ...trend, tool: "extended" }, { ...trend, tool: "range" },
-    { ...trend, tool: "channel", third: { time: start, price: 155 } }];
-  assert.deepEqual(models.map(d => drawingAnchorCount(d.tool)), [2, 1, 2, 2, 2, 3]);
+    { ...trend, tool: "channel", third }, { tool: "cross-line", start: anchor }, { ...trend, tool: "arrow" },
+    { ...trend, tool: "triangle", third }, { ...trend, tool: "pitchfork", third }, { ...trend, tool: "fib-extension", third },
+    { ...trend, tool: "date-range" }, { ...trend, tool: "price-range", locked: true },
+    { ...trend, tool: "fib-time-zone" }, { ...trend, tool: "trend-fib-time", third, locked: true }];
+  assert.deepEqual(models.map(d => drawingAnchorCount(d.tool)), [2, 1, 2, 2, 2, 3, 1, 2, 3, 3, 3, 2, 2, 2, 3]);
   const store = new DrawingStore(() => storage);
   assert.equal(store.write("BTC-USD", "coinbase", models), true);
   for (const invalid of [
     { ...trend, tool: "channel" }, { ...trend, tool: "horizontal-ray" }, { ...trend, third: anchor },
+    { ...trend, tool: "cross-line" }, { ...trend, tool: "arrow", third }, { tool: "arrow", start: anchor },
+    { ...trend, tool: "triangle" }, { ...trend, tool: "pitchfork" }, { ...trend, tool: "fib-extension" },
+    { ...trend, tool: "trend-fib-time" }, { ...trend, tool: "fib-time-zone", third },
+    { tool: "date-range", start: anchor }, { ...trend, tool: "price-range", third },
     { tool: "ray", start: anchor }, { tool: "toString", start: anchor, end: anchor },
   ]) assert.equal(store.write("BTC-USD", "coinbase", [invalid as ChartDrawing]), false);
   assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), models);
@@ -320,4 +496,114 @@ test("an already loaded session preserves a later external update to the same do
   assert.equal(second.write("BTC-USD", "coinbase", [trend]), true);
   assert.equal(first.write("BTC-USD", "coinbase", []), false);
   assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), [trend]);
+});
+
+test("freehand samples retain sub-candle detail through closure gaps, future space and log translation", () => {
+  const view: DrawingView = { ...hourly, mode: "log",
+    candles: [0, 1, 58].map(h => ({ openTime: start + h * hour })) };
+  const path = [{ x: 90, y: 45 }, { x: 210, y: 50 }, { x: 355, y: 40 }];
+  const [first, ...points] = path.map(p => drawingAnchorAt(p, view, true)!);
+  const stroke: ChartDrawing = { tool: "highlighter", start: first, points };
+  for (const [i, point] of drawingPath(stroke, view).entries()) {
+    assert.ok(Math.hypot(path[i].x - point.x, path[i].y - point.y) < 1e-6);
+  }
+  const moved = translateDrawing(stroke, first, drawingAnchorAt({ x: 130, y: 60 }, view, true)!, view)!;
+  assert.ok(isDrawing(moved));
+  for (const [i, point] of drawingPath(moved, view).entries()) {
+    assert.ok(Math.hypot(path[i].x + 40 - point.x, path[i].y + 15 - point.y) < 1e-6);
+  }
+  const coarse = { ...view, intervalMs: 72 * hour, candles: [{ openTime: start }] };
+  const [a, b, c] = drawingPath(stroke, coarse);
+  assert.ok(a.x < b.x && b.x < c.x);
+  assert.deepEqual(drawingPath(stroke, view), drawingPath({ ...stroke, locked: true }, view));
+});
+
+test("long strokes keep both endpoints and sharp turns, persist in order, and reject malformed points", () => {
+  const draft = new StrokeDraft("brush", { x: 0, y: 0 }, anchor);
+  assert.equal(draft.drawing(), null);
+  const total = 3 * STROKE_POINT_LIMIT;
+  for (let i = 1; i <= total; i++) {
+    const y = i === 600 ? 100 : 0;
+    draft.append({ x: 3 * i, y }, { time: anchor.time + i, price: 125 + y });
+  }
+  const stroke = draft.drawing()!;
+  assert.deepEqual(stroke.start, anchor);
+  assert.equal(stroke.points?.length, STROKE_POINT_LIMIT);
+  assert.equal(stroke.points?.at(-1)?.time, anchor.time + total);
+  assert.ok(stroke.points?.some(p => p.time === anchor.time + 600 && p.price === 225));
+  assert.ok(stroke.points?.every((p, i, points) => i === 0 || p.time > points[i - 1].time));
+  const storage = memoryStorage();
+  assert.ok(new DrawingStore(() => storage).write("BTC-USD", "coinbase", [stroke]));
+  assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), [stroke]);
+  for (const points of [undefined, [], [null], [{ ...anchor, price: NaN }], Array(STROKE_POINT_LIMIT + 1).fill(anchor)]) {
+    assert.equal(isDrawing({ ...stroke, points }), false);
+  }
+  assert.equal(isDrawing({ ...stroke, end: anchor }), false);
+  assert.equal(isDrawing({ ...trend, points: [anchor] }), false);
+});
+
+test("shapes flattened by a different scale keep a selectable baseline", () => {
+  const a = { time: start, price: 100 }, b = { time: start + 2 * hour, price: 200 };
+  const c = { time: start + hour, price: 150 };
+  for (const tool of ["curve", "ellipse"] as const) {
+    const shape = { tool, start: a, end: b, third: c };
+    assert.ok(drawingPath(shape, { ...hourly, mode: "log" }).length > 2);
+    assert.deepEqual(drawingSegments(shape, hourly), [{ start: { x: 70, y: 110 }, end: { x: 270, y: 10 } }]);
+  }
+});
+
+test("circles keep the selected radius in screen pixels and close exactly on the second handle", () => {
+  const center = { x: 55, y: 87 }, tip = { x: 115, y: 167 };
+  const path = shapePath("circle", center, tip);
+  assert.deepEqual(path[0], tip);
+  assert.deepEqual(path.at(-1), tip);
+  for (const [i, p] of path.entries()) {
+    assert.ok(Math.abs(Math.hypot(p.x - center.x, p.y - center.y) - 100) < 1e-8);
+    if (i === 0) continue;
+    const x = (path[i - 1].x + p.x) / 2, y = (path[i - 1].y + p.y) / 2;
+    assert.ok(100 - Math.hypot(x - center.x, y - center.y) <= 0.25);
+  }
+});
+
+test("tilted ellipses use both axis endpoints and the perpendicular width of the third handle", () => {
+  const a = { x: 20, y: 10 }, b = { x: 80, y: 90 };
+  const path = shapePath("ellipse", a, b, { x: 72, y: 46 });
+  assert.deepEqual(path[0], a);
+  assert.deepEqual(path.at(-1), a);
+  assert.deepEqual(path[(path.length - 1) / 2], b);
+  // The third handle is 20 px off the axis and 10 px along it from the midpoint.
+  for (const p of path) {
+    const x = p.x - 50, y = p.y - 50;
+    const u = (0.6 * x + 0.8 * y) / 50, v = (0.8 * x - 0.6 * y) / 20;
+    assert.ok(Math.abs(u * u + v * v - 1) < 1e-8);
+  }
+});
+
+test("a quadratic curve passes through its adjustable third point and stays open", () => {
+  const a = { x: 20, y: 5 }, b = { x: 100, y: 5 }, bend = { x: 45, y: 75 };
+  const path = shapePath("curve", a, b, bend);
+  assert.deepEqual(path[0], a);
+  assert.deepEqual(path.at(-1), b);
+  assert.deepEqual(path[(path.length - 1) / 2], bend);
+  for (const [i, p] of path.entries()) {
+    const t = i / (path.length - 1);
+    assert.ok(Math.abs(p.y - (5 + 280 * t * (1 - t))) < 1e-8);
+  }
+});
+
+test("shape drafts preview their baseline, invalid shapes disappear, and offscreen sampling is bounded", () => {
+  const a = { x: 0, y: 0 }, b = { x: 10, y: 10 };
+  for (const tool of ["ellipse", "curve"]) {
+    assert.deepEqual(shapePath(tool, a, b), [a, b]);
+    assert.deepEqual(shapePath(tool, a, b, { x: 4, y: 4 }), []);
+    assert.deepEqual(shapePath(tool, a, b, { x: 5, y: NaN }), []);
+  }
+  for (const tool of ["circle", "ellipse", "curve"]) {
+    assert.deepEqual(shapePath(tool, a, a), []);
+    assert.deepEqual(shapePath(tool, a, { x: Infinity, y: 0 }), []);
+    const small = shapePath(tool, a, b, { x: 2, y: 8 });
+    const large = shapePath(tool, a, { x: 1e12, y: 1e10 }, { x: 2, y: 1e12 });
+    assert.ok(large.length > small.length && large.length <= 513);
+    assert.ok(large.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)));
+  }
 });

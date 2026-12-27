@@ -1,4 +1,4 @@
-import { bitgetPriceDigits, type Product } from "./watchlist.js";
+import { bitgetPriceDigits, type Product } from "./product-model.js";
 
 /** Currency pairs use the instrument's quote precision even when trailing digits are zero. */
 export function productPriceDigits(product?: Product): number | undefined {
