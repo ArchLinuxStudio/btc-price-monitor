@@ -4,6 +4,7 @@ import { createHistoryStore, type StoredHistoryRange } from "../src/candle-histo
 import type { HistoryKey, LegacyHistory } from "../src/candle-history-legacy.ts";
 import { createCandleHistoryLoader } from "../src/candle-history.ts";
 import { DEFAULT_PRODUCTS } from "../src/product-model.ts";
+import { validStoredRange } from "../src/candle-history-validation.ts";
 
 const series = JSON.stringify(["coinbase", "BTC-USD", "BTC-USD", "1m"]);
 const key: HistoryKey = [series, 180000];
@@ -15,6 +16,14 @@ const range: StoredHistoryRange = {
   ],
 };
 const done = { after: null, complete: true };
+
+test("reference candles can never satisfy the contract cache validator", () => {
+  const okx = { ...range, series: JSON.stringify(["okx", "NVDA-USDT-SWAP", "NVDA-USDT-PERP", "1m"]) };
+  assert.equal(validStoredRange(okx), true);
+  const candles = [{ ...range.candles[0], reference: true }, range.candles[1]];
+  assert.equal(validStoredRange({ ...okx, candles }), false);
+});
+
 const empty: LegacyHistory = {
   async read() { assert.fail("unexpected legacy lookup"); },
   async batch() { assert.fail("unexpected migration scan"); },

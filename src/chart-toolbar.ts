@@ -1,4 +1,5 @@
 import type { CandleInterval, CandleIntervalOption } from "./candle-intervals.js";
+import type { ChartStyle } from "./chart-canvas.js";
 
 /** Shared positioning and keyboard behavior for disclosures in the chart chrome. */
 export function bindChartMenu(toggle: HTMLButtonElement, panel: HTMLElement, side: "below" | "right") {
@@ -86,9 +87,36 @@ export function bindChartTheme(button: HTMLButtonElement, redraw: () => void): v
   });
 }
 
+export function bindChartStyle(
+  toggle: HTMLButtonElement,
+  buttons: readonly HTMLButtonElement[],
+  selectStyle: (style: ChartStyle) => void,
+  closeMenu: (restoreFocus: boolean) => void,
+): void {
+  const key = "crypto-top.chart-style.v1";
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(key); } catch { /* Start with the default candles. */ }
+  for (const button of buttons) {
+    const style = button.dataset.chartStyle;
+    if (style !== "candles" && style !== "hollow" && style !== "bars" && style !== "line" && style !== "area") continue;
+    const apply = () => {
+      for (const item of buttons) item.setAttribute("aria-pressed", String(item === button));
+      toggle.replaceChildren(...Array.from(button.children, element => element.cloneNode(true)));
+      toggle.setAttribute("aria-label", "图表类型：" + button.textContent?.trim());
+      selectStyle(style);
+    };
+    if (style === saved && style !== "candles") apply();
+    button.addEventListener("click", () => {
+      closeMenu(true);
+      apply();
+      try { localStorage.setItem(key, style); } catch { /* Session only. */ }
+    });
+  }
+}
+
 export function createChartToolbar(
   selectInterval: (value: CandleInterval) => void,
-  selectStyle: (style: "candles" | "line") => void,
+  selectStyle: (style: ChartStyle) => void,
   redraw: () => void,
 ) {
   bindChartTheme(document.querySelector<HTMLButtonElement>("#chart-theme-toggle")!, redraw);
@@ -100,18 +128,8 @@ export function createChartToolbar(
   const styleToggle = document.querySelector<HTMLButtonElement>("#chart-style-toggle")!;
   const stylePanel = document.querySelector<HTMLElement>("#chart-style-options")!;
   const styleMenu = bindChartMenu(styleToggle, stylePanel, "below");
-  const styleButtons = stylePanel.querySelectorAll<HTMLButtonElement>("[data-chart-style]");
-  for (const button of styleButtons) {
-    button.addEventListener("click", () => {
-      const style = button.dataset.chartStyle;
-      if (style !== "line" && style !== "candles") return;
-      for (const item of styleButtons) item.setAttribute("aria-pressed", String(item === button));
-      styleToggle.replaceChildren(...Array.from(button.children, element => element.cloneNode(true)));
-      styleToggle.setAttribute("aria-label", "图表类型：" + button.textContent?.trim());
-      styleMenu.close(true);
-      selectStyle(style);
-    });
-  }
+  const styleButtons = Array.from(stylePanel.querySelectorAll<HTMLButtonElement>("[data-chart-style]"));
+  bindChartStyle(styleToggle, styleButtons, selectStyle, styleMenu.close);
 
   bindChartMenu(document.querySelector<HTMLButtonElement>("#chart-display-toggle")!,
     document.querySelector<HTMLElement>("#chart-display-options")!, "below");
@@ -130,18 +148,28 @@ export function createChartToolbar(
     });
   }
 
+  function bindVisibility(name: string, fallback: boolean) {
+    const toggle = document.querySelector<HTMLButtonElement>("#toggle-" + name)!;
+    const key = "crypto-top.chart-" + name + ".v1";
+    let enabled = fallback;
+    try {
+      const stored = localStorage.getItem(key);
+      if (stored === "on" || stored === "off") enabled = stored === "on";
+    } catch { /* Defaults are usable without local storage. */ }
+    toggle.setAttribute("aria-pressed", String(enabled));
+    toggle.addEventListener("click", () => {
+      enabled = !enabled;
+      toggle.setAttribute("aria-pressed", String(enabled));
+      try { localStorage.setItem(key, enabled ? "on" : "off"); } catch { /* Session only. */ }
+      redraw();
+    });
+    return { toggle, get visible() { return enabled && !toggle.hidden; } };
+  }
+  const countdown = bindVisibility("countdown", true);
+  const rangeMarks = bindVisibility("range-marks", false);
+  const reference = bindVisibility("reference-history", true);
   const ohlcToggle = document.querySelector<HTMLButtonElement>("#toggle-ohlc")!;
-  const volumeToggle = document.querySelector<HTMLButtonElement>("#toggle-volume")!;
-  const volumeKey = "crypto-top.chart-volume.v1";
-  let volumeVisible = true;
-  try { volumeVisible = localStorage.getItem(volumeKey) !== "off"; } catch { /* Optional preference. */ }
-  volumeToggle.setAttribute("aria-pressed", String(volumeVisible));
-  volumeToggle.addEventListener("click", () => {
-    volumeVisible = !volumeVisible;
-    volumeToggle.setAttribute("aria-pressed", String(volumeVisible));
-    try { localStorage.setItem(volumeKey, volumeVisible ? "on" : "off"); } catch { /* Keep the session preference. */ }
-    redraw();
-  });
+  const volume = bindVisibility("volume", true);
   const stage = document.querySelector<HTMLElement>("#chart-stage")!;
   ohlcToggle.addEventListener("click", () => {
     const hidden = stage.classList.toggle("hide-ohlc");
@@ -151,10 +179,17 @@ export function createChartToolbar(
 
   return {
     grid,
-    get volumeVisible() { return !volumeToggle.hidden && volumeVisible; },
+    get referenceHistory() { return reference.visible; },
+    setReferenceAvailable(available: boolean): void {
+      reference.toggle.hidden = !available;
+      reference.toggle.disabled = !available;
+    },
+    get countdownVisible() { return countdown.visible; },
+    get rangeMarksVisible() { return rangeMarks.visible; },
+    get volumeVisible() { return volume.visible; },
     setVolumeAvailable(available: boolean): void {
-      volumeToggle.hidden = !available;
-      volumeToggle.disabled = !available;
+      volume.toggle.hidden = !available;
+      volume.toggle.disabled = !available;
     },
     setIntervals(supported: readonly CandleIntervalOption[], selected: CandleInterval): void {
       intervalMenu.close();
@@ -183,6 +218,13 @@ export function createChartToolbar(
         });
         fragment.append(button);
       }
+      const typeInterval = document.createElement("button");
+      typeInterval.id = "type-interval";
+      typeInterval.type = "button";
+      typeInterval.setAttribute("aria-haspopup", "dialog");
+      typeInterval.setAttribute("aria-controls", "quick-interval-dialog");
+      typeInterval.textContent = "输入周期";
+      fragment.append(typeInterval);
       intervalPanel.replaceChildren(fragment);
     },
   };

@@ -5,7 +5,8 @@ function bindDrawingGroup(group: HTMLElement) {
   const toggle = group.querySelector<HTMLButtonElement>(".rail-toggle")!;
   const panel = group.querySelector<HTMLElement>(".chart-tool-popup")!;
   const menu = bindChartMenu(toggle, panel, "right");
-  let current = panel.querySelector<HTMLButtonElement>("button[data-drawing-tool]")!;
+  let current = panel.querySelector<HTMLButtonElement>("button[data-default-tool]")
+    ?? panel.querySelector<HTMLButtonElement>("button[data-drawing-tool]")!;
 
   function reflectSelection(): void {
     const pressed = current.getAttribute("aria-pressed") ?? "false";

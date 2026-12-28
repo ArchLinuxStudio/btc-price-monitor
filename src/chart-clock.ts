@@ -14,7 +14,7 @@ function readTimeZone(): string {
   }
 }
 
-export function createChartClock(onDisplayChange: () => void) {
+export function createChartClock(onDisplayChange: () => void, onTick: (now: number) => void) {
   const clock = document.querySelector<HTMLTimeElement>("#chart-clock")!;
   const offset = document.querySelector<HTMLElement>("#chart-timezone-offset")!;
   const picker = document.querySelector<HTMLSelectElement>("#chart-timezone")!;
@@ -41,6 +41,7 @@ export function createChartClock(onDisplayChange: () => void) {
       onDisplayChange();
     }
     const now = Date.now();
+    onTick(now);
     clock.textContent = formatter.clock(now);
     offset.textContent = `(${formatter.offset(now)})`;
     timer = window.setTimeout(tick, 1000 - (now % 1000));

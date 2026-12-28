@@ -1,6 +1,7 @@
 import type { Candle } from "./candle-intervals.js";
 import { projectChartCrosshair } from "./chart-crosshair.js";
-import { priceToY } from "./chart-price-scale.js";
+import { slotOpen } from "./chart-time-axis.js";
+import { priceToY, yToPrice } from "./chart-price-scale.js";
 import type { ChartPlot, ChartPoint, ChartPriceRange } from "./chart-crosshair.js";
 import type { CandleViewport } from "./chart-viewport.js";
 import {
@@ -9,6 +10,7 @@ import {
 
 export interface DrawingView extends ChartPriceRange {
   readonly quoteDigits?: number;
+  readonly timeAxisTop?: number;
   readonly plot: ChartPlot;
   readonly viewport: CandleViewport;
   /** Exchange candles in ascending open-time order. */
@@ -71,17 +73,29 @@ export function projectToolAnchor(tool: DrawingTool, anchor: DrawingAnchor, view
   return projectDrawingAnchor(anchor, view, exact ? "exact" : "candle");
 }
 
-// Beyond the cache, use the same nominal slots as projectDrawingAnchor.
-function slotOpen(index: number, { candles, intervalMs }: DrawingView): number {
-  const nearest = Math.max(0, Math.min(index, candles.length - 1));
-  return candles[nearest].openTime + (index - nearest) * intervalMs;
-}
-
 /** Inverse of the exact projection, including fractional positions across session gaps. */
 function timeAtSlot(position: number, view: DrawingView): number {
   const index = Math.floor(position);
   const open = slotOpen(index, view);
   return open + Math.round((position - index) * (slotOpen(index + 1, view) - open));
+}
+
+/** Seed opposite Bézier handles in screen space, then persist their own times and prices. */
+export function doubleCurveControls(start: DrawingAnchor, end: DrawingAnchor, view: DrawingView): {
+  third: DrawingAnchor; fourth: DrawingAnchor;
+} {
+  const { plot, viewport } = view;
+  const a = projectDrawingAnchor(start, view, "exact");
+  const b = projectDrawingAnchor(end, view, "exact");
+  const offsetX = (b.y - a.y) * 0.3, offsetY = (a.x - b.x) * 0.3;
+  function control(origin: ChartPoint, direction: number, fallback: DrawingAnchor): DrawingAnchor {
+    const x = Math.max(0, Math.min(plot.width, origin.x + direction * offsetX - plot.left));
+    const y = Math.max(plot.top, Math.min(plot.top + plot.height, origin.y + direction * offsetY));
+    const time = timeAtSlot(viewport.start + x / plot.width * viewport.count - 0.5, view);
+    const anchor = { time, price: yToPrice(y, plot, view) };
+    return isAnchor(anchor) ? anchor : fallback;
+  }
+  return { third: control(a, 1, start), fourth: control(b, -1, end) };
 }
 
 function shiftDrawingTime(time: number, bars: number, view: DrawingView): number {
@@ -119,6 +133,7 @@ export function translateDrawing(
     start: move(drawing.start),
     ...(drawing.end && { end: move(drawing.end) }),
     ...(drawing.third && { third: move(drawing.third) }),
+    ...(drawing.fourth && { fourth: move(drawing.fourth) }),
     ...(drawing.points && { points: drawing.points.map(move) }),
   };
   return isDrawing(translated) ? translated : null;

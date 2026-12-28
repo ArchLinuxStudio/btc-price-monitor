@@ -113,8 +113,8 @@ fn response(source: &str, times: impl Iterator<Item = i64>) -> Value {
                 "110",
                 "95",
                 "105",
-                "0",
                 "23",
+                "0",
                 "51",
                 "1"
             ]),
@@ -127,6 +127,143 @@ fn response(source: &str, times: impl Iterator<Item = i64>) -> Value {
         "okx" => json!({"code":"0","data":rows}),
         "bitget" => json!({"code":"00000","data":rows}),
         _ => Value::Array(rows),
+    }
+}
+
+#[test]
+fn okx_reference_requires_an_exact_tradfi_swap_and_a_historical_cursor() {
+    let key = r#"["okx","NVDA-USDT-SWAP","NVDA-USDT-PERP","1d"]"#;
+    let cursor = 1_767_225_600_000;
+    let request: HistoryRequest = serde_json::from_value(json!({
+        "id": 42, "series": key, "before": cursor, "kind": "reference"
+    }))
+    .unwrap();
+    assert!(matches!(request.kind, Kind::Reference));
+    let target = Target::parse(&request.series).unwrap();
+    let window = Window::reference(&target, request.before, cursor).unwrap();
+    assert_eq!(
+        window.url(&target).unwrap().as_str(),
+        "https://www.okx.com/priapi/v5/market/tradfi-combined-history-candles?instId=NVDA-USDT-SWAP&after=1767225600000&bar=1Dutc&limit=300&adjust=forward"
+    );
+    for invalid in [None, Some(-1), Some(0), Some(cursor + 1)] {
+        assert_eq!(
+            Window::reference(&target, invalid, cursor)
+                .unwrap_err()
+                .code,
+            "invalid-time"
+        );
+    }
+    assert!(Target::parse(r#"["okx","NVDA-USDT-SWAP","AMD-USDT-PERP","1d"]"#).is_err());
+    for key in [
+        r#"["okx","BTC-USDT-SWAP","BTC-USDT-CRYPTO-PERP","1d"]"#,
+        r#"["okx","BTC-USDT","BTC-USDT","1d"]"#,
+        r#"["gate","NVDA_USDT","NVDA-USDT-PERP","1d"]"#,
+        r#"["bybit","NVDAUSDT","NVDA-USDT-PERP","1d"]"#,
+    ] {
+        let target = Target::parse(key).unwrap();
+        assert_eq!(
+            Window::reference(&target, Some(cursor), cursor)
+                .unwrap_err()
+                .code,
+            "invalid-product"
+        );
+    }
+    for key in [
+        r#"["okx","XAU-USDT-SWAP","XAU-USDT-COMMODITY-PERP","1d"]"#,
+        r#"["okx","EURUSD-USDT-SWAP","EURUSD-USDT-FOREX-PERP","1d"]"#,
+        r#"["okx","US10Y-USDT-SWAP","US10Y-USDT-BOND-PERP","1d"]"#,
+    ] {
+        let target = Target::parse(key).unwrap();
+        assert!(Window::reference(&target, Some(cursor), cursor).is_ok());
+    }
+}
+
+#[test]
+fn okx_reference_preserves_session_opens_and_omits_contract_volume() {
+    for (interval, bar, latest) in [
+        ("4h", "4H", MONDAY - 3 * HOUR),
+        ("1d", "1Dutc", MONDAY - DAY),
+        ("1w", "1Wutc", MONDAY - WEEK),
+    ] {
+        let key = json!(["okx", "NVDA-USDT-SWAP", "NVDA-USDT-PERP", interval]).to_string();
+        let target = Target::parse(&key).unwrap();
+        let window = Window::reference(&target, Some(MONDAY), MONDAY).unwrap();
+        let url = window.url(&target).unwrap();
+        assert!(url.query_pairs().any(|(k, v)| k == "bar" && v == bar));
+        let old = latest - 2 * WEEK;
+        let row = |time: i64| {
+            json!([
+                time.to_string(),
+                "175.01",
+                "183.46",
+                "174.64",
+                "182.48",
+                "",
+                "",
+                "",
+                "1"
+            ])
+        };
+        let raw = json!({"code":"0","data":[row(MONDAY), row(latest), row(old), row(old)]});
+        let page = payload::page(&target, &window, &raw).unwrap();
+        assert_eq!(page.next_before, old);
+        assert_eq!(page.history_complete, None);
+        assert_eq!(page.candles.len(), 2);
+        assert_eq!(page.candles[1].open_time, latest);
+        assert_eq!(page.candles[0].close, 182.48);
+        assert!(page.candles.iter().all(|c| c.volume.is_none()));
+        assert!(serde_json::to_value(page).unwrap()["candles"][0]
+            .get("volume")
+            .is_none());
+
+        let next = Window::reference(&target, Some(old), MONDAY).unwrap();
+        let empty = payload::page(&target, &next, &json!({"code":"0","data":[]})).unwrap();
+        assert_eq!(empty.next_before, 0);
+        assert_eq!(empty.history_complete, Some(true));
+        let error = payload::page(&target, &next, &json!({"code":"50011"})).unwrap_err();
+        assert_eq!(error.status, Some(429));
+    }
+}
+
+#[test]
+fn okx_trade_and_reference_schemas_never_mix() {
+    let target = Target::parse(r#"["okx","NVDA-USDT-SWAP","NVDA-USDT-PERP","1d"]"#).unwrap();
+    let history = Window::new(&target, Some(MONDAY), MONDAY, false).unwrap();
+    let reference = Window::reference(&target, Some(MONDAY), MONDAY).unwrap();
+    let row = json!([
+        (MONDAY - DAY).to_string(),
+        "100",
+        "110",
+        "95",
+        "105",
+        "",
+        "",
+        "",
+        "1"
+    ]);
+    let valid = json!({"code":"0","data":[row]});
+    assert!(payload::page(&target, &history, &valid).is_err());
+    let mut mixed = response("okx", std::iter::once(MONDAY - 2 * DAY));
+    mixed["data"].as_array_mut().unwrap().push(row);
+    assert!(payload::page(&target, &reference, &mixed).is_err());
+    assert!(payload::page(&target, &history, &mixed).is_err());
+    for (index, bad) in [
+        (0, json!("-1")),
+        (1, json!("0")),
+        (2, json!("90")),
+        (3, json!("NaN")),
+        (4, json!(105)),
+        (5, json!("0")),
+        (6, json!(null)),
+        (7, json!("1")),
+        (8, json!("0")),
+    ] {
+        let mut raw = valid.clone();
+        raw["data"][0][index] = bad;
+        assert_eq!(
+            payload::page(&target, &reference, &raw).unwrap_err().code,
+            "malformed-response"
+        );
     }
 }
 
@@ -163,6 +300,74 @@ fn complete_older_pages_keep_native_ohlcv_and_distinguish_missing_volume_from_ze
             source == "bitget"
         );
         assert_eq!(json["candles"][0]["openTime"], json["nextBefore"]);
+    }
+}
+
+#[test]
+fn okx_spot_and_swap_history_use_base_units_and_leave_swap_weeks_for_daily_sums() {
+    for (symbol, product, swap) in [
+        ("BTC-USDT", "BTC-USDT", false),
+        ("BTC-USDT-SWAP", "BTC-USDT-CRYPTO-PERP", true),
+        ("MU-USDT-SWAP", "MU-USDT-PERP", true),
+        ("XAU-USDT-SWAP", "XAU-USDT-COMMODITY-PERP", true),
+    ] {
+        for interval in ["1m", "6h", "12h", "1d", "1w"] {
+            let series = json!(["okx", symbol, product, interval]).to_string();
+            let target = Target::parse(&series).unwrap();
+            for recent in [false, true] {
+                let window = Window::new(&target, None, MONDAY, recent).unwrap();
+                let limit = if swap && interval == "1w" && recent {
+                    SNAPSHOT / 7
+                } else {
+                    SNAPSHOT
+                };
+                assert_eq!(window.limit, limit);
+                let mut raw = response("okx", std::iter::once(MONDAY));
+                raw["data"][0][5] = json!("682872");
+                raw["data"][0][6] = json!("68.2872");
+                raw["data"][0][8] = json!(if recent { "0" } else { "1" });
+                let page = payload::page(&target, &window, &raw).unwrap();
+                let expected = match (swap, interval) {
+                    (false, _) => Some(682872.0),
+                    (true, "1w") => None,
+                    _ => Some(68.2872),
+                };
+                assert_eq!(
+                    page.candles[0],
+                    Candle {
+                        open_time: MONDAY,
+                        open: 100.0,
+                        high: 110.0,
+                        low: 95.0,
+                        close: 105.0,
+                        volume: expected,
+                    }
+                );
+                let wire = serde_json::to_value(page).unwrap();
+                assert_eq!(
+                    wire["candles"][0].get("volume").is_none(),
+                    expected.is_none()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn invalid_okx_swap_quantity_cannot_fall_back_to_contracts_or_advance_history() {
+    for interval in ["1d", "1w"] {
+        let series = series("okx", interval);
+        let target = Target::parse(&series).unwrap();
+        let window = Window::new(&target, None, MONDAY, false).unwrap();
+        let mut raw = response("okx", std::iter::once(MONDAY));
+        raw["data"][0][5] = json!("124");
+        for invalid in [Value::Null, json!(""), json!("-1"), json!("NaN"), json!(5)] {
+            raw["data"][0][6] = invalid;
+            assert_eq!(
+                payload::page(&target, &window, &raw).unwrap_err().code,
+                "malformed-response"
+            );
+        }
     }
 }
 
@@ -303,6 +508,46 @@ fn origin_requires_an_exact_trade_or_matching_contract_creation_time() {
         Some(1_700_000_000_000)
     );
     assert_eq!(request::gate_creation(&gate, "AMD_USDT"), None);
+}
+
+// The combined history used by the public chart is outside the documented
+// trading API. Exercise both sides of the boundary with the app's HTTP client.
+#[tokio::test]
+#[ignore = "requires public OKX connectivity"]
+async fn live_okx_reference_boundary() {
+    let client = Market::new().unwrap().client;
+    let series = r#"["okx","NVDA-USDT-SWAP","NVDA-USDT-PERP","1d"]"#;
+    let mut before = 1_772_928_000_000; // 2026-03-08 UTC, after listing
+    for (id, kind) in [
+        Kind::History,
+        Kind::History,
+        Kind::Reference,
+        Kind::Reference,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let request = HistoryRequest {
+            id: id as u64,
+            kind,
+            series: series.to_owned(),
+            before: Some(before),
+        };
+        let HistoryReply::Page(page) = query(&client, request).await.unwrap() else {
+            panic!("Expected OKX history page")
+        };
+        if id == 1 {
+            assert_eq!(page.history_complete, Some(true));
+            assert!(page.candles.is_empty());
+        } else {
+            assert!(!page.candles.is_empty());
+            assert!(page.candles.iter().all(|c| c.open_time < before
+                && c.valid_prices()
+                && c.volume.is_some() == (id == 0)));
+            assert_eq!(page.next_before, page.candles[0].open_time);
+            before = page.next_before;
+        }
+    }
 }
 
 #[tokio::test]

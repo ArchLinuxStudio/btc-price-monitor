@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { legacyHistory, type HistoryKey } from "../src/candle-history-legacy.ts";
-import type { StoredHistoryRange } from "../src/candle-history-store.ts";
+import { createHistoryStore, type StoredHistoryRange } from "../src/candle-history-store.ts";
+import { createCandleHistoryLoader } from "../src/candle-history.ts";
+import { inferProduct } from "../src/product-model.ts";
 
 const hour = 3_600_000;
 const start = Date.UTC(2022, 0, 1);
@@ -134,6 +136,51 @@ test("legacy batches resume strictly after the last key, even if every value was
   assert.equal(next.complete, true);
   assert.equal(stats.visited, 6);
   assert.equal(stats.closed, 2);
+});
+
+test("legacy OKX swap counts advance the cursor without being read or imported as base volume", async t => {
+  const swap = JSON.stringify(["okx", "BTC-USDT-SWAP", "BTC-USDT-CRYPTO-PERP", "1h"]);
+  const stock = JSON.stringify(["okx", "AMD-USDT-SWAP", "AMD-USDT-PERP", "1h"]);
+  const spot = range(2, 2, JSON.stringify(["okx", "XRP-USDT", "XRP-USDT", "1h"]));
+  const old = [range(2, 2, stock), ...[2, 4, 6].map(end => range(end, 2, swap))];
+  const stats = fixture(t, [...old.map(entry), entry(spot)]);
+  assert.equal(await legacyHistory.read(swap, old[1].before), undefined);
+  assert.equal(await legacyHistory.read(stock, old[0].before), undefined);
+  assert.equal(stats.transactions, 0);
+  const first = await legacyHistory.batch(null);
+  assert.deepEqual(first, { ranges: [], after: [swap, old[3].before], complete: false });
+  assert.deepEqual(await legacyHistory.batch(first.after), {
+    ranges: [spot], after: [spot.series, spot.before], complete: true,
+  });
+  assert.deepEqual(await legacyHistory.read(spot.series, spot.before), spot);
+});
+
+test("an OKX swap cache miss refetches and writes base volume even during a failed legacy migration", async t => {
+  const product = { ...inferProduct("BTC-USDT-CRYPTO-PERP")!, okxSymbol: "BTC-USDT-SWAP" };
+  const series = JSON.stringify(["okx", product.okxSymbol, product.id, "1h"]);
+  const old = range(2, 2, series);
+  old.candles[0].volume = 10000;
+  fixture(t, [entry(old)]);
+  const fresh = old.candles.map(bar => ({ ...bar, volume: 1.25 }));
+  const writes: StoredHistoryRange[] = [];
+  const store = createHistoryStore(async (command, args) => {
+    if (command === "candle_migration_status") throw Error("migration unavailable");
+    if (command === "read_candle_history") return new ArrayBuffer(0);
+    if (command === "write_candle_history") writes.push(args?.range as StoredHistoryRange);
+  });
+  const load = createCandleHistoryLoader({ product, marketSource: "okx", interval: "1h" }, store, {
+    async page(target, recent, before) {
+      assert.deepEqual([target, recent, before], [series, false, old.before]);
+      return { candles: fresh, nextBefore: old.nextBefore };
+    },
+    async origin() { return null; },
+  });
+  const result = await load(old.before);
+  assert.deepEqual(result.candles, fresh);
+  assert.equal(result.fromCache, undefined);
+  assert.equal(writes.length, 1);
+  assert.ok(writes[0].savedAt > old.savedAt);
+  assert.deepEqual(writes[0], { ...old, candles: fresh, savedAt: writes[0].savedAt });
 });
 
 test("legacy batches skip unrepresentable keys and copy only bounded history fields", async t => {

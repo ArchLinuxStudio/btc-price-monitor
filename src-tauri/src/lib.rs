@@ -123,6 +123,7 @@ pub fn run() {
             chart_window::show_chart_window,
             chart_window::get_chart_selection,
             chart_window::close_chart_window,
+            chart_window::set_chart_title,
             chart_window::set_chart_fullscreen,
             candle_history::read_candle_history,
             candle_history::write_candle_history,

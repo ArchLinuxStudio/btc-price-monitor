@@ -52,6 +52,13 @@ test("diagonal projection follows the visible logarithmic scale at fractional zo
   }
 });
 
+test("continuous shape endpoints use their fractional column offset, even when clipping to the plot", () => {
+  const fixed = at(5.25, 200);
+  assert.deepEqual(snapDrawingAnchor(fixed, at(5.75, 212), view, true), at(5.75, 210));
+  assert.deepEqual(snapDrawingAnchor(fixed, at(8, 207), view, true), at(8, 200));
+  assert.deepEqual(snapDrawingAnchor(at(5.25, 285), at(6.25, 300), view, true), at(6, 300));
+});
+
 test("diagonals use exchange candle spacing across gaps and into future chart slots", () => {
   const sparse = { ...view, candles: [0, 1, 58, 59].map(i => ({ openTime: at(i, 0).time })) };
   assert.deepEqual(snapDrawingAnchor(at(1, 200), at(58, 228), sparse), at(58, 220));

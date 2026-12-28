@@ -69,7 +69,7 @@ export function isLaterDrawing(candidate: DrawingSnapshot, current: DrawingSnaps
   if (!candidate.updatedAt) return false;
   if (!candidate.drawings.length || !current.drawings.length) return current.drawings.length > 0;
   // Canonical property order makes an exact millisecond tie independent of upload order.
-  const fields = ["tool", "start", "end", "third", "points", "text", "locked", "time", "price"];
+  const fields = ["tool", "start", "end", "third", "fourth", "points", "text", "locked", "time", "price"];
   return JSON.stringify(candidate.drawings, fields) > JSON.stringify(current.drawings, fields);
 }
 

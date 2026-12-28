@@ -5,11 +5,38 @@ import { isFibTimeTool, type ChartDrawing } from "./chart-drawing-model.js";
 import { formatAxisPrice } from "./chart-price-axis.js";
 import type { ChartSelection } from "./chart-selection.js";
 import type { ChartTimeFormatter } from "./chart-timezone.js";
+import type { IndicatorSeries } from "./chart-indicator-model.js";
+import { createStudyData, createStudyObjects, type SidebarIndicators } from "./chart-sidebar-studies.js";
 import { formatPriceDifference, formatQuotePrice, productPriceDigits } from "./price-format.js";
 import { createProductIcon } from "./product-icons.js";
-import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
+import { candleVolumeUnit, marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 
 type Panel = "data" | "objects";
+
+const volumeNumber = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12 });
+
+export function sidebarVolume(volume: number | undefined, selection: ChartSelection | null): string {
+  if (volume === undefined || !Number.isFinite(volume) || volume < 0) return "—";
+  const unit = selection && candleVolumeUnit(selection.product, selection.marketSource);
+  return volumeNumber.format(volume) + (unit ? " " + unit : "");
+}
+
+export function sidebarRange(candle: Candle | undefined, digits?: number): string {
+  if (!candle || !(candle.high >= candle.low && candle.low > 0)) return "—";
+  const span = candle.high - candle.low;
+  return formatPriceDifference(span, digits) + " (" + (span / candle.low * 100).toFixed(2) + "%)";
+}
+
+function appendField(group: HTMLElement, id: string, name: string) {
+  const row = document.createElement("div");
+  const label = document.createElement("dt");
+  label.textContent = name;
+  const value = document.createElement("dd");
+  value.id = id;
+  row.append(label, value);
+  group.append(row);
+  return value;
+}
 
 function drawingLockButton(index: number, name: string, locked: boolean, allLocked: boolean): HTMLButtonElement {
   const button = document.createElement("button");
@@ -22,7 +49,8 @@ function drawingLockButton(index: number, name: string, locked: boolean, allLock
   return button;
 }
 
-export function createChartSidebar(controller: ChartDrawingController, clock: { readonly formatter: ChartTimeFormatter }) {
+export function createChartSidebar(controller: ChartDrawingController, clock: { readonly formatter: ChartTimeFormatter },
+  indicators: SidebarIndicators) {
   const side = document.querySelector<HTMLElement>(".chart-sidebar")!;
   const field = (name: string) => side.querySelector<HTMLElement>("#sidebar-" + name)!;
   const panel = side.querySelector<HTMLElement>("#chart-sidebar-panel")!;
@@ -45,6 +73,11 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   const timeLabel = field("time-label");
   const prices = { open: field("open"), high: field("high"), low: field("low"), close: field("close") };
   const change = field("change");
+  const ohlc = data.querySelector<HTMLElement>(".sidebar-ohlc")!;
+  const range = appendField(ohlc, "sidebar-range", "高低差");
+  const volume = appendField(ohlc, "sidebar-volume", "成交量");
+  const showStudyData = createStudyData(data);
+  const showStudyObjects = createStudyObjects(objects, indicators, objectButton);
 
   let active: Panel | null = null;
   let opener: HTMLElement = dataButton;
@@ -52,8 +85,10 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   let currentInterval = "";
   let currentCandle: Candle | undefined;
   let currentTime = "—";
-  let inspecting = false;
+  let candleLabel = "最新 K 线";
   let previousClose: number | undefined;
+  let currentSeries: readonly IndicatorSeries[] = [];
+  let currentIndex: number | null = null;
   let shownSelection: ChartSelection | null | undefined;
   let drawings: readonly ChartDrawing[] = [];
   let shownDrawings: readonly ChartDrawing[] | undefined;
@@ -76,9 +111,12 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
       source.textContent = market === "bitget" ? "Bitget · 外汇 CFD" : market ? marketSourceNames[market] : "—";
       icon.replaceChildren(...(selection ? [createProductIcon(selection.product)] : []));
     }
-    if (active !== "data") return;
+    if (active === "objects") {
+      showStudyObjects();
+      return;
+    }
     setText(interval, selection ? currentInterval : "—");
-    setText(timeLabel, inspecting ? "光标 K 线" : "最新 K 线");
+    setText(timeLabel, candleLabel);
     setText(time, currentCandle ? currentTime : "—");
     const digits = productPriceDigits(selection?.product);
     for (const key of ["open", "high", "low", "close"] as const) {
@@ -95,6 +133,9 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
     }
     setText(change, value);
     if (change.dataset.direction !== direction) change.dataset.direction = direction;
+    setText(range, sidebarRange(currentCandle, digits));
+    setText(volume, sidebarVolume(currentCandle?.volume, selection));
+    showStudyData(currentSeries, currentIndex, digits);
   }
 
   function showObjects(): void {
@@ -211,13 +252,16 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   });
 
   return {
-    update(next: ChartSelection | null, duration: string, candle: Candle | undefined, timestamp: string, inspection: boolean, priorClose?: number): void {
+    update(next: ChartSelection | null, duration: string, candle: Candle | undefined, timestamp: string,
+      label: string, priorClose: number | undefined, series: readonly IndicatorSeries[], index: number | null): void {
       selection = next;
       currentInterval = duration;
       currentCandle = candle;
       currentTime = timestamp;
-      inspecting = inspection;
+      candleLabel = label;
       previousClose = priorClose;
+      currentSeries = series;
+      currentIndex = candle ? index : null;
       showValues();
       if (active === "objects" && shownFormatter !== clock.formatter) showObjects();
     },

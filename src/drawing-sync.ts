@@ -61,11 +61,11 @@ function marketKey(market: Market): string { return drawingStorageKey(market.pro
 function anchor({ time, price }: DrawingAnchor): DrawingAnchor { return { time, price }; }
 function drawingList(value: unknown): ChartDrawing[] {
   if (!Array.isArray(value) || !value.every(isDrawing)) throw invalidCloud();
-  return value.map(({ tool, start, end, third, points, text, locked }) => {
+  return value.map(({ tool, start, end, third, fourth, points, text, locked }) => {
     const drawing: ChartDrawing = tool === "text"
       ? { tool, start: anchor(start), text }
       : points ? { tool, start: anchor(start), points: points.map(anchor) }
-      : { tool, start: anchor(start), end: end && anchor(end), third: third && anchor(third) };
+      : { tool, start: anchor(start), end: end && anchor(end), third: third && anchor(third), fourth: fourth && anchor(fourth) };
     return locked === undefined ? drawing : { ...drawing, locked };
   });
 }

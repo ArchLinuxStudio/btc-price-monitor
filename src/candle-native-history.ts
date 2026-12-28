@@ -104,7 +104,7 @@ function historyError(error: unknown): Error {
 
 export function nativeHistory(invoke: Invoke | undefined = tauriApi()?.core?.invoke): HistoryTransport {
   async function request<T>(
-    kind: "history" | "recent" | "origin", series: string, before?: number, signal?: AbortSignal,
+    kind: "history" | "recent" | "origin" | "reference", series: string, before?: number, signal?: AbortSignal,
   ): Promise<T> {
     if (signal?.aborted) throw abortError();
     if (!invoke) throw new CandleHistoryError("fetch-unavailable", "当前环境无法请求 K 线数据");
@@ -131,6 +131,7 @@ export function nativeHistory(invoke: Invoke | undefined = tauriApi()?.core?.inv
   return {
     page: (series, recent, before, signal) =>
       request<CandleHistoryPage>(recent ? "recent" : "history", series, before, signal),
+    reference: (series, before, signal) => request<CandleHistoryPage>("reference", series, before, signal),
     origin: (series, signal) => request<number | null>("origin", series, undefined, signal),
   };
 }

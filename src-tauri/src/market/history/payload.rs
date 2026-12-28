@@ -30,20 +30,31 @@ fn decimal(value: &str) -> bool {
     }
 }
 
-fn read_row(source: Source, row: &Value) -> Option<Candle> {
-    let (time, scale, prices, volume) = match source {
+fn volume(target: &Target<'_>, row: &Value) -> Option<f64> {
+    let quantity = match target.source {
+        Source::Bitget => return None,
+        Source::Gate => &row["v"],
+        _ if target.okx_swap() => {
+            // OKX vol is a contract count. Use volCcy for the underlying quantity.
+            // The chart sums daily quantities because historical weekly totals can be wrong.
+            if target.period == WEEK {
+                return None;
+            }
+            &row[6]
+        }
+        _ => &row[5],
+    };
+    number(quantity).filter(|v| *v >= 0.0)
+}
+
+fn read_row(source: Source, row: &Value, volume: Option<f64>, reference: bool) -> Option<Candle> {
+    let (time, scale, prices) = match source {
         Source::Gate => (
             &row["t"],
             1_000.0,
             [&row["o"], &row["h"], &row["l"], &row["c"]],
-            &row["v"],
         ),
-        Source::Coinbase => (
-            &row[0],
-            1_000.0,
-            [&row[3], &row[2], &row[1], &row[4]],
-            &row[5],
-        ),
+        Source::Coinbase => (&row[0], 1_000.0, [&row[3], &row[2], &row[1], &row[4]]),
         _ => {
             let values = row.as_array()?;
             let valid = match source {
@@ -51,6 +62,15 @@ fn read_row(source: Source, row: &Value) -> Option<Candle> {
                     values.len() == 5
                         && digits(values[0].as_str()?)
                         && values[1..].iter().all(|v| v.as_str().is_some_and(decimal))
+                }
+                // All three quantity fields must be empty for a closed reference
+                // bar. A traded bar reporting zero is still a different schema.
+                Source::Okx if reference => {
+                    values.len() == 9
+                        && digits(values[0].as_str()?)
+                        && values[1..5].iter().all(Value::is_string)
+                        && values[5..8].iter().all(|value| value == "")
+                        && values[8] == "1"
                 }
                 Source::Okx => {
                     values.len() == 9
@@ -65,7 +85,7 @@ fn read_row(source: Source, row: &Value) -> Option<Candle> {
             if !valid {
                 return None;
             }
-            (&row[0], 1.0, [&row[1], &row[2], &row[3], &row[4]], &row[5])
+            (&row[0], 1.0, [&row[1], &row[2], &row[3], &row[4]])
         }
     };
     let candle = Candle {
@@ -74,7 +94,7 @@ fn read_row(source: Source, row: &Value) -> Option<Candle> {
         high: number(prices[1])?,
         low: number(prices[2])?,
         close: number(prices[3])?,
-        volume: number(volume).filter(|v| *v >= 0.0),
+        volume,
     };
     candle.valid_prices().then_some(candle)
 }
@@ -124,7 +144,7 @@ fn rows<'a>(source: Source, symbol: &str, payload: &'a Value) -> Result<&'a [Val
 pub(super) fn bitget_open(payload: &Value, day_start: i64) -> Option<f64> {
     let mut price = None;
     for row in rows(Source::Bitget, "", payload).ok()? {
-        let candle = read_row(Source::Bitget, row)?;
+        let candle = read_row(Source::Bitget, row, None, false)?;
         if candle.open_time % DAY != 0 {
             return None;
         }
@@ -171,7 +191,13 @@ pub(super) fn page(
         })
     };
     for row in raw {
-        let candle = read_row(target.source, row).ok_or_else(invalid)?;
+        let quantity = if window.reference {
+            None
+        } else {
+            volume(target, row)
+        };
+        let candle =
+            read_row(target.source, row, quantity, window.reference).ok_or_else(invalid)?;
         if target.source == Source::Bitget && candle.open_time % target.period != 0 {
             return Err(invalid());
         }

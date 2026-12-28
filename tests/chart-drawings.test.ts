@@ -5,6 +5,8 @@ import {
   drawingSegments, fibTimeLevels, isDrawing, normalizeDrawingText, projectDrawingAnchor, projectToolAnchor, translateDrawing,
 } from "../src/chart-drawings.ts";
 import type { ChartDrawing, DrawingView } from "../src/chart-drawings.ts";
+import { isClosedPolyline } from "../src/chart-drawing-model.ts";
+import { doubleCurveControls } from "../src/chart-drawing-projection.ts";
 import { shapePath } from "../src/chart-drawing-shapes.ts";
 import { StrokeDraft } from "../src/chart-drawing-path.ts";
 
@@ -183,7 +185,7 @@ test("a classic pitchfork casts three parallel rays toward the displayed midpoin
   const pitchfork = { tool: "pitchfork", start: { time: start, price: 150 }, end: anchor,
     third: { time: start + 3 * hour, price: 125 } } as const;
   assert.deepEqual(drawingSegments(pitchfork, hourly), [
-    { start: { x: 70, y: 60 }, end: { x: 420, y: 60 } },
+    { start: { x: 70, y: 60 }, end: { x: 420, y: 60 }, pitchforkMedian: true },
     { start: { x: 170, y: 35 }, end: { x: 420, y: 35 } },
     { start: { x: 370, y: 85 }, end: { x: 420, y: 85 } },
     { start: { x: 170, y: 35 }, end: { x: 370, y: 85 }, dashed: true },
@@ -422,8 +424,13 @@ test("all new tools round trip alongside existing v1 drawings and reject missing
     { ...trend, tool: "channel", third }, { tool: "cross-line", start: anchor }, { ...trend, tool: "arrow" },
     { ...trend, tool: "triangle", third }, { ...trend, tool: "pitchfork", third }, { ...trend, tool: "fib-extension", third },
     { ...trend, tool: "date-range" }, { ...trend, tool: "price-range", locked: true },
-    { ...trend, tool: "fib-time-zone" }, { ...trend, tool: "trend-fib-time", third, locked: true }];
-  assert.deepEqual(models.map(d => drawingAnchorCount(d.tool)), [2, 1, 2, 2, 2, 3, 1, 2, 3, 3, 3, 2, 2, 2, 3]);
+    { ...trend, tool: "fib-time-zone" }, { ...trend, tool: "trend-fib-time", third, locked: true },
+    { ...trend, tool: "arrow-marker" }, { tool: "arrow-up", start: anchor }, { tool: "arrow-down", start: anchor },
+    { ...trend, tool: "rotated-rectangle", third }, { ...trend, tool: "arc", third },
+    { ...trend, tool: "double-curve", third, fourth: { ...third, price: 120 } },
+    { tool: "path", start: anchor, points: [third] }, { tool: "polyline", start: anchor, points: [trend.end!, third, anchor] }];
+  assert.deepEqual(models.map(d => drawingAnchorCount(d.tool)),
+    [2, 1, 2, 2, 2, 3, 1, 2, 3, 3, 3, 2, 2, 2, 3, 2, 1, 1, 3, 3, 4, 1, 1]);
   const store = new DrawingStore(() => storage);
   assert.equal(store.write("BTC-USD", "coinbase", models), true);
   for (const invalid of [
@@ -432,6 +439,10 @@ test("all new tools round trip alongside existing v1 drawings and reject missing
     { ...trend, tool: "triangle" }, { ...trend, tool: "pitchfork" }, { ...trend, tool: "fib-extension" },
     { ...trend, tool: "trend-fib-time" }, { ...trend, tool: "fib-time-zone", third },
     { tool: "date-range", start: anchor }, { ...trend, tool: "price-range", third },
+    { tool: "arrow-marker", start: anchor }, { ...trend, tool: "arrow-up" }, { ...trend, tool: "arrow-down" },
+    { ...trend, tool: "rotated-rectangle" }, { ...trend, tool: "arc", third, fourth: anchor },
+    { ...trend, tool: "double-curve", third }, { ...trend, tool: "double-curve", third, fourth: { ...anchor, price: -1 } },
+    { tool: "path", start: anchor, points: [] }, { tool: "polyline", start: anchor, points: Array(513).fill(third) },
     { tool: "ray", start: anchor }, { tool: "toString", start: anchor, end: anchor },
   ]) assert.equal(store.write("BTC-USD", "coinbase", [invalid as ChartDrawing]), false);
   assert.deepEqual(new DrawingStore(() => storage).read("BTC-USD", "coinbase"), models);
@@ -545,7 +556,7 @@ test("long strokes keep both endpoints and sharp turns, persist in order, and re
 test("shapes flattened by a different scale keep a selectable baseline", () => {
   const a = { time: start, price: 100 }, b = { time: start + 2 * hour, price: 200 };
   const c = { time: start + hour, price: 150 };
-  for (const tool of ["curve", "ellipse"] as const) {
+  for (const tool of ["curve", "ellipse", "rotated-rectangle", "arc"] as const) {
     const shape = { tool, start: a, end: b, third: c };
     assert.ok(drawingPath(shape, { ...hourly, mode: "log" }).length > 2);
     assert.deepEqual(drawingSegments(shape, hourly), [{ start: { x: 70, y: 110 }, end: { x: 270, y: 10 } }]);
@@ -591,14 +602,97 @@ test("a quadratic curve passes through its adjustable third point and stays open
   }
 });
 
+test("fixed arrow marks retain their direction and pixel size, and a marker ends at its second anchor", () => {
+  const mark = { tool: "arrow-up", start: { ...anchor, time: anchor.time + hour / 4 } } as const;
+  const up = drawingPath(mark, hourly), down = drawingPath({ ...mark, tool: "arrow-down" }, hourly);
+  assert.deepEqual(up[0], { x: 195, y: 35 });
+  assert.deepEqual(up.at(-1), up[0]);
+  assert.ok(up.slice(1, -1).every(point => point.y > up[0].y));
+  assert.deepEqual(down, up.map(({ x, y }) => ({ x: 390 - x, y: 70 - y })));
+  const zoomed = drawingPath(mark, { ...hourly, viewport: { start: 1, count: 2 }, high: 250 });
+  const offsets = (path: typeof up) => path.map(p => [p.x - path[0].x, p.y - path[0].y]);
+  assert.deepEqual(offsets(zoomed), offsets(up));
+  const arrow = { ...trend, tool: "arrow-marker" } as const;
+  const outline = drawingPath(arrow, hourly);
+  assert.deepEqual(outline[0], projectToolAnchor(arrow.tool, arrow.end!, hourly));
+  assert.deepEqual(outline.at(-1), outline[0]);
+  assert.equal(drawingSegments(arrow, hourly).length, outline.length - 1);
+  assert.deepEqual(drawingPath({ ...arrow, end: anchor }, hourly), []);
+});
+
+test("paths point along the final leg only and closed polylines keep their joined vertex through a move", () => {
+  const vertices = [trend.end!, { ...anchor, time: start + 2 * hour }];
+  const line = { tool: "polyline", start: anchor, points: vertices } as const;
+  assert.equal(isClosedPolyline(line), false);
+  const path = { ...line, tool: "path" } as const;
+  const tip = projectToolAnchor(path.tool, vertices[1], hourly);
+  const segments = drawingSegments(path, hourly);
+  assert.deepEqual(segments.slice(0, 2), drawingSegments(line, hourly));
+  assert.equal(segments.length, 4);
+  for (const wing of segments.slice(2)) {
+    assert.deepEqual(wing.start, tip);
+    assert.ok(wing.end.y > tip.y);
+  }
+  const clipped = { ...path, points: [trend.end!, { ...anchor, time: start + 6 * hour }] };
+  assert.equal(drawingSegments(clipped, hourly).length, 2);
+  const closed = { ...line, points: [...vertices, { ...anchor }] };
+  assert.ok(isClosedPolyline(closed));
+  assert.equal(drawingSegments(closed, hourly).length, 3);
+  assert.ok(isClosedPolyline(translateDrawing(closed, anchor, trend.end!, hourly)!));
+  assert.equal(isClosedPolyline({ ...closed, tool: "path" }), false);
+});
+
+test("rotated rectangles use both endpoints as side midpoints and project the perpendicular half-width", () => {
+  const a = { x: 20, y: 10 }, b = { x: 80, y: 90 };
+  const expected = [{ x: 36, y: -2 }, { x: 96, y: 78 }, { x: 64, y: 102 }, { x: 4, y: 22 }, { x: 36, y: -2 }];
+  for (const handle of [{ x: 72, y: 46 }, { x: 66, y: 38 }]) {
+    const path = shapePath("rotated-rectangle", a, b, handle);
+    assert.equal(path.length, expected.length);
+    for (const [i, p] of path.entries()) assert.ok(Math.hypot(p.x - expected[i].x, p.y - expected[i].y) < 1e-8);
+  }
+});
+
+test("arc height determines the signed circular segment for small and large sweeps", () => {
+  const a = { x: 0, y: 0 }, b = { x: 100, y: 0 };
+  for (const y of [-80, -25, 15, 50, 95]) {
+    const path = shapePath("arc", a, b, { x: 65, y });
+    assert.deepEqual(path[0], a);
+    assert.deepEqual(path.at(-1), b);
+    assert.deepEqual(path[(path.length - 1) / 2], { x: 50, y });
+    const centerY = (y * y - 50 * 50) / (2 * y);
+    const radius = Math.abs(y - centerY);
+    for (const p of path) assert.ok(Math.abs(Math.hypot(p.x - 50, p.y - centerY) - radius) < 1e-8);
+  }
+});
+
+test("double curves seed opposite controls, accept independent bends and translate all four anchors", () => {
+  const view = { ...hourly, mode: "log" } as const;
+  const a = drawingAnchorAt({ x: 170, y: 60 }, view, true)!;
+  const b = drawingAnchorAt({ x: 270, y: 60 }, view, true)!;
+  const shape = { tool: "double-curve", start: a, end: b, ...doubleCurveControls(a, b, view) } as const;
+  const c = projectToolAnchor(shape.tool, shape.third, view), d = projectToolAnchor(shape.tool, shape.fourth, view);
+  assert.ok(Math.hypot(c.x - 170, c.y - 30) < 1e-8 && Math.hypot(d.x - 270, d.y - 90) < 1e-8);
+  const path = drawingPath(shape, view);
+  assert.deepEqual(path[0], projectToolAnchor(shape.tool, a, view));
+  assert.deepEqual(path.at(-1), projectToolAnchor(shape.tool, b, view));
+  assert.ok(path.some(p => p.y < 55) && path.some(p => p.y > 65));
+  assert.ok(drawingPath({ ...shape, fourth: b }, view).every(p => p.y <= 60 + 1e-8));
+  const moved = translateDrawing(shape, a, b, view)!;
+  assert.ok(isDrawing(moved));
+  for (const handle of ["start", "end", "third", "fourth"] as const) {
+    assert.deepEqual(moved[handle], { ...shape[handle], time: shape[handle].time + hour });
+  }
+  assert.equal(shapePath("double-curve", c, d, c, { x: 1e9, y: 1e11 }).length, 513);
+});
+
 test("shape drafts preview their baseline, invalid shapes disappear, and offscreen sampling is bounded", () => {
   const a = { x: 0, y: 0 }, b = { x: 10, y: 10 };
-  for (const tool of ["ellipse", "curve"]) {
+  for (const tool of ["ellipse", "curve", "arc", "rotated-rectangle"]) {
     assert.deepEqual(shapePath(tool, a, b), [a, b]);
     assert.deepEqual(shapePath(tool, a, b, { x: 4, y: 4 }), []);
     assert.deepEqual(shapePath(tool, a, b, { x: 5, y: NaN }), []);
   }
-  for (const tool of ["circle", "ellipse", "curve"]) {
+  for (const tool of ["circle", "ellipse", "curve", "arc"]) {
     assert.deepEqual(shapePath(tool, a, a), []);
     assert.deepEqual(shapePath(tool, a, { x: Infinity, y: 0 }), []);
     const small = shapePath(tool, a, b, { x: 2, y: 8 });

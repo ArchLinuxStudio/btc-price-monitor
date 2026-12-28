@@ -1,8 +1,10 @@
-import { drawingAnchorCount, type DrawingTool } from "./chart-drawing-model.js";
+import { drawingAnchorCount, isMultiPoint, type DrawingTool } from "./chart-drawing-model.js";
 
 export const toolNames: Readonly<Record<DrawingTool, string>> = {
   text: "文字注释",
   "cross-line": "固定十字线", arrow: "箭头", triangle: "三角形",
+  "arrow-marker": "箭头标记", "arrow-up": "向上箭头", "arrow-down": "向下箭头",
+  "rotated-rectangle": "旋转矩形", path: "路径", polyline: "多段线", arc: "圆弧", "double-curve": "双曲线",
   pitchfork: "安德鲁干草叉", "fib-extension": "趋势斐波那契扩展",
   "fib-time-zone": "斐波那契时间周期", "trend-fib-time": "趋势斐波那契时间",
   "price-range": "价格范围", "date-range": "日期范围",
@@ -11,7 +13,9 @@ export const toolNames: Readonly<Record<DrawingTool, string>> = {
   "horizontal-ray": "水平射线", ray: "射线", extended: "延长线", channel: "平行通道", range: "日期和价格范围",
 };
 
-export const angleTools: ReadonlySet<DrawingTool> = new Set<DrawingTool>(["trend", "ray", "extended", "channel", "arrow"]);
+export const angleTools: ReadonlySet<DrawingTool> = new Set<DrawingTool>([
+  "trend", "ray", "extended", "channel", "arrow", "arrow-marker", "rotated-rectangle",
+]);
 const threePointSteps: Partial<Record<DrawingTool, readonly [string, string, string]>> = {
   channel: ["点选通道起点", "点选基线终点", "点选另一侧边界，确定宽度"],
   triangle: ["点选第一个顶点", "点选第二个顶点", "点选第三个顶点，闭合三角形"],
@@ -20,8 +24,11 @@ const threePointSteps: Partial<Record<DrawingTool, readonly [string, string, str
   "trend-fib-time": ["点选趋势起点", "点选另一根 K 线确定时间跨度", "点选第三点，从这里开始投射"],
   ellipse: ["点选轴线起点", "点选轴线终点", "点选轴线外的位置确定宽度"],
   curve: ["点选起点", "点选终点", "点选曲线经过的位置"],
+  "rotated-rectangle": ["点选中轴起点", "点选中轴终点", "点选中轴一侧，确定矩形半宽"],
+  arc: ["点选起点", "点选终点", "在连线一侧点选，确定弧高"],
 };
 const twoPointSteps: Partial<Record<DrawingTool, readonly [string, string]>> = {
+  "double-curve": ["点选起点", "点选终点，完成后可拖动两个控制点"],
   "fib-time-zone": ["点选周期起点", "点选另一根 K 线确定一个周期"],
   "date-range": ["点选起始时间", "点选另一根 K 线测量时长"],
   "price-range": ["点选起始价格", "点选另一价位测量涨跌幅"],
@@ -29,6 +36,11 @@ const twoPointSteps: Partial<Record<DrawingTool, readonly [string, string]>> = {
 };
 
 export function placementHint(tool: DrawingTool, placed: number): string {
+  if (isMultiPoint(tool)) {
+    const close = tool === "polyline" && placed >= 3 ? " · 点起点闭合" : "";
+    const finish = placed < 2 ? "Esc 取消" : "双击、右击、Enter 或 Esc 完成" + close;
+    return toolNames[tool] + (placed ? " · 逐点连接 · Backspace 退一点" : " · 点选起点") + " · " + finish;
+  }
   let step = "点选位置";
   const steps = threePointSteps[tool] ?? twoPointSteps[tool];
   if (steps) {

@@ -1,4 +1,4 @@
-import type { DrawingColors } from "./chart-drawing-colors.js";
+import { drawingColors, type DrawingColors } from "./chart-drawing-colors.js";
 import { DRAWING_TEXT_LIMIT, normalizeDrawingText, type DrawingAnchor } from "./chart-drawing-model.js";
 import { projectDrawingAnchor, type DrawingView } from "./chart-drawing-projection.js";
 
@@ -61,6 +61,9 @@ export class DrawingTextEditor {
 
   position(view: DrawingView): void {
     if (!this.draft) return;
+    const colors = drawingColors(document.documentElement.dataset.theme);
+    this.panel.style.backgroundColor = colors.selectedNote;
+    this.panel.style.color = colors.labelText;
     const point = projectDrawingAnchor(this.draft.start, view, "exact");
     const { plot } = view;
     this.panel.style.maxWidth = plot.width + "px";

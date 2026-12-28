@@ -21,6 +21,7 @@ fn main() {
             "show_chart_window",
             "get_chart_selection",
             "close_chart_window",
+            "set_chart_title",
             "set_chart_fullscreen",
             "read_candle_history",
             "write_candle_history",

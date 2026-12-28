@@ -65,7 +65,10 @@ fn drawing_tools_require_exact_anchor_counts_in_both_directions() {
     let anchor = json!({"time":1000,"price":2540.13});
     for (tool, count) in [
         ("cross-line", 1),
+        ("arrow-up", 1),
+        ("arrow-down", 1),
         ("arrow", 2),
+        ("arrow-marker", 2),
         ("triangle", 3),
         ("pitchfork", 3),
         ("fib-extension", 3),
@@ -76,9 +79,15 @@ fn drawing_tools_require_exact_anchor_counts_in_both_directions() {
         ("circle", 2),
         ("ellipse", 3),
         ("curve", 3),
+        ("arc", 3),
+        ("rotated-rectangle", 3),
+        ("double-curve", 4),
     ] {
         let mut drawing = json!({"tool":tool});
-        for (index, field) in ["start", "end", "third", "fourth"].iter().enumerate() {
+        for (index, field) in ["start", "end", "third", "fourth", "fifth"]
+            .iter()
+            .enumerate()
+        {
             drawing[*field] = anchor.clone();
             let content = json!({"version":2,"markets":[{"source":"okx","productId":"ETH-USDT",
                 "updatedAt":1000,"drawings":[drawing]}]})
@@ -111,6 +120,8 @@ fn optional_drawing_lock_must_be_boolean_on_upload_and_download() {
         json!({"tool":"curve","start":anchor,"end":anchor,"third":anchor}),
         json!({"tool":"brush","start":anchor,"points":[anchor]}),
         json!({"tool":"highlighter","start":anchor,"points":[anchor]}),
+        json!({"tool":"double-curve","start":anchor,"end":anchor,"third":anchor,"fourth":anchor}),
+        json!({"tool":"path","start":anchor,"points":[anchor]}),
     ] {
         for value in [
             json!(true),
@@ -138,7 +149,7 @@ fn optional_drawing_lock_must_be_boolean_on_upload_and_download() {
 }
 
 #[test]
-fn freehand_strokes_require_a_start_and_one_to_512_valid_samples() {
+fn strokes_and_multi_point_paths_require_a_start_and_one_to_512_valid_samples() {
     let start = json!({"time":1000,"price":21});
     let point = json!({"time":2000,"price":22});
     let check = |drawing: Value, valid: bool| {
@@ -149,7 +160,7 @@ fn freehand_strokes_require_a_start_and_one_to_512_valid_samples() {
             assert_eq!(validate_snapshot(&content, transfer).is_ok(), valid);
         }
     };
-    for tool in ["brush", "highlighter"] {
+    for tool in ["brush", "highlighter", "path", "polyline"] {
         for (count, valid) in [(0, false), (1, true), (512, true), (513, false)] {
             let points = vec![point.clone(); count];
             check(json!({"tool":tool,"start":start,"points":points}), valid);

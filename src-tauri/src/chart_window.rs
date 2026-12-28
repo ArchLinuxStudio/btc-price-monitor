@@ -47,6 +47,13 @@ fn validate_chart_window(label: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn validate_chart_title(title: &str) -> Result<(), String> {
+    if title.trim().is_empty() || title.len() > 512 || title.chars().any(char::is_control) {
+        return Err("invalid chart title".to_owned());
+    }
+    Ok(())
+}
+
 fn chart_fullscreen_change(current: bool, requested: Option<bool>) -> Option<bool> {
     let next = requested.unwrap_or(!current);
     (next != current).then_some(next)
@@ -176,6 +183,13 @@ pub(crate) fn close_chart_window(app: AppHandle, window: WebviewWindow) -> Resul
 }
 
 #[tauri::command]
+pub(crate) fn set_chart_title(window: WebviewWindow, title: String) -> Result<(), String> {
+    validate_chart_window(window.label())?;
+    validate_chart_title(&title)?;
+    window.set_title(&title).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn set_chart_fullscreen(
     window: WebviewWindow,
     fullscreen: Option<bool>,
@@ -203,6 +217,16 @@ mod tests {
         assert!(validate_chart_window("chart").is_ok());
         for label in ["main", "about", "settings", "unexpected", ""] {
             assert!(validate_chart_window(label).is_err());
+        }
+    }
+
+    #[test]
+    fn chart_title_is_bounded_single_line_text() {
+        assert!(validate_chart_title("ETHUSDT.P 2,450.00 · 以太坊 · OKX").is_ok());
+        assert!(validate_chart_title(&"a".repeat(512)).is_ok());
+        assert!(validate_chart_title(&"币".repeat(171)).is_err());
+        for invalid in ["", " ", "\0", "BTC\nUSD", "BTC\rUSD"] {
+            assert!(validate_chart_title(invalid).is_err());
         }
     }
 

@@ -15,9 +15,12 @@ import {
   parseBitgetCandles,
   type CandleInterval,
 } from "./reference/candle-history.ts";
-import { createCandleHistoryLoader as nativeLoader, fetchRecentCandleHistory as nativeRecent } from "../src/candle-history.ts";
+import {
+  createCandleHistoryLoader as nativeLoader, fetchRecentCandleHistory as nativeRecent, supportsOkxReference,
+} from "../src/candle-history.ts";
 import { nativeHistory } from "../src/candle-native-history.ts";
-import { MARKET_VENUES, type Product } from "../src/watchlist.ts";
+import { inferProduct, MARKET_VENUES, type Product } from "../src/watchlist.ts";
+import type { HistoryStore, StoredHistoryRange } from "../src/candle-history-store.ts";
 import type { MarketSource } from "../src/price-feed.ts";
 
 const BTC_PRODUCT: Product = {
@@ -1195,6 +1198,312 @@ test("partially malformed history is retryable without skipping a potentially ol
   });
   await rejectsWithCode(load(), "malformed-response");
   assert.equal(calls, 1);
+});
+
+const monday = Date.UTC(2020, 2, 9);
+const dayMs = 86_400_000;
+const okxBar = (day: number, volume?: number) => ({
+  openTime: monday + day * dayMs, open: 110, high: 120, low: 100, close: 115, volume,
+});
+const swapHistory = {
+  marketSource: "okx", interval: "1w", now: () => monday + 16 * dayMs + 2000,
+  product: { ...inferProduct("BTC-USDT-CRYPTO-PERP")!, okxSymbol: "BTC-USDT-SWAP" },
+} as const;
+type SwapRequest = { kind: string; series: string; before?: number };
+
+const tradfi = {
+  ...swapHistory, interval: "1d", referenceHistory: true,
+  product: { ...MU_PRODUCT, okxSymbol: "MU-USDT-SWAP" },
+} as const;
+const listingBoundary = { candles: [], nextBefore: 0, historyComplete: true };
+
+test("reference history requires an exact OKX TradFi perpetual and explicit opt-in", async () => {
+  for (const [ticker, suffix] of [["MU", ""], ["XAU", "COMMODITY-"], ["EURUSD", "FOREX-"], ["US10Y", "BOND-"]]) {
+    const product = { ...inferProduct(ticker + "-USDT-" + suffix + "PERP")!, okxSymbol: ticker + "-USDT-SWAP" };
+    assert.equal(supportsOkxReference(product, "okx"), true);
+    assert.equal(supportsOkxReference(product, "bybit"), false);
+    assert.equal(supportsOkxReference({ ...product, okxSymbol: "OTHER-USDT-SWAP" }, "okx"), false);
+    assert.equal(supportsOkxReference({ ...product, venueUnavailable: true }, "okx"), false);
+  }
+  assert.equal(supportsOkxReference(swapHistory.product, "okx"), false);
+  assert.equal(supportsOkxReference({ ...inferProduct("BTC-USDT")!, okxSymbol: "BTC-USDT" }, "okx"), false);
+  for (const options of [{ ...tradfi, referenceHistory: false }, { ...tradfi, referenceHistory: undefined },
+    { ...tradfi, product: swapHistory.product }, { ...tradfi, marketSource: "bybit" as const }]) {
+    const calls: string[] = [];
+    const load = nativeLoader(options, undefined, nativeHistory(async (_, args) => {
+      const req = args.request as SwapRequest;
+      calls.push(req.kind);
+      return req.before === undefined ? { candles: [okxBar(0)], nextBefore: monday } : listingBoundary;
+    }));
+    await load();
+    assert.deepEqual(await load(monday), listingBoundary);
+    assert.deepEqual(calls, ["history", "history"]);
+  }
+});
+
+test("only a confirmed empty page at an observed contract boundary opens reference history", async () => {
+  const requests: SwapRequest[] = [];
+  const load = nativeLoader(tradfi, undefined, nativeHistory(async (_, args) => {
+    const req = args.request as SwapRequest;
+    requests.push(req);
+    if (requests.length === 2) return { candles: [okxBar(0, 12)], nextBefore: monday };
+    if (requests.length === 4) return { ...listingBoundary, historyComplete: false };
+    return listingBoundary;
+  }));
+  assert.deepEqual(await load(), listingBoundary);
+  await load();
+  await load(monday - dayMs);
+  await load(monday);
+  assert.deepEqual(requests.map(r => r.kind), ["history", "history", "history", "history"]);
+  assert.deepEqual(await load(monday), listingBoundary);
+  assert.deepEqual(requests.slice(-2).map(r => r.kind), ["history", "reference"]);
+});
+
+test("cached OKX contracts extend into uncached reference OHLC without changing recent quotes or volume", async () => {
+  const requests: SwapRequest[] = [];
+  const reads: number[] = [];
+  const writes: StoredHistoryRange[] = [];
+  const cursor = monday + dayMs;
+  const store: HistoryStore = {
+    async read(series, before) {
+      reads.push(before);
+      if (before === cursor) return { series, candles: [okxBar(0, 9)], before, nextBefore: monday, savedAt: Date.now() };
+    },
+    async write(range) { writes.push(range); },
+  };
+  const transport = nativeHistory(async (_, args) => {
+    const req = args.request as SwapRequest;
+    requests.push(req);
+    assert.deepEqual(JSON.parse(req.series), ["okx", "MU-USDT-SWAP", "MU-USDT-PERP", "1d"]);
+    if (req.before === undefined) return { candles: [okxBar(1, 7)], nextBefore: cursor };
+    if (req.kind === "reference" && req.before === monday) {
+      return { candles: [okxBar(-4, 123), okxBar(-1)], nextBefore: monday - 4 * dayMs, capacity: 300 };
+    }
+    return listingBoundary;
+  });
+  const load = nativeLoader(tradfi, store, transport);
+  await load();
+  assert.deepEqual(await load(cursor), { candles: [okxBar(0, 9)], nextBefore: monday, fromCache: true });
+  const reference = await load(monday);
+  assert.deepEqual(reference.candles.map(c => [c.openTime, c.reference, c.volume]), [
+    [monday - 4 * dayMs, true, undefined], [monday - dayMs, true, undefined],
+  ]);
+  assert.equal(reference.capacity, 300);
+  assert.deepEqual(await load(reference.nextBefore), listingBoundary);
+  assert.deepEqual((await nativeRecent(tradfi, transport)).candles, [okxBar(1, 7)]);
+  assert.deepEqual(reads, [cursor, monday]);
+  assert.equal(writes.length, 0);
+  assert.deepEqual(requests.map(r => [r.kind, r.before]), [
+    ["history", undefined], ["history", monday], ["reference", monday], ["reference", monday - 4 * dayMs],
+    ["recent", undefined],
+  ]);
+});
+
+test("pre-listing weekly prices leave the listing week's daily volume proof untouched", async () => {
+  const calls: [string, string, number | undefined][] = [];
+  const load = nativeLoader({ ...tradfi, interval: "1w" }, undefined, nativeHistory(async (_, args) => {
+    const { series, kind, before } = args.request as SwapRequest;
+    const interval = JSON.parse(series)[3];
+    calls.push([kind, interval, before]);
+    if (kind === "reference") return { candles: [okxBar(-7)], nextBefore: monday - 7 * dayMs };
+    if (before !== undefined && before <= monday + 2 * dayMs) return listingBoundary;
+    if (interval === "1w") return { candles: [okxBar(0)], nextBefore: monday };
+    return { candles: [2, 3, 4, 5, 6].map(i => okxBar(i, 2)), nextBefore: monday + 2 * dayMs };
+  }));
+  assert.deepEqual((await load()).candles, [okxBar(0, 10)]);
+  assert.equal((await load(monday)).candles[0].reference, true);
+  assert.deepEqual(calls, [
+    ["history", "1w", undefined], ["history", "1d", monday + 7 * dayMs],
+    ["history", "1d", monday + 2 * dayMs], ["history", "1w", monday], ["reference", "1w", monday],
+  ]);
+});
+
+test("OKX reference failures do not advance the cursor and retries accept actual session opens", async () => {
+  const malformed = [
+    { candles: [okxBar(0)], nextBefore: monday },
+    { candles: [okxBar(-1), okxBar(-2)], nextBefore: monday - dayMs },
+    { candles: [okxBar(-1)], nextBefore: monday - 2 * dayMs },
+    { candles: [{ ...okxBar(-1), high: 1 }], nextBefore: monday - dayMs },
+    { candles: [], nextBefore: 0, historyComplete: false },
+  ];
+  let attempt = 0;
+  const sessionOpen = monday - 15 * 3_600_000;
+  const load = nativeLoader({ ...tradfi, interval: "12h" }, undefined, nativeHistory(async (_, args) => {
+    const req = args.request as SwapRequest;
+    if (req.kind === "history") return req.before ? listingBoundary : { candles: [okxBar(0)], nextBefore: monday };
+    assert.equal(req.before, monday);
+    if (attempt++ === 0) throw { code: "http", message: "rate limited", status: 429 };
+    return malformed.shift() ?? { candles: [{ ...okxBar(-1), openTime: sessionOpen }], nextBefore: sessionOpen };
+  }));
+  await load();
+  await assert.rejects(load(monday), { code: "http", status: 429 });
+  const count = malformed.length;
+  for (let i = 0; i < count; i++) await rejectsWithCode(load(monday), "malformed-response");
+  const result = await load(monday);
+  assert.equal(result.candles[0].openTime, sessionOpen);
+  assert.equal(result.candles[0].reference, true);
+});
+
+test("aborting reference history cancels the active native request and preserves the boundary for retry", async () => {
+  const controller = new AbortController();
+  let start!: () => void;
+  const ready = new Promise<void>(resolve => { start = resolve; });
+  let cancelled: unknown;
+  let requestId: number | undefined;
+  const load = nativeLoader(tradfi, undefined, nativeHistory(async (command, args) => {
+    if (command === "cancel_market_history") { cancelled = args.id; return; }
+    const req = args.request as SwapRequest & { id: number };
+    if (req.kind === "history") return req.before ? listingBoundary : { candles: [okxBar(0)], nextBefore: monday };
+    if (requestId !== undefined) return listingBoundary;
+    requestId = req.id;
+    start();
+    return new Promise(() => {});
+  }));
+  await load();
+  const pending = load(monday, controller.signal);
+  await ready;
+  controller.abort();
+  await assert.rejects(pending, { name: "AbortError" });
+  assert.ok(requestId);
+  assert.equal(cancelled, requestId);
+  assert.deepEqual(await load(monday), listingBoundary);
+});
+
+test("all OKX swap weeks retain original prices and aggregate UTC daily units across pages, including today", async () => {
+  for (const [ticker, suffix] of [["BTC", "CRYPTO-"], ["ETH", "CRYPTO-"], ["AAPL", ""], ["XAU", "COMMODITY-"],
+    ["EURUSD", "FOREX-"], ["US10Y", "BOND-"]]) {
+    const product = { ...inferProduct(ticker + "-USDT-" + suffix + "PERP")!, okxSymbol: ticker + "-USDT-SWAP" };
+    const options = { ...swapHistory, product };
+    const weeks = [okxBar(0, 99999), okxBar(7), okxBar(14)];
+    const days = Array.from({ length: 17 }, (_, i) => ({ ...okxBar(i, i / 4), high: 900 }));
+    const calls: SwapRequest[] = [];
+    const transport = nativeHistory(async (_command, args) => {
+      const req = args.request as SwapRequest;
+      calls.push(req);
+      if (JSON.parse(req.series)[3] === "1w") return { candles: weeks, nextBefore: monday, capacity: 300 };
+      const candles = req.before === undefined ? days.slice(5) : days.slice(0, 5);
+      return { candles, nextBefore: candles[0].openTime };
+    });
+    const result = await nativeLoader(options, undefined, transport)();
+    assert.deepEqual(result, {
+      candles: [okxBar(0, 5.25), okxBar(7, 17.5), okxBar(14, 11.25)], nextBefore: monday, capacity: 300,
+    });
+    assert.deepEqual(calls.map(r => [JSON.parse(r.series), r.kind, r.before]), [
+      [["okx", product.okxSymbol, product.id, "1w"], "history", undefined],
+      [["okx", product.okxSymbol, product.id, "1d"], "history", undefined],
+      [["okx", product.okxSymbol, product.id, "1d"], "history", monday + 5 * dayMs],
+    ]);
+    assert.equal(weeks[0].volume, 99999);
+  }
+});
+
+test("weekly OKX volume shortens only a confirmed listing week and leaves internal gaps blank", async () => {
+  for (const historyComplete of [true, false]) {
+    const candles = Array.from({ length: 15 }, (_, i) => okxBar(i + 2, i >= 12 ? 0 : 1));
+    candles.splice(8, 1);
+    const transport = nativeHistory(async (_cmd, args) => {
+      const req = args.request as SwapRequest;
+      if (JSON.parse(req.series)[3] === "1w") return { candles: [okxBar(0), okxBar(7), okxBar(14)], nextBefore: monday };
+      return req.before === undefined ? { candles, nextBefore: candles[0].openTime }
+        : { candles: [], nextBefore: 0, historyComplete };
+    });
+    const result = await nativeLoader(swapHistory, undefined, transport)();
+    assert.deepEqual(result.candles, [okxBar(0, historyComplete ? 5 : undefined), okxBar(7), okxBar(14, 0)]);
+    assert.equal(result.historyComplete, undefined);
+  }
+});
+
+test("OKX daily cache feeds weekly volumes, verified closed weeks are reusable without another request", async () => {
+  const cursor = monday + 7 * dayMs;
+  const ranges = new Map<string, StoredHistoryRange>();
+  const store: HistoryStore = {
+    async read(series) { return ranges.get(series); },
+    async write(range) { ranges.set(range.series, range); },
+  };
+  const key = (interval: string) => JSON.stringify(["okx", swapHistory.product.okxSymbol, swapHistory.product.id, interval]);
+  const days = Array.from({ length: 7 }, (_, i) => okxBar(i, 2.5));
+  ranges.set(key("1d"), { series: key("1d"), candles: days, before: cursor, nextBefore: monday, savedAt: Date.now() });
+  const calls: string[] = [];
+  const transport = nativeHistory(async (_cmd, args) => {
+    calls.push((args.request as SwapRequest).series);
+    return { candles: [okxBar(0)], nextBefore: monday };
+  });
+  const load = nativeLoader(swapHistory, store, transport);
+  assert.equal((await load(cursor)).candles[0].volume, 17.5);
+  assert.equal(ranges.get(key("1w"))?.candles[0].volume, 17.5);
+  const cached = await nativeLoader(swapHistory, store, transport)(cursor);
+  assert.deepEqual(cached, { fromCache: true, candles: [okxBar(0, 17.5)], nextBefore: monday });
+  assert.deepEqual(calls, [key("1w")]);
+});
+
+test("weekly refresh requests same-venue daily amounts and never caches the open week", async () => {
+  const calls: string[] = [];
+  const writes: StoredHistoryRange[] = [];
+  let latest = 3;
+  const transport = nativeHistory(async (_cmd, args) => {
+    const req = args.request as SwapRequest;
+    const interval = JSON.parse(req.series)[3];
+    calls.push(req.kind + "/" + interval);
+    const candles = interval === "1w" ? [okxBar(7), okxBar(14)]
+      : Array.from({ length: 10 }, (_, i) => okxBar(i + 7, i === 9 ? latest : 1));
+    return { candles, nextBefore: candles[0].openTime };
+  });
+  const initial = await nativeLoader(swapHistory, {
+    async read() { return undefined; }, async write(range) { writes.push(range); },
+  }, transport)();
+  assert.deepEqual(initial.candles, [okxBar(7, 7), okxBar(14, 5)]);
+  assert.deepEqual(writes.map(r => [JSON.parse(r.series)[3], r.candles.length]), [["1d", 9], ["1w", 1]]);
+  latest = 4;
+  const refreshed = await nativeRecent(swapHistory, transport);
+  assert.deepEqual(refreshed.candles, [okxBar(7, 7), okxBar(14, 6)]);
+  assert.deepEqual(calls, ["history/1w", "history/1d", "recent/1w", "recent/1d"]);
+});
+
+test("daily rate limits and missing volumes preserve weekly OHLC without poisoning the cache, abort stops all work", async () => {
+  for (const status of [429, 403, null]) {
+    const writes: StoredHistoryRange[] = [];
+    const transport = nativeHistory(async (_cmd, args) => {
+      const req = args.request as SwapRequest;
+      if (JSON.parse(req.series)[3] === "1w") return { candles: [okxBar(0, 999)], nextBefore: monday };
+      if (status) throw { code: "http", message: "受限", status };
+      const candles = Array.from({ length: 7 }, (_, i) => okxBar(i, i === 3 ? undefined : 10));
+      return { candles, nextBefore: monday };
+    });
+    const result = await nativeLoader(swapHistory, {
+      async read() { return undefined; }, async write(range) { writes.push(range); },
+    }, transport)(monday + 7 * dayMs);
+    assert.deepEqual(result.candles, [okxBar(0)]);
+    assert.equal(result.nextBefore, monday);
+    assert.equal(result.olderRetryAfterMs, status === 429 ? 60000 : status === 403 ? 600000 : undefined);
+    assert.equal(writes.some(r => JSON.parse(r.series)[3] === "1w"), false);
+    if (status) await assert.rejects(nativeRecent(swapHistory, transport), { status });
+  }
+  const controller = new AbortController();
+  const transport = nativeHistory(async (command, args) => {
+    if (command !== "fetch_market_history") return;
+    if (JSON.parse((args.request as SwapRequest).series)[3] === "1d") controller.abort();
+    return { candles: [okxBar(0)], nextBefore: monday };
+  });
+  await assert.rejects(nativeLoader(swapHistory, undefined, transport)(undefined, controller.signal), { name: "AbortError" });
+});
+
+test("OKX spot weeks, other venues and nonweekly swap quantities pass through unscaled", async () => {
+  const calls: string[] = [];
+  const raw = { candles: [okxBar(0, 112.792)], nextBefore: monday };
+  const transport = nativeHistory(async (_cmd, args) => {
+    calls.push((args.request as SwapRequest).series);
+    return raw;
+  });
+  for (const options of [
+    { ...swapHistory, product: { ...inferProduct("ETH-USDT")!, okxSymbol: "ETH-USDT" } },
+    { ...swapHistory, marketSource: "gate" as const, product: MU_PRODUCT },
+    { ...swapHistory, interval: "1d" as const },
+    { ...swapHistory, interval: "1m" as const, product: { ...inferProduct("ETH-USDT-CRYPTO-PERP")!, okxSymbol: "ETH-USDT-SWAP" } },
+  ]) {
+    assert.equal(await nativeLoader(options, undefined, transport)(), raw);
+    assert.equal(await nativeRecent(options, transport), raw);
+  }
+  assert.equal(calls.length, 8);
 });
 
 test("aborting an origin probe prevents a late metadata response from completing the page", async () => {

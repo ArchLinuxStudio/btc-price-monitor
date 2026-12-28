@@ -1,4 +1,4 @@
-import { chartIntervalLabel, type Candle, type CandleInterval } from "./candle-intervals.js";
+import { candleIntervalDurationMs, chartIntervalLabel, type Candle, type CandleInterval } from "./candle-intervals.js";
 import type { ChartElements } from "./chart-elements.js";
 import type { ChartSelection } from "./chart-selection.js";
 import type { CandleViewport } from "./chart-viewport.js";
@@ -9,7 +9,15 @@ import type { createChartClock } from "./chart-clock.js";
 import type { createChartToolbar } from "./chart-toolbar.js";
 import type { createChartSidebar } from "./chart-sidebar.js";
 import { projectChartCrosshair } from "./chart-crosshair.js";
-import { AXIS_FONT, chartColors, paintCandleFrame, prepareChartCanvas, strokeAxisLines, type ChartScale } from "./chart-canvas.js";
+import { slotOpen } from "./chart-time-axis.js";
+import {
+  AXIS_FONT, TIME_AXIS_HEIGHT, candleRising, chartColors, linePriceColor, paintCandleFrame,
+  prepareChartCanvas, strokeAxisLines, type ChartScale, type ChartStyle,
+} from "./chart-canvas.js";
+import { activeBarClose, remainingBarTime } from "./chart-countdown.js";
+import { paintRangeMarks } from "./chart-range-marks.js";
+import type { createChartIndicators } from "./chart-indicators.js";
+import { formatIndicatorValue, paintIndicators, type PaintedPane } from "./chart-indicator-painter.js";
 import { projectChartPriceLine } from "./chart-price-line.js";
 import { formatAxisPrice } from "./chart-price-axis.js";
 import { formatPriceDifference, formatQuotePrice, productPriceDigits } from "./price-format.js";
@@ -23,10 +31,13 @@ interface ChartFrame {
   readonly viewport: CandleViewport;
   readonly liveCandles: Pick<ChartLiveCandles, "state"> | null;
   readonly historyStartReached: boolean;
-  readonly chartStyle: "candles" | "line";
+  readonly replaying: boolean;
+  readonly locatedIndex: number;
+  readonly chartStyle: ChartStyle;
+  readonly indicators: ReturnType<typeof createChartIndicators>;
   readonly chartClock: ReturnType<typeof createChartClock>;
   readonly sidebar: Pick<ReturnType<typeof createChartSidebar>, "update">;
-  readonly chartToolbar: Pick<ReturnType<typeof createChartToolbar>, "grid" | "volumeVisible">;
+  readonly chartToolbar: Pick<ReturnType<typeof createChartToolbar>, "grid" | "volumeVisible" | "countdownVisible" | "rangeMarksVisible">;
   readonly priceControls: Pick<ChartPriceControls, "mode" | "manualRange">;
   readonly drawingController: Pick<ChartDrawingController, "paintAxisMarkers" | "render">;
 }
@@ -40,7 +51,14 @@ export function createChartRenderer(
   let priceLineFrame: number | null = null;
   let crosshairPointer: { readonly clientX: number; readonly clientY: number } | null = null;
   let crosshairScale: ChartScale | null = null;
+  let panes: PaintedPane[] = [];
   let crosshairEnabled = true;
+  let countdownEnd: number | null = null;
+
+  function colorLegend(frame: ChartFrame, candle?: Candle): void {
+    const color = candle && crosshairScale ? linePriceColor(frame.chartStyle, crosshairScale, candle.close) : "";
+    elements.legendValues.style.setProperty("--line-color", color);
+  }
 
   /** Shows real OHLC for the inspected candle, or the latest bar when not inspecting. */
   function updateLegend(frame: ChartFrame, inspectedIndex?: number | null): void {
@@ -51,16 +69,22 @@ export function createChartRenderer(
     elements.legendValues.hidden = candles.length === 0;
     elements.legendTime.hidden = !inspecting;
     const candle = index === null ? undefined : candles[index];
-    const previous = index !== null && index > 0 ? candles[index - 1] : undefined;
-    sidebar.update(selection, chartIntervalLabel(selectedInterval), candle, candle ? chartClock.formatter.detail(candle.openTime) : "—", inspecting, previous?.close);
+    elements.referenceBadge.hidden = !candle?.reference;
+    if (crosshairScale) colorLegend(frame, candle);
+    const prior = index !== null && index > 0 ? candles[index - 1] : undefined;
+    const previous = prior?.reference === candle?.reference ? prior : undefined;
+    const label = candle?.reference ? "前复权参考价" : inspecting ? "光标 K 线" : frame.replaying ? "回放 K 线" : "最新 K 线";
+    sidebar.update(selection, chartIntervalLabel(selectedInterval), candle,
+      candle ? chartClock.formatter.detail(candle.openTime) : "—", label, previous?.close, frame.indicators.getSeries(), index);
     const delta = candle && previous ? candle.close - previous.close : 0;
     const digits = productPriceDigits(selection?.product);
+    frame.indicators.inspect(index, digits);
     const change = previous && previous.close > 0 ? delta / previous.close * 100 : null;
     const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
     elements.legendChange.textContent = change === null ? ""
       : `${sign}${formatPriceDifference(delta, digits)} (${sign}${Math.abs(change).toFixed(2)}%)`;
     elements.legendChange.dataset.direction = change === null || change === 0 ? "flat" : change > 0 ? "up" : "down";
-    elements.legendValues.dataset.direction = !candle ? "none" : candle.close >= candle.open ? "up" : "down";
+    elements.legendValues.dataset.direction = !candle ? "none" : candleRising(frame.chartStyle, candle, previous?.close) ? "up" : "down";
     elements.legendOpen.textContent = candle ? formatQuotePrice(candle.open, digits) : "—";
     elements.legendHigh.textContent = candle ? formatQuotePrice(candle.high, digits) : "—";
     elements.legendLow.textContent = candle ? formatQuotePrice(candle.low, digits) : "—";
@@ -72,19 +96,22 @@ export function createChartRenderer(
     }
     elements.legendTime.textContent = inspecting
       ? candle ? chartClock.formatter.detail(candle.openTime) : "空白区域"
-      : "最新 K 线";
+      : label;
   }
 
   function drawCandles(): void {
     drawFrame = null;
     crosshairScale = null;
     elements.historyStart.hidden = true;
+    elements.referenceRegion.hidden = true;
     const bounds = elements.canvas.getBoundingClientRect();
     const context = prepareChartCanvas(elements.canvas, bounds);
     prepareViewport();
     const frame = read();
     const { candles, viewport, selection, selectedInterval, historyStartReached, chartStyle,
       chartClock, chartToolbar, priceControls, liveCandles } = frame;
+    panes = [];
+    const layout = frame.indicators.prepare(candles, Math.max(0, bounds.height - TIME_AXIS_HEIGHT));
     // Measure the latest candle's legend on the first frame and every rescale.
     // Hover text and the preceding loading state must not shift the price axis.
     updateLegend(frame);
@@ -93,17 +120,53 @@ export function createChartRenderer(
     const formatter = chartClock.formatter;
     const daily = /[dw]$/.test(selectedInterval);
     const startLabel = historyStartReached ? `历史起点 · ${formatter.axis(candles[0].openTime, daily)}` : null;
-    const { scale, startMarker: marker } = paintCandleFrame(context, {
+    const { scale, startMarker: marker, reference } = paintCandleFrame(context, {
       candles, viewport, bounds, horizontalGridEnabled: chartToolbar.grid.horizontal,
       verticalGridEnabled: chartToolbar.grid.vertical, chartStyle, startLabel,
       volumeVisible: chartToolbar.volumeVisible, currentPrice: liveCandles?.state.price ?? null,
       quoteDigits: productPriceDigits(selection?.product),
       legendHeight: elements.legend.offsetHeight,
-      tickMark: (candle, previous) => formatter.tickMark(candle, previous, daily),
+      intervalMs: candleIntervalDurationMs(selectedInterval),
+      tickMark: (time, previous) => formatter.tickMark(time, previous, daily),
       priceMode: priceControls.mode, manualRange: priceControls.manualRange,
+      overlays: layout.overlays, paneHeight: layout.paneHeight,
     });
     crosshairScale = scale;
+    if (reference) {
+      const region = elements.referenceRegion;
+      const width = reference.right - reference.left;
+      region.style.left = reference.left + "px";
+      region.style.width = width + "px";
+      region.dataset.boundary = String(reference.boundary);
+      region.querySelector("span")!.hidden = width < 150;
+      region.hidden = false;
+    }
+    colorLegend(frame, candles[candles.length - 1]);
     const { plot } = scale;
+    panes = paintIndicators(context, scale, viewport, layout.overlays, layout.panes,
+      chartToolbar.grid.horizontal, bounds.width - plot.left - plot.width);
+    if (frame.locatedIndex >= 0) {
+      const x = plot.left + (frame.locatedIndex + 0.5 - viewport.start) * plot.width / viewport.count;
+      if (x >= plot.left && x <= plot.left + plot.width) {
+        context.save();
+        context.strokeStyle = "#2962ff";
+        context.setLineDash([5, 4]);
+        context.beginPath();
+        context.moveTo(x, plot.top);
+        context.lineTo(x, scale.timeAxisTop ?? plot.top + plot.height);
+        context.stroke();
+        context.restore();
+      }
+    }
+    if (chartToolbar.rangeMarksVisible) {
+      const rows = elements.legend.querySelectorAll(".legend-instrument, .legend-values, #volume-value, #indicator-rows, #fold-indicators");
+      const occupied = Array.from(rows, row => {
+        const rect = row.getBoundingClientRect();
+        return { right: rect.right - bounds.left, bottom: rect.bottom - bounds.top };
+      });
+      paintRangeMarks(context, scale, viewport, candles, occupied,
+        productPriceDigits(selection?.product), chartToolbar.volumeVisible);
+    }
     const axisWidth = `${bounds.width - plot.left - plot.width}px`;
     if (elements.stage.style.getPropertyValue("--price-axis-width") !== axisWidth) {
       elements.stage.style.setProperty("--price-axis-width", axisWidth);
@@ -112,30 +175,46 @@ export function createChartRenderer(
       elements.historyStartLabel.textContent = startLabel;
       elements.historyStart.setAttribute("aria-label", `已确认到达该数据源的历史起点，${chartClock.formatter.detail(candles[0].openTime)}`);
       elements.historyStart.style.left = `${marker.left}px`;
-      elements.historyStart.style.top = `${(plot.top + plot.height + bounds.height - 24) / 2}px`;
+      elements.historyStart.style.top = `${(scale.timeAxisTop + bounds.height - 24) / 2}px`;
       elements.historyStart.style.width = `${marker.width}px`;
       elements.historyStart.style.setProperty("--start-anchor", `${marker.x - marker.left}px`);
       elements.historyStart.hidden = false;
     }
   }
 
+  function tickCountdown(now: number): void {
+    if (countdownEnd === null) return;
+    const text = remainingBarTime(countdownEnd, now);
+    if (!text) {
+      countdownEnd = null;
+      schedulePriceLine();
+    } else if (elements.currentPriceStatus.textContent !== text) elements.currentPriceStatus.textContent = text;
+  }
+
   function drawCurrentPrice(): void {
+    countdownEnd = null;
     if (priceLineFrame !== null) cancelAnimationFrame(priceLineFrame);
     priceLineFrame = null;
     elements.currentPrice.hidden = true;
     const bounds = elements.canvas.getBoundingClientRect();
     const context = prepareChartCanvas(elements.priceLine, bounds);
     if (!context) return;
-    const { liveCandles, candles, selection, drawingController } = read();
+    const { liveCandles, replaying, candles, selection, drawingController, chartStyle, chartToolbar, selectedInterval, chartClock } = read();
     const { price, stale, syncing } = liveCandles?.state ?? { price: null, stale: true, syncing: false };
-    elements.feedIndicator.hidden = price === null;
+    elements.feedIndicator.hidden = replaying || price === null;
     elements.feedIndicator.dataset.stale = String(stale || syncing);
     elements.feedIndicator.setAttribute("aria-label", stale ? "报价滞后" : syncing ? "正在同步 K 线" : "实时行情");
     if (!crosshairScale || candles.length === 0) return;
     const { plot, ticks } = crosshairScale;
     const position = price === null ? null : projectChartPriceLine(price, plot, crosshairScale);
     const labelTop = elements.axisCurrency.offsetTop + elements.axisCurrency.offsetHeight + 2;
-    const statusText = stale ? "报价滞后" : syncing ? "同步 K 线…" : "";
+    const latest = candles[candles.length - 1];
+    const now = Date.now();
+    if (position && !replaying && chartToolbar.countdownVisible && !stale && !syncing && plot.height >= labelTop + 36) {
+      countdownEnd = activeBarClose(latest.openTime, selectedInterval, now);
+    }
+    const statusText = replaying ? (latest.reference ? "参考价回放" : "回放") : stale ? "报价滞后" : syncing ? "同步 K 线…"
+      : countdownEnd !== null ? remainingBarTime(countdownEnd, now) : "";
     const markerHeight = statusText ? 36 : 20;
     const markerTop = position
       ? Math.max(labelTop, Math.min(plot.top + plot.height - markerHeight, position.labelY - 10))
@@ -162,8 +241,10 @@ export function createChartRenderer(
       }
     }
     if (!position || price === null) return;
-    const rising = price >= candles[candles.length - 1].open;
-    const color = stale || syncing ? colors.muted : rising ? colors.up : colors.down;
+    const rising = candleRising(chartStyle, latest, candles[candles.length - 2]?.close);
+    const lineColor = linePriceColor(chartStyle, crosshairScale, price);
+    elements.currentPrice.style.setProperty("--line-color", lineColor);
+    const color = stale || syncing ? colors.muted : lineColor || (rising ? colors.up : colors.down);
     if (position.lineY !== null) {
       context.strokeStyle = color;
       strokeAxisLines(context, "horizontal", [position.lineY], plot.left, plot.left + plot.width, "dotted");
@@ -184,8 +265,9 @@ export function createChartRenderer(
     const outside = position.edge === "above" ? "，高于当前可视价格范围"
       : position.edge === "below" ? "，低于当前可视价格范围" : "";
     const current = selection?.marketSource === "bitget" ? "当前买一价 bid1" : "当前价格";
+    const closeTime = countdownEnd === null ? "" : "，当前 K 线结束时间 " + chartClock.formatter.detail(countdownEnd);
     elements.currentPrice.setAttribute("aria-label",
-      `${stale ? "最新 K 线价格，报价滞后" : syncing ? "最新 K 线价格，同步中" : current} ${formatQuotePrice(price, digits)} ${selection?.product.quoteCurrency ?? "USD"}，${currentSourceLabel()}${outside}`);
+      `${replaying ? "回放收盘价" : stale ? "最新 K 线价格，报价滞后" : syncing ? "最新 K 线价格，同步中" : current} ${formatQuotePrice(price, digits)} ${selection?.product.quoteCurrency ?? "USD"}，${currentSourceLabel()}${outside}${closeTime}`);
     elements.currentPrice.hidden = false;
   }
 
@@ -209,10 +291,11 @@ export function createChartRenderer(
     }
     const { plot } = crosshairScale;
     const { viewport, candles, selection, chartClock } = frame;
-    const position = projectChartCrosshair({
-      x: crosshairPointer.clientX - bounds.left,
-      y: crosshairPointer.clientY - bounds.top,
-    }, plot, viewport, candles.length, crosshairScale);
+    const point = { x: crosshairPointer.clientX - bounds.left, y: crosshairPointer.clientY - bounds.top };
+    const axisTop = crosshairScale.timeAxisTop ?? plot.top + plot.height;
+    const pane = panes.find(p => point.y >= p.top && point.y <= p.top + p.height);
+    const area = pane ? { ...plot, top: pane.top, height: pane.height } : plot;
+    const position = projectChartCrosshair(point, area, viewport, candles.length, pane ?? crosshairScale);
     if (!position) {
       if (!latestLegendShown) updateLegend(frame);
       return;
@@ -220,24 +303,27 @@ export function createChartRenderer(
     updateLegend(frame, position.rightMarginIndex === undefined ? position.index : undefined);
 
     context.strokeStyle = chartColors().crosshair;
-    strokeAxisLines(context, "vertical", [position.x], 0, plot.top + plot.height, "dashed");
+    strokeAxisLines(context, "vertical", [position.x], 0, axisTop, "dashed");
     strokeAxisLines(context, "horizontal", [position.y], plot.left, plot.left + plot.width, "dashed");
 
-    const priceLabel = formatAxisPrice(position.price, crosshairScale, plot.height, productPriceDigits(selection?.product));
+    const priceLabel = pane ? formatIndicatorValue(position.price, pane.series.item.kind, productPriceDigits(selection?.product))
+      : formatAxisPrice(position.price, crosshairScale, plot.height, productPriceDigits(selection?.product));
     context.font = AXIS_FONT;
     const priceWidth = bounds.width - plot.left - plot.width;
-    const labelTop = elements.axisCurrency.offsetTop + elements.axisCurrency.offsetHeight + 2;
+    const labelTop = pane ? pane.top : elements.axisCurrency.offsetTop + elements.axisCurrency.offsetHeight + 2;
     elements.crosshairPrice.textContent = priceLabel;
     elements.crosshairPrice.style.left = `${plot.left + plot.width}px`;
-    elements.crosshairPrice.style.top = `${Math.max(labelTop, Math.min(plot.top + plot.height - 20, position.y - 10))}px`;
+    elements.crosshairPrice.style.top = `${Math.max(labelTop, Math.min(area.top + area.height - 20, position.y - 10))}px`;
     elements.crosshairPrice.style.width = `${priceWidth}px`;
     elements.crosshairPrice.hidden = false;
-    if (position.index !== null) {
-      const timeLabel = chartClock.formatter.detail(candles[position.index].openTime);
+    const slot = position.index ?? position.rightMarginIndex;
+    if (slot !== undefined) {
+      const time = slotOpen(slot, { candles, intervalMs: candleIntervalDurationMs(frame.selectedInterval) });
+      const timeLabel = chartClock.formatter.detail(time);
       const timeWidth = Math.min(plot.width, Math.ceil(context.measureText(timeLabel).width) + 16);
       elements.crosshairTime.textContent = timeLabel;
       elements.crosshairTime.style.left = `${Math.max(plot.left, Math.min(plot.left + plot.width - timeWidth, position.x - timeWidth / 2))}px`;
-      elements.crosshairTime.style.top = `${(plot.top + plot.height + bounds.height - 20) / 2}px`;
+      elements.crosshairTime.style.top = `${(axisTop + bounds.height - 20) / 2}px`;
       elements.crosshairTime.style.width = `${timeWidth}px`;
       elements.crosshairTime.hidden = false;
     }
@@ -280,6 +366,6 @@ export function createChartRenderer(
     get scale() { return crosshairScale; },
     get pointer() { return crosshairPointer; },
     clearScale() { crosshairScale = null; },
-    scheduleDraw, schedulePriceLine, drawCurrentPrice, trackCrosshair, clearCrosshair, toggleCrosshair,
+    scheduleDraw, schedulePriceLine, drawCurrentPrice, tickCountdown, trackCrosshair, clearCrosshair, toggleCrosshair,
   };
 }

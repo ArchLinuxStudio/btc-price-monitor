@@ -441,7 +441,8 @@ test("groups drawing tools behind independent line, Fibonacci, shape and measure
   const groups = [
     { name: "drawing", primary: "line", tools: ["trend", "ray", "extended", "horizontal", "horizontal-ray", "vertical", "cross-line", "channel", "pitchfork"] },
     { name: "fib", primary: "fib", tools: ["fibonacci", "fib-extension", "fib-time-zone", "trend-fib-time"] },
-    { name: "shape", primary: "shape", tools: ["rectangle", "triangle", "arrow", "circle", "ellipse", "curve", "brush", "highlighter"] },
+    { name: "shape", primary: "shape", tools: ["brush", "highlighter", "arrow-marker", "arrow", "arrow-up", "arrow-down",
+      "rectangle", "rotated-rectangle", "path", "circle", "ellipse", "polyline", "triangle", "arc", "curve", "double-curve"] },
     { name: "range", primary: "range", tools: ["range", "price-range", "date-range"] },
   ];
   assert.equal(html.match(/class="rail-split"/g)?.length, groups.length);
@@ -454,11 +455,75 @@ test("groups drawing tools behind independent line, Fibonacci, shape and measure
     const choices = [...panel.matchAll(/data-drawing-tool="([^"]+)" aria-label="([^"]+)"[^>]*>\s*<svg [^>]*>.*?<\/svg><span>([^<]+)<\/span>/g)];
     assert.deepEqual(choices.map(match => match[1]), tools);
     for (const [, , label, caption] of choices) assert.equal(label, caption);
-    assert.match(html, new RegExp(`id="last-${primary}-tool"[^>]*aria-label="${choices[0][2]}"[^>]*aria-pressed="false"`));
+    const defaults = choices.filter(item => item[0].includes("data-default-tool"));
+    if (name === "shape") {
+      assert.deepEqual(defaults.map(item => item[1]), ["rectangle"]);
+      assert.deepEqual([...panel.matchAll(/class="tool-popup-heading">([^<]+)/g)].map(item => item[1]), ["画笔", "箭头", "形状"]);
+    } else assert.equal(defaults.length, 0);
+    const initial = defaults[0] ?? choices[0];
+    assert.match(html, new RegExp(`id="last-${primary}-tool"[^>]*aria-label="${initial[2]}"[^>]*aria-pressed="false"`));
   }
   assert.match(html, /data-drawing-tool="cross-line" aria-label="固定十字线" aria-keyshortcuts="Alt\+C"/);
   assert.match(html, /按 Alt\+C 在指针位置添加固定十字线/);
   assert.match(html, /使用画笔或荧光笔时，按住拖动，松开完成一笔/);
+  assert.match(html, /按 Backspace 退回一点。双击终点、右击或按 Enter、Esc 完成。多段线也可点击起点闭合/);
+});
+
+test("dark chart uses the desktop Supercharts colors and keeps the light palette independent", () => {
+  const css = readProjectFile("src/chart.css");
+  function palette(selector: RegExp) {
+    const block = css.match(selector)?.[1] ?? "";
+    return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, key, value]) => [key, value]));
+  }
+  const dark = palette(/:root\s*\{([^}]+)\}/);
+  const light = palette(/:root\[data-theme="light"\]\s*\{([^}]+)\}/);
+  for (const [key, value] of Object.entries({
+    pane: "#000000", chrome: "#000000", gutter: "#222222", active: "#303030", ink: "#b8b8b8",
+    "legend-ink": "#dbdbdb", "chart-grid": "#303030", "chart-axis-text": "#b8b8b8",
+    "chart-axis-border": "transparent", "chart-crosshair": "#9c9c9c", "crosshair-tag": "#303030",
+    "chart-up": "#089981", "chart-down": "#f23645", "volume-up": "#26a69a", "volume-down": "#ef5350",
+  })) assert.equal(dark[key], value, key);
+  for (const direction of ["up", "down"]) {
+    assert.equal(dark["tag-" + direction], "var(--chart-" + direction + ")");
+    assert.equal(dark["value-" + direction], "var(--chart-" + direction + ")");
+    assert.equal(dark["volume-value-" + direction], "var(--volume-" + direction + ")");
+    assert.equal(light["volume-value-" + direction], "var(--value-" + direction + ")");
+  }
+  assert.equal(light.pane, "#ffffff");
+  assert.equal(light["tag-up"], "#087f6d");
+  assert.equal(light["tag-down"], "#ce3044");
+  assert.equal(light["crosshair-tag"], "#434c60");
+});
+
+test("OKX TradFi reference controls and provenance are opt-out and hidden until applicable", () => {
+  const html = readProjectFile("src/chart.html");
+  assert.match(html, /id="toggle-reference-history"[^>]*aria-pressed="true" hidden/);
+  assert.match(html, /id="reference-region" hidden/);
+  assert.match(html, /id="reference-badge" hidden/);
+  assert.match(readProjectFile("src/chart-toolbar.ts"), /bindVisibility\("reference-history", true\)/);
+  assert.match(readProjectFile("src/chart.ts"), /setReferenceAvailable\(!!nextSelection && supportsOkxReference/);
+  const renderer = readProjectFile("src/chart-renderer.ts");
+  assert.match(renderer, /referenceBadge.hidden = !candle\?\.reference/);
+  assert.match(renderer, /prior\?\.reference === candle\?\.reference/);
+  assert.match(renderer, /"参考价回放"/);
+});
+
+test("replay, date and interval controls stay local and ship in the static chart", () => {
+  const html = readProjectFile("src/chart.html");
+  const build = readProjectFile("scripts/frontend.ts");
+  for (const name of ["chart-replay", "chart-jump", "chart-quick-interval"]) {
+    assert.ok(build.includes('"' + name + '.css"'));
+    assert.ok(html.includes('href="./' + name + '.css"'));
+    const source = readProjectFile("src/" + name + ".ts");
+    assert.doesNotMatch(source, /\.title\s*=|\.innerHTML\s*=|invokeTauri|localStorage|fetch\(/);
+  }
+  assert.match(html, /id="go-to-date"[^>]*aria-keyshortcuts="Alt\+G"/);
+  assert.match(html, /id="toggle-replay"[^>]*aria-controls="replay-controls"/);
+  assert.match(html, /id="replay-position" type="range"[^>]*step="1"/);
+  for (const id of ["replay-play", "replay-forward", "replay-back"]) {
+    assert.match(html, new RegExp('id="' + id + '"[^>]*aria-keyshortcuts='));
+  }
+  assert.match(readProjectFile("src/chart-toolbar.ts"), /typeInterval.id = "type-interval"/);
 });
 
 test("provides one switchable candlestick window with native controls and a compact monitor", () => {
@@ -534,10 +599,7 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.doesNotMatch(chartTypescript, /minimize_chart_window/);
   assert.match(chartHtml, /id="state-message"[\s\S]*?aria-live="polite"/);
   assert.match(chartHtml, /id="retry-button"/);
-  const navigationTools = chartHtml.match(/<div class="view-toolbar"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? "";
-  for (const control of ["zoom-out", "zoom-in", "pan-left", "pan-right", "reset-view"]) {
-    assert.match(navigationTools, new RegExp(`<button[^>]*id="${control}"[^>]*aria-label="[^"]+"`));
-  }
+  assert.doesNotMatch(chartHtml + chartCss + chartTypescript, /view-toolbar|(?:id="|#)(?:zoom-out|zoom-in|pan-left|pan-right|reset-view)\b/);
   assert.match(chartHtml, /id="view-caption"/);
   assert.match(chartHtml, /<footer class="chart-footer">[\s\S]*?<time id="chart-clock" role="timer"[\s\S]*?<select id="chart-timezone" aria-label="选择图表时区"/);
   const footer = chartHtml.match(/<footer class="chart-footer">[\s\S]*?<\/footer>/)?.[0] ?? "";
@@ -568,7 +630,7 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.match(chartHtml, /按 Home 查看最早已加载数据，按 End 查看最新数据，按 0 或双击时间轴重置视图/);
   assert.match(chartHtml, /<script type="module" src="\.\/chart\.js"><\/script>/);
   assert.match(chartCss, /\.chart-shell\s*\{[^}]*height:\s*100%;/);
-  assert.match(chartCss, /:root\s*\{[^}]*--pane:\s*#131722;/);
+  assert.match(chartCss, /:root\s*\{[^}]*color-scheme: dark;/);
   assert.match(chartCss, /:root\[data-theme="light"\]\s*\{[^}]*color-scheme: light;[^}]*--pane:\s*#ffffff;/);
   assert.match(chartCss, /#candle-canvas\s*\{[\s\S]*?width:\s*100%;[\s\S]*?height:\s*100%;/);
   assert.match(chartCss, /#candle-canvas\s*\{[^}]*touch-action:\s*none;/);
@@ -601,7 +663,7 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.match(chartTypescript, /document\.visibilityState === "hidden"[\s\S]*?abortHistoryRequest\(\)/);
   assert.match(chartTypescript, /document\.addEventListener\("drop"[\s\S]*?event\.preventDefault\(\)/);
   assert.match(chartTypescript, /from "\.\/chart-viewport\.js"/);
-  assert.match(chartTypescript, /viewport = createCandleViewport\(candles\.length\)/);
+  assert.match(chartTypescript, /viewport = navigation\.viewport/);
   assert.match(chartTypescript, /state\.navigation\?\.zoom\(scale, anchor\)/);
   assert.match(chartTypescript, /candleViewportBounds\(viewport, candles\.length\)/);
   assert.match(chartRenderer, /candleBarGeometry\(plot\.width, viewport\.count\)/);
@@ -650,6 +712,7 @@ test("provides one switchable candlestick window with native controls and a comp
     "core:event:allow-unlisten",
     "allow-get-chart-selection",
     "allow-close-chart-window",
+    "allow-set-chart-title",
     "allow-set-chart-fullscreen",
     "allow-start-market-feed",
     "allow-update-market-feed",
@@ -675,6 +738,12 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.match(tauriBuild, /"get_chart_selection"/);
   assert.doesNotMatch(tauriBuild, /"minimize_chart_window"/);
   assert.match(tauriBuild, /"close_chart_window"/);
+  assert.match(tauriBuild, /"set_chart_title"/);
+  assert.match(rust, /chart_window::set_chart_title,/);
+  assert.match(rust, /fn set_chart_title\(window: WebviewWindow, title: String\)[^{]+\{\s*validate_chart_window\(window\.label\(\)\)\?;\s*validate_chart_title\(&title\)\?;\s*window\.set_title\(&title\)/);
+  for (const label of ["main", "settings", "about"]) {
+    assert.doesNotMatch(readProjectFile(`src-tauri/capabilities/${label}.json`), /allow-set-chart-title/);
+  }
   assert.match(tauriBuild, /"set_chart_fullscreen"/);
   assert.match(rust, /fn set_chart_fullscreen[^{]+\{\s*validate_chart_window\(window\.label\(\)\)\?;\s*update_chart_fullscreen\(&window, fullscreen\)/);
   assert.match(rust, /fn hide_chart_window[\s\S]*?update_chart_fullscreen\(&chart, Some\(false\)\)[\s\S]*?chart\.hide\(\)/);

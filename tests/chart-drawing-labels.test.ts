@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { drawingColors } from "../src/chart-drawing-colors.ts";
+import { drawingColors, fibLevelColor } from "../src/chart-drawing-colors.ts";
 import { paintCrossLineMarkers, paintExtensionLabels, paintFibTimeLabels } from "../src/chart-drawing-labels.ts";
 import { paintDrawingText } from "../src/chart-drawing-text.ts";
+import { paintDrawingPath } from "../src/chart-drawing-path.ts";
 import type { DrawingView } from "../src/chart-drawings.ts";
 
 const plot = { left: 0, top: 0, width: 500, height: 300 };
@@ -27,6 +28,39 @@ function painter() {
   } as unknown as CanvasRenderingContext2D;
   return { ctx, labels, fills, origins };
 }
+
+test("solid arrows, closed shapes and control handles use the active drawing palette", () => {
+  const start = { time: 1, price: 220 }, end = { time: 3, price: 220 }, third = { time: 2, price: 300 };
+  const fills: Array<[string, number]> = [];
+  let handles = 0;
+  const ctx = {
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {},
+    arc() { handles++; },
+    fill() { fills.push([String(ctx.fillStyle), ctx.globalAlpha]); },
+  } as unknown as CanvasRenderingContext2D;
+  for (const theme of ["dark", "light"]) {
+    const colors = drawingColors(theme);
+    for (const tool of ["arrow-up", "arrow-down", "arrow-marker"] as const) {
+      paintDrawingPath(ctx, { tool, start, end: tool === "arrow-marker" ? end : undefined }, view, colors, false, false);
+      assert.deepEqual(fills.pop(), [colors.tools[tool], 1]);
+    }
+    for (const tool of ["arc", "rotated-rectangle"] as const) {
+      paintDrawingPath(ctx, { tool, start, end, third }, view, colors, true, false);
+      assert.deepEqual(fills.pop(), [colors.tools[tool], colors.shapeOpacity]);
+    }
+    const line = { tool: "polyline", start, points: [end, third] } as const;
+    paintDrawingPath(ctx, line, view, colors, false, false);
+    assert.equal(fills.length, 0);
+    handles = 0;
+    paintDrawingPath(ctx, { ...line, points: [end, third, start] }, view, colors, true, true);
+    assert.equal(handles, 3, "the closing vertex shares its handle with the start");
+    assert.deepEqual(fills.shift(), [colors.tools.polyline, colors.shapeOpacity]);
+    paintDrawingPath(ctx, { tool: "double-curve", start, end, third, fourth: { time: 3, price: 180 } },
+      view, colors, true, true);
+    assert.equal(handles, 7);
+    assert.deepEqual(fills.splice(0), Array(7).fill([colors.handle, 1]));
+  }
+});
 
 test("text retains its exact intraday time and price through zoom, daily aggregation and back", () => {
   const { ctx, origins } = painter();
@@ -104,14 +138,14 @@ test("Fibonacci time labels reserve space below the legend, prioritise 0 and 1, 
   const line = (x: number, label: string) => ({ start: { x, y: 0 }, end: { x, y: 300 }, label });
   const lines = [line(1, "0"), line(10, "0.382"), line(30, "0.5"), line(45, "0.618"),
     line(60, "1"), line(134, "1.618"), line(499, "2")];
-  const boxes = paintFibTimeLabels(ctx, lines, plot, colors, colors.tools["trend-fib-time"], 48);
+  const boxes = paintFibTimeLabels(ctx, lines, plot, colors, "trend-fib-time", 48);
   assert.deepEqual(labels, ["0", "1", "1.618", "2"]);
   assert.equal(boxes.length, labels.length);
   for (const [i, box] of boxes.entries()) {
     assert.ok(box.left >= 0 && box.left + box.width <= plot.width && box.top > 48);
     assert.ok(boxes.slice(i + 1).every(other => other.left >= box.left + box.width + 3));
   }
-  assert.deepEqual(paintFibTimeLabels(ctx, lines, plot, colors, colors.tools["fib-time-zone"], 285), []);
+  assert.deepEqual(paintFibTimeLabels(ctx, lines, plot, colors, "fib-time-zone", 285), []);
 });
 
 test("theme switches repaint fixed markers, extension levels and both states of a note", () => {
@@ -148,7 +182,7 @@ function contrast(a: string, b: string): number {
 test("both palettes keep drawing strokes, handles and price labels distinguishable", () => {
   for (const theme of ["dark", "light"]) {
     const colors = drawingColors(theme);
-    const plot = theme === "light" ? "#ffffff" : "#131722";
+    const plot = theme === "light" ? "#ffffff" : "#000000";
     for (const color of [...Object.values(colors.tools), colors.rangeDown, colors.selection]) {
       assert.ok(contrast(color, plot) >= 3, theme + " " + color);
     }
@@ -159,6 +193,42 @@ test("both palettes keep drawing strokes, handles and price labels distinguishab
     assert.ok(contrast(colors.tools["trend-fib-time"], colors.label) >= 4.5);
     assert.ok(contrast(colors.tools.fibonacci, plot) >= 4.5);
     assert.ok(contrast(colors.labelText, colors.label) >= 4.5);
-    assert.ok(contrast(colors.labelText, colors.selectedNote) >= 4.5);
+    assert.ok(contrast(colors.labelText, colors.rangeLabel) >= 4.5);
+  }
+});
+
+test("note backgrounds show half the underlying candles while text stays opaque and readable", () => {
+  for (const theme of ["dark", "light"]) {
+    const colors = drawingColors(theme);
+    for (const [fill, text] of [[colors.note, colors.tools.text], [colors.selectedNote, colors.labelText]]) {
+      assert.match(fill, /^#[0-9a-f]{6}80$/);
+      assert.match(text, /^#[0-9a-f]{6}$/);
+      for (const candle of ["#089981", "#f23645"]) {
+        const background = "#" + [1, 3, 5].map(i => {
+          const overlay = parseInt(fill.slice(i, i + 2), 16);
+          const under = parseInt(candle.slice(i, i + 2), 16);
+          return Math.round((overlay * 128 + under * 127) / 255).toString(16).padStart(2, "0");
+        }).join("");
+        assert.ok(contrast(text, background) >= 4.5);
+      }
+    }
+  }
+});
+
+test("dark drawing levels keep the same color when clipped or shown with a price", () => {
+  const dark = drawingColors("dark");
+  const light = drawingColors("light");
+  assert.equal(dark.tools.trend, "#2962ff");
+  assert.equal(dark.handle, "#000000");
+  assert.equal(dark.selection, "#1e53e5");
+  for (const [tool, label, stroke] of [
+    ["fibonacci", "38.2%", "#ff9800"], ["fib-extension", "38.2% 112.00", "#ff9800"],
+    ["fib-extension", "161.8% 336.00", "#2962ff"], ["fib-time-zone", "0", "#808080"],
+    ["fib-time-zone", "5", "#2962ff"], ["trend-fib-time", "0.382", "#f23645"],
+    ["trend-fib-time", "2.618", "#9c27b0"],
+  ] as const) {
+    assert.equal(fibLevelColor(dark, tool, label), stroke);
+    assert.ok(contrast(fibLevelColor(dark, tool, label, true), dark.label) >= 4.5);
+    assert.equal(fibLevelColor(light, tool, label), light.tools[tool]);
   }
 });

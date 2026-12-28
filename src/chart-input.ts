@@ -3,7 +3,7 @@ import type { ChartNavigation } from "./chart-navigation.js";
 import type { ChartPriceControls } from "./chart-price-controls.js";
 import { panPriceRange, type ChartPriceRange } from "./chart-price-scale.js";
 import type { createChartRenderer } from "./chart-renderer.js";
-import { isCandleViewportReset, type CandleViewport } from "./chart-viewport.js";
+import type { CandleViewport } from "./chart-viewport.js";
 
 interface PanState {
   readonly pointerId: number;
@@ -14,7 +14,7 @@ interface PanState {
 }
 
 interface NavigationState {
-  readonly navigation: Pick<ChartNavigation, "setViewport" | "zoom" | "pan" | "needsOlder"> | null;
+  readonly navigation: Pick<ChartNavigation, "setViewport" | "zoom" | "pan"> | null;
   readonly candleCount: number;
   readonly viewport: CandleViewport;
   clearDateRange(): void;
@@ -28,7 +28,7 @@ export interface ChartInput {
 }
 
 type InputElements = Pick<ChartElements,
-  "canvas" | "zoomIn" | "zoomOut" | "panLeft" | "panRight" | "resetView" | "toggleCrosshair" | "goToStart" | "goToLatest"
+  "canvas" | "toggleCrosshair" | "goToStart" | "goToLatest"
 >;
 type InputRenderer = Pick<ReturnType<typeof createChartRenderer>,
   "scale" | "trackCrosshair" | "clearCrosshair" | "toggleCrosshair" | "scheduleDraw"
@@ -134,7 +134,7 @@ export function bindChartInput(
       localX < plot.left
       || localX > plot.left + plot.width
       || localY < plot.top
-      || localY > plot.top + plot.height
+      || localY > (crosshairScale.timeAxisTop ?? plot.top + plot.height)
     ) {
       return;
     }
@@ -150,7 +150,7 @@ export function bindChartInput(
       pointerId: event.pointerId,
       startClientX: event.clientX,
       startClientY: event.clientY,
-      startPriceRange: priceControls.manualRange,
+      startPriceRange: localY <= plot.top + plot.height ? priceControls.manualRange : null,
       startViewport: state.viewport,
     };
     elements.canvas.focus({ preventScroll: true });
@@ -221,11 +221,6 @@ export function bindChartInput(
     if (handled) event.preventDefault();
   }
 
-  elements.zoomOut.addEventListener("click", () => zoomViewport(1 / 1.4));
-  elements.zoomIn.addEventListener("click", () => zoomViewport(1.4));
-  elements.panLeft.addEventListener("click", () => stepViewport(-1));
-  elements.panRight.addEventListener("click", () => stepViewport(1));
-  elements.resetView.addEventListener("click", state.resetViewport);
   elements.toggleCrosshair.addEventListener("click", renderer.toggleCrosshair);
   elements.goToStart.addEventListener("click", goToStart);
   elements.goToLatest.addEventListener("click", () => panViewport(Number.POSITIVE_INFINITY));
@@ -244,8 +239,8 @@ export function bindChartInput(
   elements.canvas.addEventListener("dblclick", (event) => {
     const crosshairScale = renderer.scale;
     if (!crosshairScale || state.candleCount === 0
-      || event.clientY - elements.canvas.getBoundingClientRect().top <= crosshairScale.plot.top + crosshairScale.plot.height
-      || (isCandleViewportReset(state.viewport, state.candleCount) && !state.navigation?.needsOlder && !priceControls.manualRange)) return;
+      || event.clientY - elements.canvas.getBoundingClientRect().top <=
+        (crosshairScale.timeAxisTop ?? crosshairScale.plot.top + crosshairScale.plot.height)) return;
     event.preventDefault();
     state.resetViewport();
   });

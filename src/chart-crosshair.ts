@@ -16,7 +16,7 @@ export interface ChartPlot {
 
 export interface ChartCrosshair extends ChartPoint {
   readonly index: number | null;
-  /** Nearest visible column for drawing placement when hovering past the newest candle. */
+  /** Nearest visible column for the time marker and drawing placement past the newest candle. */
   readonly rightMarginIndex?: number;
   readonly price: number;
 }
@@ -61,8 +61,8 @@ export function projectChartCrosshair(
   const logicalPosition = viewport.start + (point.x - plot.left) / plot.width * viewport.count;
   const price = yToPrice(point.y, plot, prices);
   if (!Number.isFinite(price)) return null;
-  // Empty margins have no observed timestamp; keep the guides under the pointer
-  // without snapping to a distant candle or inventing a trading session/date.
+  // Keep the guides under the pointer in both margins. Only the right margin
+  // has projected times, and those slots never identify an observed candle.
   if (logicalPosition < 0) {
     return { index: null, x: point.x, y: point.y, price };
   }

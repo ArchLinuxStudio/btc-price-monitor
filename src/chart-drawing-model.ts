@@ -4,11 +4,14 @@ const anchorCounts = {
   "cross-line": 1, arrow: 2, triangle: 3, pitchfork: 3, "fib-extension": 3,
   "fib-time-zone": 2, "trend-fib-time": 3, "price-range": 2, "date-range": 2,
   circle: 2, ellipse: 3, curve: 3, brush: 1, highlighter: 1,
+  "arrow-marker": 2, "arrow-up": 1, "arrow-down": 1, "rotated-rectangle": 3,
+  path: 1, polyline: 1, arc: 3, "double-curve": 4,
 } as const;
 
 export type DrawingTool = keyof typeof anchorCounts;
 
-export function drawingAnchorCount(tool: DrawingTool): 1 | 2 | 3 {
+/** Count of named anchors. Freehand and multi-point tools store the rest in points. */
+export function drawingAnchorCount(tool: DrawingTool): 1 | 2 | 3 | 4 {
   return anchorCounts[tool];
 }
 
@@ -24,8 +27,18 @@ export function isFreehand(tool: unknown): tool is "brush" | "highlighter" {
   return tool === "brush" || tool === "highlighter";
 }
 
+export function isMultiPoint(tool: unknown): tool is "path" | "polyline" {
+  return tool === "path" || tool === "polyline";
+}
+
+export function isArrowMark(tool: DrawingTool): boolean {
+  return tool === "arrow-marker" || tool === "arrow-up" || tool === "arrow-down";
+}
+
 export function isPathTool(tool: DrawingTool): boolean {
-  return isFreehand(tool) || tool === "circle" || tool === "ellipse" || tool === "curve";
+  return isFreehand(tool) || isMultiPoint(tool) || isArrowMark(tool)
+    || tool === "circle" || tool === "ellipse" || tool === "curve"
+    || tool === "rotated-rectangle" || tool === "arc" || tool === "double-curve";
 }
 
 export const STROKE_POINT_LIMIT = 512;
@@ -40,10 +53,18 @@ export interface ChartDrawing {
   readonly start: DrawingAnchor;
   readonly end?: DrawingAnchor;
   readonly third?: DrawingAnchor;
-  /** Freehand samples after the initial press, in pointer order. */
+  readonly fourth?: DrawingAnchor;
+  /** Samples or vertices after start. Closed polylines repeat start at the end. */
   readonly points?: readonly DrawingAnchor[];
   readonly text?: string;
   readonly locked?: boolean;
+}
+
+export function isClosedPolyline(drawing: ChartDrawing): boolean {
+  const { tool, start, points } = drawing;
+  if (tool !== "polyline" || !points || points.length < 3) return false;
+  const last = points[points.length - 1];
+  return last.time === start.time && last.price === start.price;
 }
 
 export const DRAWING_TEXT_LIMIT = 500;
@@ -69,7 +90,7 @@ export function isAnchor(value: unknown): value is DrawingAnchor {
 export function isDrawing(value: unknown): value is ChartDrawing {
   if (!isRecord(value) || !isAnchor(value.start)) return false;
   if ("locked" in value && typeof value.locked !== "boolean") return false;
-  if (isFreehand(value.tool)) {
+  if (isFreehand(value.tool) || isMultiPoint(value.tool)) {
     return Object.keys(value).every(key => key === "tool" || key === "start" || key === "points" || key === "locked")
       && Array.isArray(value.points) && value.points.length > 0 && value.points.length <= STROKE_POINT_LIMIT
       && value.points.every(isAnchor);
@@ -80,9 +101,10 @@ export function isDrawing(value: unknown): value is ChartDrawing {
       && value.text === normalizeDrawingText(value.text);
   }
   if (!Object.keys(value).every(key => key === "tool" || key === "start" || key === "end"
-    || key === "third" || key === "locked")) return false;
+    || key === "third" || key === "fourth" || key === "locked")) return false;
   if (typeof value.tool !== "string" || !Object.prototype.hasOwnProperty.call(anchorCounts, value.tool)) return false;
   const count = drawingAnchorCount(value.tool as DrawingTool);
   return (count >= 2 ? isAnchor(value.end) : value.end === undefined)
-    && (count === 3 ? isAnchor(value.third) : value.third === undefined);
+    && (count >= 3 ? isAnchor(value.third) : value.third === undefined)
+    && (count === 4 ? isAnchor(value.fourth) : value.fourth === undefined);
 }

@@ -8,6 +8,12 @@
     <link rel="stylesheet" href="./chart.css" />
     <link rel="stylesheet" href="./chart-toolbar.css" />
     <link rel="stylesheet" href="./chart-sidebar.css" />
+    <link rel="stylesheet" href="./chart-indicators.css" />
+    <link rel="stylesheet" href="./chart-indicator-dialog.css" />
+    <link rel="stylesheet" href="./chart-templates.css" />
+    <link rel="stylesheet" href="./chart-jump.css" />
+    <link rel="stylesheet" href="./chart-quick-interval.css" />
+    <link rel="stylesheet" href="./chart-replay.css" />
     <script type="module" src="./chart.js"></script>
   </head>
   <body>
@@ -39,11 +45,31 @@
             <button type="button" data-chart-style="candles" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v4m0 10v5M17 3v7m0 8v4"/><rect x="4" y="6" width="6" height="10" rx=".65"/><rect x="14" y="10" width="6" height="8" rx=".65"/></svg><span>蜡烛图</span>
             </button>
+            <button type="button" data-chart-style="hollow" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v4m0 11v5M17 4v6m0 8v3"/><rect x="4" y="6" width="6" height="11" rx=".6"/><rect x="14" y="10" width="6" height="8" rx=".6" fill="currentColor"/></svg><span>空心蜡烛</span>
+            </button>
+            <button type="button" data-chart-style="bars" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v17M2 14h4m0-6h4M18 2v16m-4-12h4m0 7h4"/></svg><span>美国线</span>
+            </button>
             <button type="button" data-chart-style="line" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 17 6.5-7 5 3L22 5"/></svg><span>折线图</span>
             </button>
+            <button type="button" data-chart-style="area" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17 8.5 10l5 3L22 5v15H2Z" fill="currentColor" fill-opacity=".25" stroke="none"/><path d="m2 17 6.5-7 5 3L22 5"/></svg><span>面积图</span>
+            </button>
           </div>
         </div>
+        <div class="indicator-tools">
+          <button id="show-indicators" type="button" aria-label="指标" aria-haspopup="dialog" aria-controls="indicator-dialog" aria-keyshortcuts="/">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 15l4-6 4 4 7-9M16 4h5v5"/></svg><span>指标</span>
+          </button>
+          <button id="show-indicator-templates" type="button" aria-label="指标模板" aria-haspopup="dialog" aria-controls="indicator-dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg><span>模板</span>
+          </button>
+        </div>
+        <button id="toggle-replay" type="button" aria-label="K 线回放" aria-pressed="false" aria-controls="replay-controls" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 5 12 12l8.5 7zM11 5l-8.5 7 8.5 7z"/></svg><span>回放</span>
+        </button>
         <div class="drawing-history" role="group" aria-label="绘图编辑历史">
           <button id="undo-drawing" type="button" aria-label="撤销绘图编辑" aria-keyshortcuts="Control+Z Meta+Z" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-5 5 5 5M5 10h9a6 6 0 0 1 6 6v2"/></svg>
@@ -78,6 +104,16 @@
             </button>
             <button id="toggle-volume" type="button" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 17v-7m5 7V4m5 13v-5m5 5V7"/></svg><span>成交量</span>
+            </button>
+            <button id="toggle-countdown" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M9 2h6m-3 0v3m0 3v5l3 2m3-8 2-2"/></svg><span>收盘倒计时</span>
+            </button>
+            <button id="toggle-range-marks" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8m2 14h8M3 16l5-8 8 8 5-8"/></svg><span>可视区高低点</span>
+            </button>
+            <button id="toggle-reference-history" type="button" aria-pressed="true" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M3 5v6h6M12 7v5l3 2"/></svg>
+              <span>补全合约上线前 K 线<small>OKX 前复权参考价 · 无成交量</small></span>
             </button>
           </div>
         </div>
@@ -150,19 +186,39 @@
           </div>
           <div class="rail-split">
             <button id="last-shape-tool" class="rail-primary" type="button" aria-label="矩形" aria-pressed="false" disabled></button>
-            <button id="more-shape-tools" class="rail-toggle" type="button" aria-label="选择几何图形和画笔" aria-expanded="false" aria-controls="shape-tool-options" disabled>
+            <button id="more-shape-tools" class="rail-toggle" type="button" aria-label="选择画笔、箭头和形状" aria-expanded="false" aria-controls="shape-tool-options" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg>
             </button>
-            <div id="shape-tool-options" class="chart-tool-popup" role="group" aria-label="几何图形和画笔" hidden>
-              <div class="tool-popup-heading">几何图形</div>
-              <button type="button" data-drawing-tool="rectangle" aria-label="矩形" aria-pressed="false" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12m2 2v10m-2 2H6m-2-2V7"/><path d="M2.5 3.5h3v3h-3zm16 0h3v3h-3zm0 14h3v3h-3zm-16 0h3v3h-3z"/></svg><span>矩形</span>
+            <div id="shape-tool-options" class="chart-tool-popup" role="group" aria-label="画笔、箭头和形状" hidden>
+              <div class="tool-popup-heading">画笔</div>
+              <button type="button" data-drawing-tool="brush" aria-label="画笔" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 18.5 2.8a1.9 1.9 0 0 1 2.7 2.7L11 16m-3-3c-5-1-3.1 5.2-6 6.8 4.2 1.8 9 .6 9-3.8ZM12 9l3 3"/></svg><span>画笔</span>
               </button>
-              <button type="button" data-drawing-tool="triangle" aria-label="三角形" aria-pressed="false" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 17.7 11.2 6.3m1.6 0 6.4 11.4M18.5 19h-13"/><circle cx="4" cy="19" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="20" cy="19" r="1.5"/></svg><span>三角形</span>
+              <button type="button" data-drawing-tool="highlighter" aria-label="荧光笔" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12 16 2l6 6-10 10-2-1-2 2-4-4 2-2ZM9 9l6 6"/><path d="M2 21h14" stroke-width="3"/></svg><span>荧光笔</span>
+              </button>
+              <div class="tool-popup-heading">箭头</div>
+              <button type="button" data-drawing-tool="arrow-marker" aria-label="箭头标记" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m3 18 10-10-4-4 12-1-1 12-4-4L6 21z"/></svg><span>箭头标记</span>
               </button>
               <button type="button" data-drawing-tool="arrow" aria-label="箭头" aria-pressed="false" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 18.5 20 4M12 4h8v8"/><circle cx="4.5" cy="19.5" r="1.5"/></svg><span>箭头</span>
+              </button>
+              <button type="button" data-drawing-tool="arrow-up" aria-label="向上箭头" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 12h6v9h6v-9h6z"/></svg><span>向上箭头</span>
+              </button>
+              <button type="button" data-drawing-tool="arrow-down" aria-label="向下箭头" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 21 9-9h-6V3H9v9H3z"/></svg><span>向下箭头</span>
+              </button>
+              <div class="tool-popup-heading">形状</div>
+              <button type="button" data-drawing-tool="rectangle" aria-label="矩形" data-default-tool aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12m2 2v10m-2 2H6m-2-2V7"/><path d="M2.5 3.5h3v3h-3zm16 0h3v3h-3zm0 14h3v3h-3zm-16 0h3v3h-3z"/></svg><span>矩形</span>
+              </button>
+              <button type="button" data-drawing-tool="rotated-rectangle" aria-label="旋转矩形" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-31 12 12)"><path d="M5 7h14m2 2v6m-2 2H5m-2-2V9"/><path d="M1.5 5.5h3v3h-3zm18 0h3v3h-3zm0 10h3v3h-3zm-18 0h3v3h-3z"/></g></svg><span>旋转矩形</span>
+              </button>
+              <button type="button" data-drawing-tool="path" aria-label="路径" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 19 6-10 5 6 8-11m-7 1 7-1 1 7"/></svg><span>路径</span>
               </button>
               <button type="button" data-drawing-tool="circle" aria-label="圆形" aria-pressed="false" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-dasharray="2 2" d="M12 12 18.4 5.6"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span>圆形</span>
@@ -170,15 +226,20 @@
               <button type="button" data-drawing-tool="ellipse" aria-label="椭圆" aria-pressed="false" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10.5" ry="5.5" transform="rotate(-32 12 12)"/><path stroke-dasharray="2 3" d="M3 17.6 21 6.4"/></svg><span>椭圆</span>
               </button>
+              <button type="button" data-drawing-tool="polyline" aria-label="多段线" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 7 5l7 6 7-6-2 13-10 2"/><circle cx="3" cy="18.5" r="1.5"/><circle cx="7.5" cy="20" r="1.5"/></svg><span>多段线</span>
+              </button>
+              <button type="button" data-drawing-tool="triangle" aria-label="三角形" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 17.7 11.2 6.3m1.6 0 6.4 11.4M18.5 19h-13"/><circle cx="4" cy="19" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="20" cy="19" r="1.5"/></svg><span>三角形</span>
+              </button>
+              <button type="button" data-drawing-tool="arc" aria-label="圆弧" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16a9 9 0 0 1 18 0"/><path d="M3 16h18" stroke-dasharray="2 3"/></svg><span>圆弧</span>
+              </button>
               <button type="button" data-drawing-tool="curve" aria-label="曲线" aria-pressed="false" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 17.5Q4.5 6.5 10.5 6M13.5 6Q19.5 6.5 20.8 17.5"/><circle cx="3" cy="19" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="21" cy="19" r="1.5"/></svg><span>曲线</span>
               </button>
-              <div class="tool-popup-heading">画笔工具</div>
-              <button type="button" data-drawing-tool="brush" aria-label="画笔" aria-pressed="false" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 18.5 2.8a1.9 1.9 0 0 1 2.7 2.7L11 16m-3-3c-5-1-3.1 5.2-6 6.8 4.2 1.8 9 .6 9-3.8ZM12 9l3 3"/></svg><span>画笔</span>
-              </button>
-              <button type="button" data-drawing-tool="highlighter" aria-label="荧光笔" aria-pressed="false" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12 16 2l6 6-10 10-2-1-2 2-4-4 2-2ZM9 9l6 6"/><path d="M2 21h14" stroke-width="3"/></svg><span>荧光笔</span>
+              <button type="button" data-drawing-tool="double-curve" aria-label="双曲线" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16C7-14 17 38 21 8"/><circle cx="3" cy="17.5" r="1.5"/><circle cx="21" cy="6.5" r="1.5"/></svg><span>双曲线</span>
               </button>
             </div>
           </div>
@@ -215,6 +276,15 @@
               <path d="M12 15v2.5"/>
             </svg>
           </button>
+          <button id="hide-all-drawings" type="button" aria-label="隐藏所有图形" aria-pressed="false" aria-keyshortcuts="Control+Alt+H">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <g class="drawings-visible">
+                <path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/>
+                <circle cx="12" cy="12" r="3.25"/>
+              </g>
+              <path class="drawings-hidden" d="M3 3l18 18M9 5.4Q10.4 5 12 5Q18 5 22 12Q21 14 19 16M16 18Q14 19 12 19Q6 19 2 12Q3.4 9.5 5.6 7.6M9.7 9.7a3.25 3.25 0 0 0 4.6 4.6"/>
+            </svg>
+          </button>
           <button id="delete-drawing" type="button" aria-label="删除选中的图形" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 6l1 15h8l1-15M9.5 6V3h5v3M10.5 10l.4 7m2.6-7-.4 7"/></svg>
           </button>
@@ -222,6 +292,8 @@
       </nav>
 
       <section class="chart-stage" id="chart-stage" aria-busy="true">
+        <div id="reference-region" hidden><span>上线前 · 前复权参考价</span></div>
+        <div id="replay-cursor" aria-hidden="true" hidden></div>
         <canvas
           id="candle-canvas"
           role="application"
@@ -262,6 +334,7 @@
               <span id="legend-interval">1天</span>
               <span class="legend-separator" aria-hidden="true">·</span>
               <span class="source-name" id="source-name">—</span>
+              <span id="reference-badge" hidden>补全 · 前复权</span>
               <span id="feed-indicator" role="img" aria-label="实时行情" hidden></span>
             </div>
             <div class="legend-values" id="legend-values">
@@ -273,9 +346,16 @@
             </div>
             <span class="legend-time" id="legend-time">最新 K 线</span>
             <div class="legend-volume" id="legend-volume" hidden><span id="volume-unit">成交量</span> <span id="volume-value"></span></div>
+            <div id="indicator-legends" hidden>
+              <div id="indicator-rows"></div>
+              <button id="fold-indicators" type="button" aria-label="收起指标图例" aria-expanded="true" aria-controls="indicator-rows">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg><span></span>
+              </button>
+            </div>
           </div>
           <span class="axis-currency" id="axis-currency" aria-label="价格单位">USD</span>
         </header>
+        <div id="indicator-panes"></div>
         <div class="chart-state" id="chart-state">
           <span class="state-spinner" id="state-spinner" aria-hidden="true"></span>
           <p id="state-message" role="status" aria-live="polite">正在准备 K 线图…</p>
@@ -305,24 +385,8 @@
           <div class="history-notice">
             <span id="history-message" role="status" aria-live="polite"></span>
             <button id="load-older" type="button" aria-label="继续加载更早的同源 K 线" hidden>继续加载</button>
+            <button id="cancel-jump" type="button" hidden>取消定位</button>
           </div>
-        </div>
-        <div class="view-toolbar" role="group" aria-label="图表缩放和平移">
-          <button id="zoom-out" type="button" aria-label="缩小 K 线图，显示更多 K 线" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
-          </button>
-          <button id="zoom-in" type="button" aria-label="放大 K 线图，显示更少 K 线" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7v14" /></svg>
-          </button>
-          <button id="pan-left" type="button" aria-label="向左平移，查看更早的 K 线" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-          </button>
-          <button id="pan-right" type="button" aria-label="向右平移，查看更新的 K 线" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-          </button>
-          <button id="reset-view" type="button" aria-label="恢复最近 120 根 K 线的默认视图" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7m-1-7V4m0 6h6" /></svg>
-          </button>
         </div>
       </section>
 
@@ -384,6 +448,9 @@
           <button type="button" data-chart-range="1Y" aria-label="最近一年" aria-pressed="false" disabled>1年</button>
         </nav>
         <nav class="history-navigation" aria-label="K 线历史定位">
+          <button id="go-to-date" type="button" aria-label="跳转到日期" aria-keyshortcuts="Alt+G" aria-haspopup="dialog" aria-controls="chart-jump-dialog" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 15.5h8m-3-3 3 3-3 3"/></svg>
+          </button>
           <button id="go-to-start" type="button" aria-label="查看最早已加载 K 线" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m9-13-6 6 6 6m-6-6h12" /></svg>
           </button>
@@ -392,6 +459,28 @@
           </button>
         </nav>
         <span id="view-caption">显示 0 / 0 根</span>
+        <div id="replay-controls" role="group" aria-label="回放控制" hidden>
+          <span id="replay-prompt" role="status">点击已收盘 K 线选择起点</span>
+          <button id="replay-recent" type="button">最近 100 根</button>
+          <div class="replay-transport">
+            <button id="replay-back" type="button" aria-label="回退一根" aria-keyshortcuts="Shift+ArrowLeft">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 8 12l10 7z"/></svg>
+            </button>
+            <button id="replay-play" type="button" aria-label="播放" aria-keyshortcuts="Space">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8z"/></svg>
+            </button>
+            <button id="replay-forward" type="button" aria-label="前进一根" aria-keyshortcuts="Shift+ArrowRight">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l10 7-10 7z"/></svg>
+            </button>
+            <select id="replay-speed" aria-label="播放速度，单位为根每秒">
+              <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+              <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+            </select>
+            <input id="replay-position" type="range" aria-label="回放进度" min="1" step="1" />
+            <time id="replay-time"></time>
+          </div>
+          <button id="replay-exit" type="button">退出回放</button>
+        </div>
         <div class="chart-clock-control">
           <time id="chart-clock" role="timer" aria-label="当前时间">--:--:--</time>
           <span id="chart-timezone-offset" aria-hidden="true">(UTC+8)</span>
@@ -403,9 +492,13 @@
         在价格轴上向上拖动或按上方向键可纵向放大，向下拖动或按下方向键可缩小。双击价格轴或按 Home 恢复自动缩放。右键或按 Shift 加 F10 选择价格刻度。
       </p>
       <p class="sr-only" id="chart-navigation-help">
+        按 Alt+G 按图表时区跳转到日期。输入数字切换分钟周期，也可输入 4H、D 或 W，按回车确认。按 Ctrl+Alt+H 切换绘图显隐。
+        点击顶部回放，选择已收盘的 K 线或最近 100 根。图表获得焦点后按空格播放或暂停，按 Shift 加左右方向键逐根回退或前进。
+        点击顶部指标或按 / 打开指标列表。可从图例设置、隐藏或移除指标。拖动副图分隔线可调整高度。
         按 F11 进入或退出全屏。按 Esc 先取消当前操作，再退出全屏，窗口模式下可关闭图表。
         移动指针显示十字线及价格、时间标记。右下角时钟可切换图表时区。在图表上滚轮或使用加减键缩放，缩小显示更多历史，放大查看细节。按住拖动或使用左右方向键平移，允许两端留白，直到只保留一根完整 K 线。确认已到达历史起点后，日期轴才会显示起点旗标。按 Home 查看最早已加载数据，按 End 查看最新数据，按 0 或双击时间轴重置视图到最近 120 根 K 线。画线或拖动端点时按住 Shift 可按 45 度吸附。双击绘图区添加文字注释，双击已有注释可修改。
-        通过左侧工具旁的箭头选择线条、斐波那契工具、几何图形、画笔或测量工具。按 Alt+C 在指针位置添加固定十字线。箭头由起点指向终点。三角形、椭圆、曲线、安德鲁干草叉、趋势斐波那契扩展和趋势斐波那契时间需依次选取三个点。使用画笔或荧光笔时，按住拖动，松开完成一笔。
+        通过左侧工具旁的箭头选择线条、斐波那契工具、画笔、箭头、形状或测量工具。按 Alt+C 在指针位置添加固定十字线。箭头和箭头标记由起点指向终点。向上和向下箭头单击放置。旋转矩形、三角形、椭圆、圆弧、曲线、安德鲁干草叉、趋势斐波那契扩展和趋势斐波那契时间需依次选取三个点。双曲线点选两端后，可拖动两个控制点调整形状。使用画笔或荧光笔时，按住拖动，松开完成一笔。
+        路径和多段线逐点绘制，按 Backspace 退回一点。双击终点、右击或按 Enter、Esc 完成。多段线也可点击起点闭合。
         左栏锁形按钮保护所有图形，选中图形后可在图表左下角或对象树单独锁定。拖动锁定图形可平移图表，删除前需要确认。
       </p>
     </main>

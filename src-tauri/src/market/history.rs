@@ -35,6 +35,7 @@ enum Source {
 struct Target<'a> {
     source: Source,
     symbol: &'a str,
+    product: &'a str,
     interval: &'a str,
     period: i64,
 }
@@ -45,11 +46,12 @@ impl<'a> Target<'a> {
         // invalid interval tokens, and URL or path components before any I/O.
         let invalid = || HistoryError::new("invalid-product", "K 线交易所、产品或周期无效");
         let period = series_period(series).ok_or_else(invalid)?;
-        let (source, symbol, _, interval): (Source, &str, &str, &str) =
+        let (source, symbol, product, interval): (Source, &str, &str, &str) =
             serde_json::from_str(series).map_err(|_| invalid())?;
         Ok(Self {
             source,
             symbol,
+            product,
             interval,
             period,
         })
@@ -63,6 +65,23 @@ impl<'a> Target<'a> {
 
     fn end_only(&self) -> bool {
         matches!(self.source, Source::Bybit | Source::Okx | Source::Bitget)
+    }
+
+    fn okx_swap(&self) -> bool {
+        self.source == Source::Okx && self.symbol.ends_with("-USDT-SWAP")
+    }
+
+    fn okx_tradfi(&self) -> bool {
+        // series_period has already verified the exact symbol/product pairing.
+        self.okx_swap()
+            && [
+                "-USDT-PERP",
+                "-USDT-COMMODITY-PERP",
+                "-USDT-FOREX-PERP",
+                "-USDT-BOND-PERP",
+            ]
+            .iter()
+            .any(|suffix| self.product.ends_with(suffix))
     }
 }
 
@@ -83,6 +102,7 @@ enum Kind {
     History,
     Recent,
     Origin,
+    Reference,
 }
 
 #[derive(Debug, Deserialize)]
@@ -142,9 +162,12 @@ pub(super) async fn query(
     query: HistoryRequest,
 ) -> Result<HistoryReply, HistoryError> {
     let target = Target::parse(&query.series)?;
-    let recent = match query.kind {
-        Kind::History => false,
-        Kind::Recent if query.before.is_none() => true,
+    let window = match query.kind {
+        Kind::History => request::Window::new(&target, query.before, now_ms(), false)?,
+        Kind::Recent if query.before.is_none() => {
+            request::Window::new(&target, None, now_ms(), true)?
+        }
+        Kind::Reference => request::Window::reference(&target, query.before, now_ms())?,
         Kind::Origin if query.before.is_none() => {
             return request::origin(client, &target)
                 .await
@@ -152,7 +175,6 @@ pub(super) async fn query(
         }
         _ => return Err(HistoryError::new("invalid-time", "K 线历史分页时间无效")),
     };
-    let window = request::Window::new(&target, query.before, now_ms(), recent)?;
     let payload = request::json(client, window.url(&target)?).await?;
     payload::page(&target, &window, &payload).map(HistoryReply::Page)
 }

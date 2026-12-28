@@ -23,10 +23,10 @@ export function productQuoteCurrency(product: Pick<Product, "quoteCurrency">): P
   return product.quoteCurrency ?? "USD";
 }
 
-/** Unit of the quantity field returned by this venue's candle endpoint. */
+/** Unit used for the chart's volume bars and readout. */
 export function candleVolumeUnit(product: Product, source: MarketSource | null): string {
   if (product.marketType === "cfd") return "";
-  if (source === "gate" || (source === "okx" && product.marketType === "perpetual")) return "张";
+  if (source === "gate") return "张";
   if (source === "bybit" && product.bybitSymbol) return product.bybitSymbol.slice(0, -"USDT".length);
   return product.symbol.replace(/(?:\/USDT|\.P)$/, "");
 }

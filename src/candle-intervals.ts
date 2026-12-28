@@ -8,8 +8,10 @@ export interface Candle {
   high: number;
   low: number;
   close: number;
-  /** Exchange-reported quantity for this candle, in its venue's native unit. */
+  /** Venue quantity. OKX spot and perpetuals both use the underlying asset unit. */
   volume?: number;
+  /** Pre-listing reference prices reported by OKX, without contract volume. */
+  reference?: true;
 }
 
 export interface CandleIntervalOption {

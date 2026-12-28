@@ -27,7 +27,11 @@ test("display pairs distinguish real USD, USDT spot, perpetuals and exact Bybit 
   assert.equal(productDisplaySymbol(aliased, "gate"), "AMDUSDT.P");
   assert.equal(candleVolumeUnit(aliased, "bybit"), "AMDSTOCK");
   assert.equal(candleVolumeUnit(aliased, "gate"), "张");
-  assert.equal(candleVolumeUnit(inferProduct("ETH-USDT-CRYPTO-PERP")!, "okx"), "张");
+  for (const [ticker, kind] of [["BTC", "CRYPTO-"], ["ETH", "CRYPTO-"], ["AAPL", ""],
+    ["XAU", "COMMODITY-"], ["EURUSD", "FOREX-"], ["US10Y", "BOND-"]]) {
+    const product = inferProduct(ticker + "-USDT-" + kind + "PERP")!;
+    assert.equal(candleVolumeUnit(product, "okx"), ticker);
+  }
   assert.equal(candleVolumeUnit(inferProduct("ETH-USDT")!, "okx"), "ETH");
 });
 

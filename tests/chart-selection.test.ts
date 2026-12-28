@@ -7,6 +7,7 @@ import {
   serializeChartSelection,
 } from "../src/chart-selection.ts";
 import { DEFAULT_PRODUCTS, parseBitgetForexCatalog, type Product } from "./reference/watchlist.ts";
+import { chartWindowTitle, createChartTitleUpdater } from "../src/chart-window.ts";
 
 const bitcoin: Product = {
   id: "BTC-USD",
@@ -110,6 +111,46 @@ test("a Bitget forex chart preserves the exact pair, currency and CFD identity t
   assert.equal(parseChartSelection({ ...selection, product: bitcoin }), null);
   assert.throws(() => createChartSelection(bitcoin, "bitget"), /Invalid chart market source/);
   assert.throws(() => createChartSelection({ ...bitcoin, bitgetSymbol: "USDJPY" }, "coinbase"), /Invalid chart product/);
+});
+
+test("native chart titles follow the selected pair, source and quote precision", () => {
+  const live = { price: 96_327.42, stale: false, syncing: false };
+  const loading = { price: null, stale: true, syncing: false };
+  const spot = createChartSelection(bitcoin, "coinbase");
+  const stock = createChartSelection(applePerpetual, "bybit");
+  assert.equal(chartWindowTitle(spot, live, 94_000), "BTCUSD 96,327.42 · Bit coin Core · Coinbase");
+  assert.equal(chartWindowTitle(stock, loading), "AAPLUSDT.P · Apple Inc. · Bybit");
+  assert.equal(chartWindowTitle(stock, loading, 125), "AAPLUSDT.P 125.00（收盘） · Apple Inc. · Bybit");
+  assert.match(chartWindowTitle(spot, { ...live, stale: true }), /96,327\.42（滞后）/);
+  assert.match(chartWindowTitle(spot, { ...live, syncing: true }), /96,327\.42（同步中）/);
+  assert.equal(chartWindowTitle(null, live), "Crypto Top — K线图");
+  const [yen] = parseBitgetForexCatalog({ code: "00000", data: [
+    { symbol: "USDJPY", bid1: "162.010", ask1: "162.015", quoteTime: "1797401200298" },
+  ] });
+  assert.match(chartWindowTitle(createChartSelection(yen, null), { ...live, price: 162.01 }),
+    /^USD\/JPY 162\.010 .*Bitget$/);
+});
+
+test("native title updates skip duplicates, keep the newest selection and recover after a failed write", async () => {
+  const calls: string[] = [];
+  let finish!: () => void;
+  const slow = new Promise<void>(resolve => { finish = resolve; });
+  const setTitle = createChartTitleUpdater(async title => {
+    calls.push(title);
+    if (calls.length === 1) await slow;
+    if (calls.length === 3) throw new Error("unavailable");
+  });
+  const first = setTitle("BTCUSD 89,900.00（收盘）");
+  void setTitle("BTCUSD 90,000.00");
+  await Promise.resolve();
+  void setTitle("BTCUSD 90,010.00");
+  void setTitle("ETHUSDT.P");
+  finish();
+  await first;
+  await setTitle("ETHUSDT.P");
+  await setTitle("ETHUSDT.P 2,450.00");
+  await setTitle("ETHUSDT.P 2,450.00");
+  assert.deepEqual(calls, ["BTCUSD 90,000.00", "ETHUSDT.P", "ETHUSDT.P 2,450.00", "ETHUSDT.P 2,450.00"]);
 });
 
 test("accepts null or every known live market source", () => {

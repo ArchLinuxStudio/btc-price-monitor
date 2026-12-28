@@ -1,0 +1,77 @@
+#toggle-replay {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  height: 34px;
+  font-weight: 500;
+}
+#toggle-replay svg { width: 20px; height: 20px; }
+#toggle-replay[aria-pressed="true"], #replay-play {
+  color: #fff;
+  background: var(--focus);
+}
+#toggle-replay[aria-pressed="true"]:hover, #replay-play:enabled:hover { background: #1e53e5; }
+#replay-cursor {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  inset: 0 var(--price-axis-width) var(--time-axis-height) auto;
+  background: rgb(41 98 255 / 12%);
+  border-left: 2px dashed var(--focus);
+}
+[data-replay] .date-ranges, [data-replay] #view-caption,
+[data-replay="active"] .history-navigation, [data-replay="select"] .replay-transport,
+[data-replay="active"] #replay-prompt, [data-replay="active"] #replay-recent { display: none; }
+[data-replay="select"] .history-navigation { padding: 0; border: 0; }
+#replay-controls, .replay-transport {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#replay-controls { max-width: 750px; }
+#replay-controls button, #replay-speed {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 5px;
+}
+#replay-controls svg { width: 18px; height: 18px; stroke-width: 1.8; }
+#replay-play svg { fill: currentColor; }
+#replay-speed, #replay-recent { background: var(--hover); padding: 0 6px; }
+#replay-speed option { background: var(--popup); }
+#replay-position {
+  cursor: pointer;
+  flex: 1;
+  min-width: 40px;
+  margin: 0 6px;
+  accent-color: var(--focus);
+}
+#replay-exit { padding: 0 7px; color: var(--legend-ink); border: 1px solid var(--chart-border); }
+#replay-time, #replay-prompt { overflow: hidden; text-overflow: ellipsis; margin: 0 6px; }
+#replay-prompt { color: var(--legend-ink); }
+#replay-recent { margin-left: auto; }
+@media (max-width: 1050px) {
+  #toggle-replay span { display: none; }
+  #toggle-replay { padding: 0 5px; }
+  [data-replay] #chart-clock { display: none; }
+}
+@media (max-width: 750px) {
+  [data-replay] .chart-clock-control { display: none; }
+  #replay-controls, .replay-transport { gap: 2px; }
+  #toggle-replay { padding: 0 3px; }
+  #replay-time { font-size: 12px; }
+}
+@media (max-width: 690px) {
+  #chart-style-toggle { padding: 0 4px; }
+  .drawing-history button { width: 27px; }
+  .interval-toolbar > [data-interval] { min-width: 24px; font-size: 13px; }
+  .date-ranges button { min-width: 24px; padding: 0 3px; }
+}

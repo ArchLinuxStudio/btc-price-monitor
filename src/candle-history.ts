@@ -1,3 +1,5 @@
+import { aggregateSwapWeeks } from "./okx-weekly-volume.js";
+import { loadOkxReference, supportsOkxReference } from "./okx-reference.js";
 import type { MarketSource } from "./price-feed-types.js";
 import { validStoredRange } from "./candle-history-validation.js";
 import type { HistoryStore } from "./candle-history-store.js";
@@ -8,6 +10,7 @@ import {
 } from "./candle-intervals.js";
 import { abortError, isAbortError, nativeHistory, resolveTarget } from "./candle-native-history.js";
 
+export { supportsOkxReference };
 export {
   CANDLE_HISTORY_LIMIT, CANDLE_INTERVALS, CandleHistoryError, candleBucketStart, candleIntervalDurationMs,
   candleIntervalLabel, candleSourceLabel, supportedCandleIntervals,
@@ -18,6 +21,7 @@ export interface FetchCandleHistoryOptions {
   product: Product;
   marketSource: MarketSource | null | undefined;
   interval: CandleInterval;
+  referenceHistory?: boolean;
   now?: () => number;
   signal?: AbortSignal;
 }
@@ -38,6 +42,7 @@ export interface CandleHistoryPage {
 
 export interface HistoryTransport {
   page(series: string, recent: boolean, before?: number, signal?: AbortSignal): Promise<CandleHistoryPage>;
+  reference?(series: string, before: number, signal?: AbortSignal): Promise<CandleHistoryPage>;
   origin(series: string, signal?: AbortSignal): Promise<number | null>;
 }
 
@@ -48,14 +53,21 @@ function selection(options: FetchCandleHistoryOptions) {
     throw new CandleHistoryError("invalid-interval", `${SOURCE_LABELS[target.source]} 暂不支持 ${config.label} K 线`);
   }
   const series = JSON.stringify([target.source, target.symbol, options.product.id, options.interval]);
-  return { source: target.source, series };
+  const swapWeeks = target.source === "okx" && options.product.marketType === "perpetual" && options.interval === "1w";
+  return { source: target.source, series, swapWeeks };
 }
 
 /** Refresh real recent OHLC without probing or changing the older-history origin. */
 export async function fetchRecentCandleHistory(
   options: FetchCandleHistoryOptions, transport: HistoryTransport = nativeHistory(),
 ): Promise<CandleHistoryPage> {
-  return transport.page(selection(options).series, true, undefined, options.signal);
+  const target = selection(options);
+  const page = await transport.page(target.series, true, undefined, options.signal);
+  if (!target.swapWeeks) return page;
+  const daily = selection({ ...options, interval: "1d" });
+  return aggregateSwapWeeks(page, (before) =>
+    transport.page(daily.series, before === undefined, before, options.signal),
+    (options.now ?? Date.now)(), options.signal, true);
 }
 
 /** Recheck disk data before allowing it to advance the exclusive history cursor. */
@@ -94,13 +106,24 @@ export function createCandleHistoryLoader(
   signal?: AbortSignal,
 ) => Promise<CandleHistoryPage> {
   const frozen = { ...options, product: { ...options.product } };
-  const { source, series } = selection(frozen);
+  const { source, series, swapWeeks } = selection(frozen);
+  const loadDays = swapWeeks
+    ? createCandleHistoryLoader({ ...frozen, interval: "1d", referenceHistory: false }, store, transport)
+    : undefined;
+  const reference = frozen.referenceHistory === true && supportsOkxReference(frozen.product, frozen.marketSource)
+    ? transport.reference?.bind(transport) : undefined;
+  let contractStart: number | undefined;
   let lowerBound: Promise<number | null> | null = null;
   let contradicted = false;
   let oldestObserved = Number.POSITIVE_INFINITY;
   let pendingCooldownMs: number | undefined;
   return async (before, signal = frozen.signal) => {
     if (signal?.aborted) throw abortError();
+    // The listing boundary belongs to this chart load. Reference pages and
+    // their retry path never enter the contract cache or weekly aggregation.
+    if (reference && contractStart !== undefined && before !== undefined && before <= contractStart) {
+      return loadOkxReference(reference, series, frozen.interval, before, signal);
+    }
     let closedBefore = 0;
     if (store) {
       try {
@@ -117,11 +140,21 @@ export function createCandleHistoryLoader(
     if (!page) {
       page = await transport.page(series, false, before, signal);
       if (signal?.aborted) throw abortError();
-      if (store) {
+      if (loadDays) {
+        page = await aggregateSwapWeeks(page, cursor => loadDays(cursor, signal),
+          (frozen.now ?? Date.now)(), signal, false);
+      }
+      if (store && (!loadDays || page.candles.every(bar => bar.volume !== undefined))) {
         void saveClosedCandles(store, series, page, before, closedBefore).catch(() => { /* Optional cache. */ });
       }
     }
     oldestObserved = Math.min(oldestObserved, page.candles[0]?.openTime ?? Number.POSITIVE_INFINITY);
+    if (reference && before !== undefined && Number.isSafeInteger(before) && before > 0
+      && before === oldestObserved && page.historyComplete === true
+      && page.nextBefore === 0 && !page.candles.length) {
+      contractStart = before;
+      return loadOkxReference(reference, series, frozen.interval, before, signal);
+    }
     if (usesEndCursor(source) || contradicted) return page;
     // Deliver every nonempty page immediately, even in a sparse interval.
     // Only an empty range needs an origin probe; cached proof still applies

@@ -1,33 +1,42 @@
 # Current development state
 
-## Crypto Top v1.9.0 · 2026-12-27
+## Source and release status · 2026-12-29
 
-[v1.9.0](https://github.com/ArchLinuxStudio/btc-price-monitor/releases/tag/v1.9.0) was published as the latest stable release on 2026-12-27 at 12:37 UTC. The tag points to [`327f4fa`](https://github.com/ArchLinuxStudio/btc-price-monitor/commit/327f4fa1157ee8cb69b5ceb6a2ed483bcb4aa648). The follow-up on `main` only records the publication. See the [changes since v1.8.2](https://github.com/ArchLinuxStudio/btc-price-monitor/compare/v1.8.2...v1.9.0).
+The [changes on main since v1.9.0](https://github.com/ArchLinuxStudio/btc-price-monitor/compare/v1.9.0...main) cover the chart workspace, OKX history and the Bybit/Gate volume audit. This is a source-only update. The manifests still say `1.9.0`. Check `git status --short --branch` and `git log -1` for the current checkout.
 
-[GitHub Actions run 52107464033](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/52107464033) succeeded on the second full attempt. The first Linux build hit HTTP 503 while fetching a Tauri packaging dependency. The remaining queued job was cancelled and all jobs reran on the same tag. Windows x64, Linux x64 and both macOS builds passed, including the macOS 12.0 deployment checks. The publication job delivered standard Windows NSIS, Linux AppImage and deb, and Apple Silicon and Intel DMGs. The Chinese title and full release notes were read back and matched. Per the [release procedure](RELEASE.md), verification used job results and release metadata without separately downloading or inspecting GitHub attachments.
+[Crypto Top v1.9.0](https://github.com/ArchLinuxStudio/btc-price-monitor/releases/tag/v1.9.0) remains the published release. It was built from [327f4fa](https://github.com/ArchLinuxStudio/btc-price-monitor/commit/327f4fa1157ee8cb69b5ceb6a2ed483bcb4aa648) and published on 2026-12-27 by [run 52107464033](https://github.com/ArchLinuxStudio/btc-price-monitor/actions/runs/52107464033). Its five downloads predate the changes below. See [RELEASE.md](RELEASE.md) for future packaging and publication.
 
-## What changed
+## Changes on main
 
 | Area | Current behavior |
 | --- | --- |
-| Market data | [The native engine](MARKET_DATA.md#native-market-transport) handles all eight exchanges, including directories, WebSockets, polling, retries, UTC opens, source selection and history transport. Each window owns one session. Reordering rows preserves connections. HTTPS and WebSocket upgrades share the proxy-aware client. WebView connections are limited to local content and IPC. |
-| History | The chart loads older pages on demand, without an application-wide candle limit. Prepending preserves the visible anchor. Zoom remains [instantaneous](DECISIONS.md#instant-chart-zoom). SQLite stores closed candles without a time or count limit and imports this app’s IndexedDB v1 cache in resumable batches. The first page still needs a live exchange response. See [history limits](KNOWN_ISSUES.md#chart-history-availability-and-loading-time). |
-| Chart | Opening from the watchlist starts on daily candles. The chart supports light and dark themes, F11 fullscreen, 25 drawing tools, Chinese tool hints and individual or global locks. Text retains its UTC time and price across zoom and interval changes. Upgrade all devices before syncing drawings created with new tools. |
-| Monitor | The 211 logical pixel window shows the local clock, date and weekday. System readings are grouped with warning states. Management preserves the current height. New listings go at the end of the chosen section. Hover deletion leaves other columns in place. |
-| Maintenance | See [module ownership](ARCHITECTURE.md#module-ownership) for the native modules, frontend adapters and split Windows helper. TypeScript comparison code under `tests/reference/` and icon tooling under `scripts/catalog/` stay out of the desktop build. |
+| [Chart window and timeline](DECISIONS.md#chart-title-future-time-and-plot-controls-2026-12-28) | The dark palette follows desktop Supercharts. The native title tracks the selected instrument and price. The default view adds 15 future slots to the last 120 available candles. The time axis, crosshair and drawings use the same projected times. Zoom remains immediate with the wheel, trackpad or keyboard. The floating controls were removed. |
+| [Drawing tools](DECISIONS.md#arrows-and-geometric-shapes-2026-12-28) | Eight new arrows and shapes bring the total to 33. Text backgrounds are translucent. Ctrl+Alt+H hides or restores all drawings for the session. Upgrade every syncing device to a build that understands the selected tools before sharing new shapes. |
+| [Local indicators](DECISIONS.md#vegas-tunnels-and-additional-built-ins-2026-12-28) | The library has 16 studies including Vegas with a 12-period EMA filter and 144/169 and 576/676 EMA pairs. Calculations depend on loaded history. Settings and favorites persist locally. |
+| [Templates and display](DECISIONS.md#chart-templates-inspection-and-display-2026-12-29) | Four presets, named local templates, five chart styles, indicator management in the object tree, a data window, a close countdown and optional visible highs and lows are available. |
+| [Replay and navigation](DECISIONS.md#chart-replay-and-history-navigation-2026-12-29) | Replay steps through loaded closed bars. The title, price guide and studies follow the revealed bars. Alt+G uses the selected chart time zone. Typed intervals respect the venue's supported periods. |
+| [OKX volume](DECISIONS.md#okx-perpetual-volume-in-underlying-units-2026-12-28) | All OKX swaps use underlying units from `volCcy`. Weekly prices stay exchange-sourced and volume comes from UTC daily bars. Old contract-count caches are bypassed and refreshed on demand. No per-symbol corrections remain. |
+| [OKX TradFi reference history](MARKET_DATA.md#okx-tradfi-reference-history) | After reaching the trading boundary, eligible charts request adjusted reference prices by default. The shaded range is held in memory with no volume. The setting persists locally. The anonymous OKX website endpoint is outside the documented V5 API and may change. |
+| [Bybit and Gate audit](audits/2026-12-28-perpetual-volume/README.md) | Archived 708 contract summaries and 1,018 weekly findings. The user deferred Gate changes. Both venues retain their existing volume behavior. |
 
 ## Verification
 
-- Node 20 passed `npm.cmd ci` and `npm.cmd run check` with 578 tests. Rust formatting, locked compilation and Clippy with warnings denied passed. The locked Rust suite passed 125 tests with three opt-in checks skipped by default. The public market test was also run separately during development.
-- On the Windows verification network, a direct client failed to receive prices. Using system proxy settings restored the feeds without hardcoded addresses. The public smoke test found 1,569 products, received ticks from all seven WebSocket venues, and returned valid tickers and hourly candles from all five chart sources. These observations apply to that test run only.
-- Pre-migration comparisons matched 1,062 historical request, response and error scenarios covering 58,581 OHLCV rows. A shared quote replay checked pinned and automatic markets, freshness boundaries and UTC rollover. The emitted frontend passed an isolated Tauri 2.11.5 channel check with a mock native host.
-- An isolated migration test recovered 12,940 candles across 47 source and interval combinations after interruption and restart. A larger run wrote 100,000 candles in 25 batches and read them back in 100 pages. Both used test data.
+The Windows checkout passed the following checks on 2026-12-29.
 
-## Local Windows build
+- Node 20.20.2 ran `npm.cmd run check` with both strict TypeScript checks, 734 passing tests and a clean frontend build.
+- Rust formatting, locked compilation and Clippy with warnings denied passed. The locked suite passed 133 tests and skipped four opt-in checks. The separate `live_okx_reference_boundary` test passed through the application's HTTP client.
+- Both Windows startup scripts passed. The cleanup suite used fake COM objects for 20 cases. No real scheduled tasks were changed.
 
-- `npm.cmd run build:windows` produced the standard x64 NSIS package. The local copy is `artifacts/Crypto.Top_1.9.0_x64-setup.exe` with SHA-256 `88c4736b01992f27e518e89aef8005292305082993cdbeaf128301786a8ee441`. The checksum applies only to this local build.
-- Static inspection confirmed version 1.9.0, x64, UAC, NSIS integrity, license, hooks, temperature helper, PawnIO 2.2.0 and WebView2 `downloadBootstrapper`. All 86 emitted JS/CSS files matched the executable. SQLite is built in. Startup definitions and cleanup passed in-memory tests without registering, running or removing any scheduled tasks.
+### History and chart checks
+
+- Replaying 6,033 UTC daily candles for OKX BTC, ETH, XAU and AAPL verified volume and original OHLC on all 863 weekly bars, both initially and after reopening.
+- The NVDA daily scan returned 4,903 pre-listing bars from 2006-09-01 to 2026-03-02. The gap on March 3 is preserved. Contract trading began March 4. Coverage varies by product and interval.
+- Isolated headless Edge with mock IPC and recorded OKX data covered 300 contract bars, all 4,903 reference bars, origin navigation, labels, blank reference volume, the first trade bar, replay, persisted opt-out and outage recovery. Coinbase replay and navigation were also checked.
+
+### Local Windows build
+
+The standard x64 NSIS installer is `artifacts/Crypto.Top_1.9.0_okx-tradfi-history_x64-setup.exe` with SHA-256 `c9d351e6e79f3ef52aa1746ff1774ee43b84357acd3b99db51548dad204f287e`. Static checks covered all 111 emitted JS/CSS files, chart controls, x64, UAC, NSIS length and CRC, license, hooks, temperature resources, PawnIO and the WebView2 download bootstrapper. This local build is ignored by Git.
 
 ## Next checks
 
-The [remaining acceptance work](TODO.md) covers installed desktop interaction, hardware readings, login startup, drawing sync and macOS/Linux runtime behavior. No installer or installed desktop app was launched for this release. Leave interactive checks to the user. The [user guide](../README.md) covers upgrades, controls and platform requirements.
+The installer and installed desktop application were left unopened. [Remaining acceptance work](TODO.md) covers installed desktop interaction, hardware readings, login startup, multi-device drawing sync and macOS/Linux runtime checks. See the [user guide](../README.md#k-线与绘图) for chart controls.

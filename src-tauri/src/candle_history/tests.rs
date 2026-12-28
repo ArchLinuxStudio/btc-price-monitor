@@ -58,6 +58,68 @@ fn batch(previous: Option<i64>, end: i64, complete: bool, ranges: Vec<Range>) ->
 }
 
 #[test]
+fn old_okx_swap_bars_and_coverage_are_isolated_until_refetched() {
+    for series in [
+        r#"["okx","BTC-USDT-SWAP","BTC-USDT-CRYPTO-PERP","1h"]"#,
+        r#"["okx","AMD-USDT-SWAP","AMD-USDT-PERP","1h"]"#,
+        r#"["okx","XAU-USDT-SWAP","XAU-USDT-COMMODITY-PERP","1h"]"#,
+        r#"["okx","EURUSD-USDT-SWAP","EURUSD-USDT-FOREX-PERP","1h"]"#,
+        r#"["okx","US10Y-USDT-SWAP","US10Y-USDT-BOND-PERP","1h"]"#,
+    ] {
+        let mut db = memory();
+        let mut old = page(1, 8);
+        old.series = series.into();
+        write(&mut db, &old, NOW).unwrap();
+        // Recreate an earlier installation's unversioned cache.
+        db.execute("UPDATE series SET identity=?1", [series])
+            .unwrap();
+        assert_eq!(read(&mut db, series.into(), old.before, NOW).unwrap(), None);
+
+        let mut fresh = page(4, 8);
+        fresh.series = series.into();
+        fresh.candles[0].volume = Some(0.25);
+        write(&mut db, &fresh, NOW).unwrap();
+        assert_eq!(
+            read(&mut db, series.into(), fresh.next_before, NOW).unwrap(),
+            None
+        );
+        assert_eq!(
+            read(&mut db, series.into(), fresh.before, NOW).unwrap(),
+            Some(fresh)
+        );
+        let count: i64 = db
+            .query_row("SELECT COUNT(*) FROM series", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 2);
+    }
+}
+
+#[test]
+fn legacy_okx_contracts_advance_migration_without_polluting_base_quantities() {
+    let mut db = memory();
+    let mut old = page(1, 4);
+    old.series = r#"["okx","BTC-USDT-SWAP","BTC-USDT-CRYPTO-PERP","1h"]"#.into();
+    let mut spot = page(1, 4);
+    spot.series = r#"["okx","BTC-USDT","BTC-USDT","1h"]"#.into();
+    let key = Some((old.series.clone(), old.before));
+    let mixed = ImportBatch {
+        previous: None,
+        after: key.clone(),
+        ranges: vec![page(1, 4), spot.clone(), old.clone()],
+        complete: true,
+    };
+    let result = import(&mut db, mixed, NOW).unwrap();
+    assert!(result.complete);
+    assert_eq!(result.after, key);
+    assert_eq!(read(&mut db, old.series, old.before, NOW).unwrap(), None);
+    assert_eq!(
+        read(&mut db, spot.series.clone(), spot.before, NOW).unwrap(),
+        Some(spot)
+    );
+    assert_eq!(cached(&mut db, 4), Some(page(1, 4)));
+}
+
+#[test]
 fn merges_adjacent_and_overlapping_ranges_in_both_directions() {
     let mut db = memory();
     for range in [page(7, 10), page(2, 4), page(4, 7), page(3, 6), page(1, 3)] {

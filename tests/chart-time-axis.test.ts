@@ -15,9 +15,9 @@ const utc = createChartTimeFormatter("UTC");
 
 function hourlyLayout(viewport: { start: number; count: number }, total: number,
   bounds: typeof plot, measure: (label: string, major: boolean) => number, marker: number | null) {
-  return layoutChartTimeAxis(viewport, total, bounds, index => {
+  return layoutChartTimeAxis(viewport, total, bounds, (index, previous) => {
     const time = firstOpen + index * hour;
-    return utc.tickMark(time, index > 0 ? time - hour : null, false);
+    return utc.tickMark(time, previous >= 0 ? firstOpen + previous * hour : null, false);
   }, measure, marker);
 }
 
@@ -119,12 +119,16 @@ test("an unconfirmed loaded edge gets an ordinary date instead of an origin flag
   assert.equal(pageEdge.ticks[0]?.index, 0);
 });
 
-test("latest-only pan leaves the future blank and retains its real date", () => {
+test("latest-only pan keeps the latest real date and extends the time axis through the right margin", () => {
   const layout = hourlyLayout({ start: 239, count: 120 }, 240, plot, measureDate, 220);
-  assert.deepEqual(layout, {
-    ticks: [{ index: 239, x: 66, width: 100, label: "23:00", major: false }],
-    startMarker: null,
-  });
+  assert.equal(layout.startMarker, null);
+  assert.deepEqual(layout.ticks[0], { index: 239, x: 66, width: 100, label: "23:00", major: false });
+  assert.ok(layout.ticks.some(tick => tick.index === 264 && tick.label === "12" && tick.major));
+  assert.ok(layout.ticks.at(-1)!.x > plot.left + plot.width * 0.8);
+  for (let i = 1; i < layout.ticks.length; i++) {
+    assert.ok(layout.ticks[i].x - layout.ticks[i - 1].x >= 112);
+    assert.ok(layout.ticks[i].x + 50 <= plot.left + plot.width);
+  }
 });
 
 test("oldest-only pan anchors the start marker to its candle at the right edge", () => {
@@ -137,8 +141,8 @@ test("oldest-only pan anchors the start marker to its candle at the right edge",
 
 test("centers exactly on either plot edge still have an axis annotation", () => {
   assert.deepEqual(
-    hourlyLayout({ start: 239.5, count: 120 }, 240, plot, measureDate, 220),
-    { ticks: [{ index: 239, x: 66, width: 100, label: "23:00", major: false }], startMarker: null },
+    hourlyLayout({ start: 239.5, count: 120 }, 240, plot, measureDate, 220).ticks[0],
+    { index: 239, x: 66, width: 100, label: "23:00", major: false },
   );
   assert.deepEqual(
     hourlyLayout({ start: -119.5, count: 120 }, 240, plot, measureDate, 220),
@@ -146,7 +150,7 @@ test("centers exactly on either plot edge still have an axis annotation", () => 
   );
 });
 
-test("partly blank ranges use only visible real candle indices", () => {
+test("only the right margin receives dates, at the same spacing as observed candles", () => {
   const older = hourlyLayout({ start: -60, count: 120 }, 240, plot, measureDate, 220);
   assert.deepEqual(older.startMarker, { x: 621, left: 511, width: 220 });
   assert.ok(older.ticks.length >= 2);
@@ -155,8 +159,33 @@ test("partly blank ranges use only visible real candle indices", () => {
   const newer = hourlyLayout({ start: 180, count: 120 }, 240, plot, measureDate, 220);
   assert.equal(newer.startMarker, null);
   assert.ok(newer.ticks.length >= 2);
-  assert.ok(newer.ticks.every((tick) => tick.index >= 180 && tick.index <= 239));
-  assert.ok(newer.ticks.every((tick) => tick.x <= 611));
+  assert.ok(newer.ticks.some(tick => tick.index >= 240 && tick.x > 611));
+  assert.ok(newer.ticks.every(tick => tick.index >= 180 && tick.index <= 299));
+  const observed = hourlyLayout({ start: 180, count: 120 }, 300, plot, measureDate, 220);
+  assert.deepEqual(newer.ticks, observed.ticks);
+});
+
+test("a projected year boundary keeps its label when it competes with an ordinary observed date", () => {
+  const day = 24 * hour;
+  const start = Date.UTC(2026, 11, 27) - 119 * day;
+  const layout = (total: number) => layoutChartTimeAxis({ start: 0, count: 135 }, total, plot,
+    (index, previous) => utc.tickMark(start + index * day, previous < 0 ? null : start + previous * day, true),
+    () => 32, null);
+  const projected = layout(120);
+  assert.ok(projected.ticks.some(tick => tick.index === 124 && tick.label === "2027"));
+  assert.deepEqual(projected.ticks, layout(135).ticks);
+});
+
+test("dense projected dates bound formatting work by plot width and keep calendar transitions", () => {
+  const total = 100_000;
+  let calls = 0;
+  const layout = layoutChartTimeAxis({ start: total - 1, count: total }, total, { left: 0, width: 500 },
+    (index, previous) => {
+      calls++;
+      return utc.tickMark(firstOpen + index * hour, firstOpen + previous * hour, false);
+    }, () => 30, null);
+  assert.ok(calls <= 501);
+  assert.ok(layout.ticks.some(tick => /^20\d\d$/.test(tick.label)));
 });
 
 test("fractional pan excludes dates whose candle centers are clipped", () => {
@@ -227,7 +256,7 @@ test("prepending history moves the marker to the new oldest candle without movin
   assert.ok(fullyBuffered.ticks.every((tick) => tick.index >= 180 && tick.index <= 299));
 });
 
-test("returns no manufactured labels when no candle center is visible", () => {
+test("returns no projected labels when no real candle center is visible", () => {
   for (const viewport of [
     { start: 240, count: 120 }, { start: -121, count: 120 }, { start: 0.6, count: 0.3 },
   ]) {

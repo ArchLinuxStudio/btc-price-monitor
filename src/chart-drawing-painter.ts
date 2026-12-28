@@ -1,19 +1,20 @@
 import { prepareChartCanvas } from "./chart-canvas.js";
 import type { ChartPoint } from "./chart-crosshair.js";
 import { paintDrawingText, type LabelBox } from "./chart-drawing-text.js";
-import { drawingColors, type DrawingColors } from "./chart-drawing-colors.js";
+import { drawingColors, fibLevelColor, type DrawingColors } from "./chart-drawing-colors.js";
 import { paintCrossLineMarkers, paintExtensionLabels, paintFibTimeLabels } from "./chart-drawing-labels.js";
 import { HIGHLIGHTER_WIDTH, paintDrawingPath } from "./chart-drawing-path.js";
 import {
-  channelCorners, drawingRangeLabel, drawingSegments, fibTimeLevels, rangeCorners,
+  channelCorners, drawingPath, drawingRangeLabel, drawingSegments, fibTimeLevels, rangeCorners,
 } from "./chart-drawing-geometry.js";
 import {
-  isFibTimeTool, isFreehand, isPathTool, isRangeTool, type ChartDrawing, type DrawingAnchor,
+  isArrowMark, isFibTimeTool, isFreehand, isMultiPoint, isPathTool, isRangeTool, type ChartDrawing, type DrawingAnchor,
 } from "./chart-drawing-model.js";
 import { projectDrawingAnchor, projectToolAnchor, type DrawingView } from "./chart-drawing-projection.js";
 
-const anchorHandles = ["start", "end", "third"] as const;
-export type Handle = typeof anchorHandles[number] | "body";
+const anchorHandles = ["start", "end", "third", "fourth"] as const;
+/** A numeric handle indexes the points after the start of a multi-point drawing. */
+export type Handle = typeof anchorHandles[number] | "body" | number;
 
 interface DrawingScene {
   readonly drawings: readonly ChartDrawing[];
@@ -28,6 +29,18 @@ function lineDistance(point: ChartPoint, a: ChartPoint, b: ChartPoint): number {
   const length = dx * dx + dy * dy;
   const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length));
   return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
+}
+
+/** A solid marker can be wider than the normal hit tolerance. Include its filled interior. */
+function hitsMarker(point: ChartPoint, path: ChartPoint[]): boolean {
+  let inside = false;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    if (lineDistance(point, a, b) <= 6) return true;
+    if ((a.y > point.y) !== (b.y > point.y)
+      && point.x < a.x + (b.x - a.x) * (point.y - a.y) / (b.y - a.y)) inside = !inside;
+  }
+  return inside;
 }
 
 /** Hit testing uses the labels and stacking order of the painted overlay. */
@@ -66,12 +79,19 @@ export class DrawingPainter {
         const p = projectToolAnchor(drawing.tool, anchor, view);
         if (Math.hypot(p.x - point.x, p.y - point.y) <= 8) return { index: selected, handle };
       }
+      if (isMultiPoint(drawing.tool) && drawing.points) {
+        for (const [handle, anchor] of drawing.points.entries()) {
+          const p = projectToolAnchor(drawing.tool, anchor, view);
+          if (Math.hypot(p.x - point.x, p.y - point.y) <= 8) return { index: selected, handle };
+        }
+      }
     }
     // Match paint order. The selected item is drawn above newer objects.
     const hitsBody = (i: number) => {
       if (this.labels.get(i)?.some(label => point.x >= label.left && point.x <= label.left + label.width
         && point.y >= label.top && point.y <= label.top + label.height)) return true;
       const target = drawings[i];
+      if (isArrowMark(target.tool)) return hitsMarker(point, drawingPath(target, view));
       const tolerance = target.tool === "highlighter" ? HIGHLIGHTER_WIDTH / 2 + 2 : 6;
       return drawingSegments(target, view).some(line => lineDistance(point, line.start, line.end) <= tolerance);
     };
@@ -105,7 +125,7 @@ export class DrawingPainter {
     if (bottom - height < limit) return null;
     const top = y0 >= limit + height + 4 ? y0 - height - 4
       : Math.max(limit, Math.min(bottom - height, y1 + 4));
-    ctx.fillStyle = colors.label;
+    ctx.fillStyle = colors.rangeLabel;
     ctx.fillRect(left, top, width, height);
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
@@ -151,12 +171,15 @@ export class DrawingPainter {
     const boxCorners = isRangeTool(drawing.tool) && drawing.end
       ? rangeCorners(drawing.tool, projectToolAnchor(drawing.tool, drawing.start, view),
         projectToolAnchor(drawing.tool, drawing.end, view)) : null;
-    if (drawing.tool === "channel" || boxCorners || drawing.tool === "triangle") {
-      ctx.globalAlpha = 0.12;
-      if (boxCorners) {
-        const [a, b] = boxCorners;
+    const fillCorners = boxCorners ?? (drawing.tool === "rectangle" && drawing.end && colors.rectangleOpacity
+      ? [projectToolAnchor(drawing.tool, drawing.start, view), projectToolAnchor(drawing.tool, drawing.end, view)] : null);
+    if (drawing.tool === "channel" || fillCorners || drawing.tool === "triangle") {
+      if (fillCorners) {
+        ctx.globalAlpha = boxCorners ? colors.rangeOpacity : colors.rectangleOpacity;
+        const [a, b] = fillCorners;
         ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
       } else {
+        ctx.globalAlpha = colors.channelOpacity;
         const corners = drawing.tool === "triangle" && drawing.end && drawing.third
           ? [drawing.start, drawing.end, drawing.third].map(anchor => projectDrawingAnchor(anchor, view))
           : channelCorners(drawing, view);
@@ -174,7 +197,7 @@ export class DrawingPainter {
     ctx.lineWidth = lineWidth;
     let lastLabelY = -Infinity;
     const segments = drawingSegments(drawing, view, levels);
-    for (const {start, end, label, dashed} of segments) {
+    for (const {start, end, label, dashed, pitchforkMedian} of segments) {
       ctx.setLineDash(dashed ? [5, 4] : []);
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
@@ -186,11 +209,13 @@ export class DrawingPainter {
         ctx.globalAlpha = 0.32;
         ctx.stroke();
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = color;
         ctx.lineWidth = lineWidth;
       }
+      ctx.strokeStyle = label ? fibLevelColor(colors, drawing.tool, label)
+        : drawing.tool === "pitchfork" && (pitchforkMedian || dashed) ? colors.pitchforkCenter : color;
       ctx.stroke();
       if (label && drawing.tool === "fibonacci" && end.x - start.x >= 34 && Math.abs(start.y - lastLabelY) >= 12) {
+        ctx.fillStyle = fibLevelColor(colors, drawing.tool, label, true);
         ctx.fillText(label, start.x + 3, start.y - 2);
         lastLabelY = start.y;
       }
@@ -200,7 +225,7 @@ export class DrawingPainter {
       const box = this.paintRangeLabel(ctx, drawing, view, colors, color, ...boxCorners);
       if (box && index !== undefined) this.labels.set(index, [box]);
     } else if (isFibTimeTool(drawing.tool)) {
-      const boxes = paintFibTimeLabels(ctx, segments, view.plot, colors, color, this.legend.offsetHeight);
+      const boxes = paintFibTimeLabels(ctx, segments, view.plot, colors, drawing.tool, this.legend.offsetHeight);
       if (index !== undefined) this.labels.set(index, boxes);
     } else if (drawing.tool === "fib-extension") {
       const boxes = paintExtensionLabels(ctx, segments, view.plot, colors, this.legend.offsetHeight);

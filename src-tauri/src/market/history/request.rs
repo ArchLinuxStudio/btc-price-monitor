@@ -6,6 +6,9 @@ use reqwest::{Client, Url};
 use serde_json::Value;
 use std::time::Duration;
 
+// The OKX web chart serves pre-listing prices separately from the V5 trade API.
+const OKX_REFERENCE: &str = "https://www.okx.com/priapi/v5/market/tradfi-combined-history-candles";
+
 #[derive(Debug)]
 pub(super) struct Window {
     pub(super) start: i64,
@@ -14,6 +17,7 @@ pub(super) struct Window {
     pub(super) limit: usize,
     pub(super) capacity: usize,
     pub(super) recent: bool,
+    pub(super) reference: bool,
 }
 
 impl Window {
@@ -26,6 +30,8 @@ impl Window {
         let limit = match target.source {
             Source::Bitget if target.interval == "1d" => 90,
             Source::Bitget => 100,
+            // A live swap refresh needs only one companion daily snapshot.
+            _ if recent && target.okx_swap() && target.interval == "1w" => SNAPSHOT / 7,
             _ if before.is_none() => SNAPSHOT,
             Source::Coinbase | Source::Okx => 300,
             Source::Gate | Source::Bybit => 1_000,
@@ -59,7 +65,30 @@ impl Window {
             limit,
             capacity,
             recent,
+            reference: false,
         })
+    }
+
+    pub(super) fn reference(
+        target: &Target<'_>,
+        before: Option<i64>,
+        now: i64,
+    ) -> Result<Self, HistoryError> {
+        if !target.okx_tradfi() {
+            return Err(HistoryError::new(
+                "invalid-product",
+                "仅 OKX 传统金融永续合约支持历史补全",
+            ));
+        }
+        if before.is_none_or(|cursor| cursor > now) {
+            return Err(HistoryError::new(
+                "invalid-time",
+                "历史补全需要有效的分页时间",
+            ));
+        }
+        let mut window = Self::new(target, before, now, false)?;
+        window.reference = true;
+        Ok(window)
     }
 
     pub(super) fn url(&self, target: &Target<'_>) -> Result<Url, HistoryError> {
@@ -103,6 +132,11 @@ impl Window {
                     "1w" => "1Wutc",
                     _ => interval,
                 };
+                if self.reference {
+                    return parse_url(format!(
+                        "{OKX_REFERENCE}?instId={symbol}&after={exclusive}&bar={bar}&limit={limit}&adjust=forward"
+                    ));
+                }
                 parse_url(format!(
                     "{OKX}/{path}?instId={symbol}&bar={bar}&after={exclusive}&limit={limit}"
                 ))

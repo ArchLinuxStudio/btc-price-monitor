@@ -71,6 +71,14 @@ test("new drawing tools sync alongside older drawings without losing anchors or 
     { tool: "curve", start, end, third, locked: true },
     { tool: "brush", start, points: [end, third, start], locked: true },
     { tool: "highlighter", start, points: [end], locked: true },
+    { tool: "arrow-marker", start, end, locked: true },
+    { tool: "arrow-up", start },
+    { tool: "arrow-down", start, locked: true },
+    { tool: "rotated-rectangle", start, end, third },
+    { tool: "arc", start, end, third },
+    { tool: "double-curve", start, end, third, fourth: { time: end.time, price: 9 }, locked: true },
+    { tool: "path", start, points: [end, third] },
+    { tool: "polyline", start, points: [end, third, start], locked: true },
   ];
   assert.deepEqual(drawings[0], line(1));
   assert.equal(chart.write("ETH-USDT", "okx", drawings), true);
@@ -96,6 +104,15 @@ test("new drawing tools sync alongside older drawings without losing anchors or 
     { tool: "highlighter", start, points: [end], end },
     { tool: "highlighter", start, points: [end], locked: 1 },
     { tool: "highlighter", start, points: Array(513).fill(end) },
+    { tool: "arrow-up", start, end },
+    { tool: "arrow-down", start, third },
+    { tool: "arrow-marker", start },
+    { tool: "rotated-rectangle", start, end },
+    { tool: "arc", start, end, third, fourth: start },
+    { tool: "double-curve", start, end, third },
+    { tool: "double-curve", start, end, third, fourth: { time: end.time, price: -2 } },
+    { tool: "path", start, points: [] },
+    { tool: "polyline", start, points: Array(513).fill(end) },
   ]) {
     const invalid = content();
     invalid.markets[0].drawings.push(malformed);
@@ -107,25 +124,29 @@ test("new drawing tools sync alongside older drawings without losing anchors or 
   }
 });
 
-test("same-millisecond edits to a single freehand point converge in either upload order", async () => {
-  const snapshot = (value: number) => JSON.stringify({ version: 2, updatedAt: 500,
-    drawings: [{ tool: "brush", start: line(1).start, locked: true,
-      points: [line(2).start, line(value).start, line(4).start] }] });
-  for (const [x, y] of [[3, 5], [5, 3]]) {
-    const { local, second, a, b, puts } = setup();
-    local.setItem(key, snapshot(x));
-    second.setItem(key, snapshot(y));
-    await a.run();
-    await b.run();
-    const settled = puts();
-    await a.run();
-    await b.run();
-    for (const storage of [local, second]) {
-      assert.deepEqual(JSON.parse(storage.getItem(key)!), JSON.parse(snapshot(5)));
+for (const tool of ["brush", "path", "polyline", "double-curve"]) {
+  test(`same-millisecond edits to one ${tool} handle converge in either upload order`, async () => {
+    const snapshot = (value: number) => JSON.stringify({ version: 2, updatedAt: 500, drawings: [
+      tool === "double-curve"
+        ? { tool, start: line(1).start, end: line(2).start, third: line(4).start, fourth: line(value).start }
+        : { tool, start: line(1).start, locked: true, points: [line(2).start, line(value).start, line(4).start] },
+    ] });
+    for (const [x, y] of [[3, 5], [5, 3]]) {
+      const { local, second, a, b, puts } = setup();
+      local.setItem(key, snapshot(x));
+      second.setItem(key, snapshot(y));
+      await a.run();
+      await b.run();
+      const settled = puts();
+      await a.run();
+      await b.run();
+      for (const storage of [local, second]) {
+        assert.deepEqual(JSON.parse(storage.getItem(key)!), JSON.parse(snapshot(5)));
+      }
+      assert.equal(puts(), settled);
     }
-    assert.equal(puts(), settled);
-  }
-});
+  });
+}
 
 test("multiline annotations keep their text through the edit journal, upload and download", async () => {
   const { local, second, a, b, puts, content } = setup();

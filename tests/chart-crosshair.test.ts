@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { projectChartCrosshair } from "../src/chart-crosshair.ts";
+import { slotOpen } from "../src/chart-time-axis.ts";
+import { createChartTimeFormatter } from "../src/chart-timezone.ts";
 
 const plot = { left: 16, top: 22, width: 1_200, height: 600 };
 const viewport = { start: 120, count: 120 };
@@ -86,7 +88,7 @@ test("prepending history retains the same screen position and adjusts only the i
   assert.deepEqual(after, { ...before, index: before.index + 240 });
 });
 
-test("empty margins keep guides at the pointer without inventing a candle or timestamp", () => {
+test("empty margins keep guides at the pointer and only the right has a projected column", () => {
   const point = { x: 616, y: 322 };
   assert.deepEqual(projectChartCrosshair(point, plot, { start: -119, count: 120 }, 240, prices), {
     index: null, ...point, price: 120,
@@ -96,6 +98,19 @@ test("empty margins keep guides at the pointer without inventing a candle or tim
   });
   assert.equal(projectChartCrosshair({ x: 1_211, y: 322 }, plot, { start: -119, count: 120 }, 240, prices)?.index, 0);
   assert.equal(projectChartCrosshair({ x: 21, y: 322 }, plot, { start: 239, count: 120 }, 240, prices)?.index, 239);
+});
+
+test("future crosshair and drawing times follow the chosen interval from the last real open across DST", () => {
+  const candles = ["2026-03-06T18:00Z", "2026-03-08T06:00Z"].map(time => ({ openTime: Date.parse(time) }));
+  const hit = projectChartCrosshair({ x: 766, y: 322 }, plot, { start: 0, count: 4 }, candles.length, prices);
+  assert.ok(hit && hit.rightMarginIndex !== undefined);
+  assert.equal(hit.index, null);
+  const zone = createChartTimeFormatter("America/New_York");
+  const hour = 3_600_000;
+  const time = slotOpen(hit.rightMarginIndex, { candles, intervalMs: hour });
+  assert.equal(zone.detail(time), "2026-03-08 03:00 UTC-4");
+  const weekly = slotOpen(hit.rightMarginIndex, { candles, intervalMs: 168 * hour });
+  assert.equal(zone.detail(weekly), "2026-03-15 02:00 UTC-4");
 });
 
 test("fractional blank-to-candle transitions do not borrow the endpoint timestamp", () => {

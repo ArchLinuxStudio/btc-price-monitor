@@ -1,0 +1,87 @@
+.quick-interval-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: var(--scrim);
+}
+
+#quick-interval-dialog {
+  width: 372px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  padding: 16px 20px 20px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  color: var(--legend-ink);
+  background: var(--popup);
+}
+
+#quick-interval-dialog header, .quick-interval-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#quick-interval-heading { margin: 0; font-size: 18px; font-weight: 600; }
+#quick-interval-dialog header button { padding: 5px; margin-right: -5px; }
+#quick-interval-dialog svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.quick-interval-entry { margin-top: 16px; }
+#quick-interval-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  background: var(--pane);
+  border: 1px solid var(--chart-border);
+  border-radius: 6px;
+  user-select: text;
+}
+#quick-interval-input:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+#quick-interval-input::placeholder { color: var(--chart-muted); }
+#quick-interval-apply {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  color: var(--action-ink);
+  background: var(--action);
+  font-weight: 600;
+}
+#quick-interval-apply:enabled:hover { background: var(--action-hover); }
+#quick-interval-preview { margin: 8px 0 16px; color: var(--ink); font-size: 13px; }
+
+.quick-interval-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--chart-border);
+}
+.quick-interval-choices button {
+  min-height: 32px;
+  border: 1px solid var(--chart-border);
+  font-size: 13px;
+}
+.quick-interval-choices button[aria-pressed="true"] {
+  color: var(--selected);
+  border-color: var(--focus);
+  background: var(--active);
+}

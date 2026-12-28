@@ -28,10 +28,11 @@
   height: 30px;
   padding: 0 9px 0 6px;
   border-radius: 16px;
-  background: var(--pane);
+  background: var(--symbol-bg, var(--pane));
   border: 1px solid var(--chart-border);
   white-space: nowrap;
 }
+:root[data-theme="dark"] #show-symbol-details { --symbol-bg: var(--active); }
 #show-symbol-details:hover { background: var(--hover); }
 #show-symbol-details svg {
   flex: none;
@@ -125,6 +126,8 @@
 .rail-toggle svg { width: 14px; height: 14px; stroke-width: 2; }
 .rail-split .chart-tool-popup { min-width: 196px; }
 .rail-split kbd { margin-left: auto; font: inherit; font-size: 12px; color: var(--chart-muted); }
+#hide-all-drawings[aria-pressed="true"] .drawings-visible,
+#hide-all-drawings[aria-pressed="false"] .drawings-hidden { display: none; }
 #delete-drawing:enabled:hover { color: var(--value-down); }
 
 #chart-tool-hint {
@@ -171,6 +174,11 @@
   background: var(--hover);
   color: var(--ink);
 }
+:root[data-theme="dark"] #chart-tool-hint {
+  background: var(--active);
+  color: var(--action);
+}
+:root[data-theme="dark"] #chart-tool-hint strong { color: inherit; }
 
 .chart-tool-popup {
   position: fixed;
@@ -206,6 +214,22 @@
 }
 .chart-tool-popup button svg { flex: none; width: 20px; height: 20px; }
 .chart-tool-popup button[aria-pressed="true"] { color: var(--selected); background: var(--active); }
+/* Single-choice menus invert the current row. Independent display switches use checkmarks. */
+:root[data-theme="dark"] .chart-tool-popup:not(#chart-display-options) button[aria-pressed="true"] {
+  background: var(--action);
+  color: var(--action-ink);
+}
+:root[data-theme="dark"] .chart-tool-popup button[aria-pressed="true"] kbd { color: inherit; }
+:root[data-theme="dark"] #chart-display-options button[aria-pressed="true"]:not(:hover) { background: transparent; }
+:root[data-theme="dark"] #chart-display-options button[aria-pressed="true"]::after { color: var(--action); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-theme="dark"] .chart-tool-popup, :root[data-theme="dark"] #price-scale-menu {
+    background: rgb(19 19 19 / 75%);
+    border-color: rgb(140 140 140 / 10%);
+    -webkit-backdrop-filter: blur(11px) saturate(.25);
+    backdrop-filter: blur(11px) saturate(.25);
+  }
+}
 .chart-tool-popup button[aria-pressed="true"]::after {
   content: "";
   flex: none;

@@ -1,9 +1,9 @@
-import { shapePath } from "./chart-drawing-shapes.js";
+import { arrowOutline, shapePath } from "./chart-drawing-shapes.js";
 import { priceToY } from "./chart-price-scale.js";
 import type { ChartPlot, ChartPoint } from "./chart-crosshair.js";
 import { formatPriceDifference, formatQuotePrice } from "./price-format.js";
 import {
-  drawingAnchorCount, isFibTimeTool, isFreehand, isPathTool, isRangeTool,
+  drawingAnchorCount, isArrowMark, isFibTimeTool, isFreehand, isMultiPoint, isPathTool, isRangeTool,
   type ChartDrawing, type DrawingAnchor, type DrawingTool,
 } from "./chart-drawing-model.js";
 import { candleSlot, projectDrawingAnchor, projectToolAnchor, type DrawingView } from "./chart-drawing-projection.js";
@@ -13,6 +13,7 @@ export interface DrawingSegment {
   readonly end: ChartPoint;
   readonly label?: string;
   readonly dashed?: boolean;
+  readonly pitchforkMedian?: boolean;
 }
 
 // Clip each segment parametrically to the plot, keeping the slope even when
@@ -156,21 +157,31 @@ function arrowWings(a: ChartPoint, b: ChartPoint, plot: ChartPlot): ChartPoint[]
   return [-1, 1].map(side => ({ x: b.x - x + side * y * 0.45, y: b.y - y - side * x * 0.45 }));
 }
 
+export function pathArrowWings(path: readonly ChartPoint[], plot: ChartPlot): ChartPoint[] {
+  return path.length < 2 ? [] : arrowWings(path[path.length - 2], path[path.length - 1], plot);
+}
+
 /** One continuous path is used for rendering (including translucent ink) and hit testing. */
 export function drawingPath(drawing: ChartDrawing, view: DrawingView): ChartPoint[] {
   const project = (anchor: DrawingAnchor) => projectDrawingAnchor(anchor, view, "exact");
   const start = project(drawing.start);
-  if (isFreehand(drawing.tool)) {
+  if (isArrowMark(drawing.tool)) {
+    if (drawing.tool === "arrow-marker") return drawing.end ? arrowOutline(project(drawing.end), start, false) : [];
+    const tail = { x: start.x, y: start.y + (drawing.tool === "arrow-up" ? 22 : -22) };
+    return arrowOutline(start, tail, true);
+  }
+  if (isFreehand(drawing.tool) || isMultiPoint(drawing.tool)) {
     const path = [start, ...(drawing.points ?? []).map(project)];
     return path.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)) ? path : [];
   }
   if (!drawing.end) return [];
   const end = project(drawing.end);
   const third = drawing.third && project(drawing.third);
-  const path = shapePath(drawing.tool, start, end, third);
+  const fourth = drawing.fourth && project(drawing.fourth);
+  const path = shapePath(drawing.tool, start, end, third, fourth);
   // A change of scale can align three previously valid points. Keep the
   // baseline selectable so the user can still adjust the third point.
-  if (!path.length && third && Number.isFinite(third.y)) return shapePath(drawing.tool, start, end);
+  if (!path.length && third && !fourth && Number.isFinite(third.y)) return shapePath(drawing.tool, start, end);
   return path;
 }
 
@@ -187,6 +198,9 @@ export function drawingSegments(
   if (isPathTool(drawing.tool)) {
     const path = drawingPath(drawing, view);
     for (let i = 1; i < path.length; i++) add(path[i - 1], path[i]);
+    if (drawing.tool === "path") {
+      for (const wing of pathArrowWings(path, plot)) add(path[path.length - 1], wing);
+    }
     return result;
   }
   if (drawing.tool === "horizontal" || drawing.tool === "cross-line") {
@@ -237,7 +251,7 @@ export function drawingSegments(
       const dy = (b.y + c.y) / 2 - a.y;
       for (const p of [a, b, c]) {
         const ray = clipSegment(p, { x: p.x + dx, y: p.y + dy }, plot, 0, Infinity);
-        if (ray) result.push(ray);
+        if (ray) result.push(p === a ? { ...ray, pitchforkMedian: true } : ray);
       }
       add(b, c, { dashed: true });
     } else if (drawing.tool === "fib-extension" && drawing.third) {

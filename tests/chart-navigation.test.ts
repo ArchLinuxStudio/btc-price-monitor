@@ -17,6 +17,45 @@ function page(start: number, count = 240): CandleHistoryPage {
   return { candles: Array.from({ length: count }, (_, index) => candle(start + index)), nextBefore: start };
 }
 
+test("future time fits beside 120 real bars, follows rollovers and survives zoom, End and reset", () => {
+  const nav = new ChartNavigation(page(10_000), {
+    futureRatio: 1 / 8, loadPage: async () => assert.fail("unexpected fetch"), onChange() {},
+  });
+  assert.deepEqual(nav.viewport, { start: 120, count: 135 });
+  assert.deepEqual(candleViewportBounds(nav.viewport, nav.candles.length), { startIndex: 120, endIndex: 240 });
+  nav.mergeRecentCandles([candle(10_240)]);
+  assert.deepEqual(nav.viewport, { start: 121, count: 135 });
+  nav.zoom(1.5);
+  assert.deepEqual(nav.viewport, { start: 161, count: 90 });
+  nav.pan(15);
+  nav.mergeRecentCandles([candle(10_241)]);
+  assert.deepEqual(nav.viewport, { start: 176, count: 90 });
+  nav.pan(Infinity);
+  assert.deepEqual(nav.viewport, { start: 162, count: 90 });
+  nav.reset();
+  assert.deepEqual(nav.viewport, { start: 122, count: 135 });
+  assert.deepEqual(nav.fitLatest({ start: 202, count: 40 }), { start: 202, count: 45 });
+});
+
+test("short histories still fit a future column without loading or concealing real bars", () => {
+  for (const total of [1, 7, 12, 100, 120]) {
+    const nav = new ChartNavigation(page(1, total), {
+      futureRatio: 1 / 8, loadPage: async () => assert.fail("unexpected fetch"), onChange() {},
+    });
+    assert.equal(nav.viewport.start, 0);
+    assert.ok(nav.viewport.count >= total + 1 && nav.viewport.count <= 2 * total);
+    assert.equal(nav.needsOlder, false);
+    if (total < 12) {
+      nav.mergeRecentCandles([candle(total + 1)]);
+      assert.equal(nav.viewport.start, 0);
+      assert.ok(nav.viewport.count >= total + 2);
+    }
+    const before = nav.viewport.count;
+    nav.zoom(1.001);
+    assert.ok(Math.abs(nav.viewport.count - before / 1.001) < 1e-8);
+  }
+});
+
 test("date presets use a supported resolution and fit the actual time span", () => {
   for (const preset of ["1D", "5D", "1M", "3M", "6M", "1Y"] as const) {
     for (const source of ["coinbase", "okx", "gate", "bybit", "bitget"] as const) {
@@ -61,6 +100,84 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reje
 async function settle(): Promise<void> {
   await new Promise<void>((resolve) => setImmediate(resolve));
 }
+
+const minute = 60_000;
+function minutePage(start: number): CandleHistoryPage {
+  return {
+    candles: Array.from({ length: 240 }, (_, i) => candle((start + i) * minute)),
+    nextBefore: start * minute,
+  };
+}
+
+test("date jump centers a real candle at the current zoom and clears the marker on manual navigation", () => {
+  const nav = new ChartNavigation(minutePage(1_000), {
+    futureRatio: 1 / 8, loadPage: async () => assert.fail("unexpected fetch"), onChange() {},
+  });
+  assert.equal(nav.locatedIndex, -1);
+  for (const move of [() => nav.pan(1), () => nav.zoom(2), () => nav.reset()]) {
+    const { count } = nav.viewport;
+    nav.seek(1_101 * minute + 59_999, "1m");
+    assert.equal(nav.seekingDate, false);
+    assert.equal(nav.locatedIndex, 101);
+    assert.deepEqual(nav.viewport, { start: 101.5 - count / 2, count });
+    move();
+    assert.equal(nav.locatedIndex, -1);
+  }
+});
+
+test("date jump loads older pages only until the target is covered, keeping the real bar centered", async () => {
+  const cursors: number[] = [];
+  const nav = new ChartNavigation(minutePage(1_000), {
+    loadPage: async before => { cursors.push(before); return minutePage(before / minute - 240); },
+    onChange() {},
+  });
+  nav.seek(640 * minute, "1m");
+  assert.equal(nav.seekingDate, true);
+  assert.equal(nav.needsOlder, true);
+  assert.equal(nav.locatedIndex, -1);
+  await settle();
+  assert.deepEqual(cursors, [1_000 * minute, 760 * minute]);
+  assert.equal(nav.seekingDate, false);
+  assert.equal(nav.needsOlder, false);
+  assert.equal(nav.locatedIndex, 120);
+  assert.deepEqual(nav.viewport, { start: 60.5, count: 120 });
+  assert.equal(nav.candles[nav.locatedIndex].openTime, 640 * minute);
+});
+
+test("an empty terminal page resolves an earlier date to the oldest real candle", async () => {
+  const nav = new ChartNavigation(minutePage(1_000), {
+    loadPage: async () => ({ candles: [], nextBefore: 0, historyComplete: true }), onChange() {},
+  });
+  nav.seek(1 * minute, "1m");
+  await settle();
+  assert.equal(nav.historyStartReached, true);
+  assert.equal(nav.seekingDate, false);
+  assert.equal(nav.locatedIndex, 0);
+  assert.deepEqual(nav.viewport, { start: -59.5, count: 120 });
+});
+
+test("manual cancellation or a newer jump wins even when an older request resolves late", async () => {
+  for (const replace of [false, true]) {
+    const older = deferred<CandleHistoryPage>();
+    let requests = 0;
+    const nav = new ChartNavigation(minutePage(1_000), {
+      loadPage: () => { requests++; return older.promise; }, onChange() {},
+    });
+    nav.seek(500 * minute, "1m");
+    if (replace) nav.seek(1_100 * minute, "1m");
+    else nav.setViewport(nav.viewport);
+    const center = () => nav.candles[0].openTime + (nav.viewport.start + nav.viewport.count / 2) * minute;
+    const before = center();
+    assert.equal(nav.seekingDate, false);
+    older.resolve(minutePage(760));
+    await settle();
+    assert.equal(requests, 1);
+    assert.equal(center(), before);
+    assert.equal(nav.needsOlder, false);
+    if (replace) assert.equal(nav.candles[nav.locatedIndex].openTime, 1_100 * minute);
+    else assert.equal(nav.locatedIndex, -1);
+  }
+});
 
 function fakeClock(): {
   now: () => number;
@@ -398,6 +515,16 @@ test("an initially empty scan can continue into earlier history and show the new
   await settle();
   assert.deepEqual(beforeValues, [10_000]);
   assert.deepEqual(navigation.viewport, { start: 120, count: 120 });
+  assert.equal(navigation.needsOlder, false);
+});
+
+test("continuing an empty first page reserves space after the first real candles arrive", async () => {
+  const navigation = new ChartNavigation({ candles: [], nextBefore: 10_000 }, {
+    futureRatio: 1 / 8, loadPage: async () => page(9_760), onChange() {},
+  });
+  navigation.continueLoading();
+  await settle();
+  assert.deepEqual(navigation.viewport, { start: 120, count: 135 });
   assert.equal(navigation.needsOlder, false);
 });
 
@@ -1842,8 +1969,7 @@ function canvasInput() {
   }) as unknown as HTMLCanvasElement;
   const button = () => new EventTarget() as HTMLButtonElement;
   const elements = {
-    canvas, zoomIn: button(), zoomOut: button(), panLeft: button(), panRight: button(),
-    resetView: button(), toggleCrosshair: button(), goToStart: button(), goToLatest: button(),
+    canvas, toggleCrosshair: button(), goToStart: button(), goToLatest: button(),
   };
   const input = bindChartInput(elements, {
     scale: { low: 1, high: 10, mode: "linear", ticks: [], plot: { left: 0, top: 0, width: 500, height: 250 } },
@@ -1852,7 +1978,7 @@ function canvasInput() {
     navigation: {
       setViewport(next) { viewport = next; },
       zoom(scale, anchor) { zooms.push([scale, anchor]); },
-      pan() {}, needsOlder: false,
+      pan() {},
     },
     candleCount: 300, get viewport() { return viewport; }, clearDateRange() {}, resetViewport() {},
   });
@@ -1886,12 +2012,12 @@ test("a drag keeps its candle anchor when history arrives and releases capture o
   assert.equal(chart.send("pointermove", pointer), false);
 });
 
-test("wheel, keyboard and button zoom reach navigation synchronously with the original factors", () => {
+test("wheel and keyboard zoom reach navigation synchronously with the original factors", () => {
   const chart = canvasInput();
   assert.equal(chart.send("wheel", { clientX: 135, deltaY: -2, deltaMode: 1 }), true);
   assert.deepEqual(chart.zooms, [[Math.exp(32 * 0.002), 0.25]]);
   assert.equal(chart.send("keydown", { key: "+" }), true);
-  chart.elements.zoomOut.dispatchEvent(new Event("click"));
+  assert.equal(chart.send("keydown", { key: "-" }), true);
   assert.deepEqual(chart.zooms.slice(1), [[1.4, undefined], [1 / 1.4, undefined]]);
   assert.equal(chart.send("keydown", { key: "+", ctrlKey: true }), false);
   assert.equal(chart.zooms.length, 3);

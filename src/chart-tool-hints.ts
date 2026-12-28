@@ -17,6 +17,14 @@ const descriptions: Record<DrawingTool, string> = {
   rectangle: "点选两个对角，标出一个区域",
   triangle: "依次点选三个顶点，标出三角区域",
   arrow: "从起点拖到要指向的位置",
+  "arrow-marker": "从起点拖到目标位置，画出实心箭头",
+  "arrow-up": "单击要标记的位置，箭头向上指向该点",
+  "arrow-down": "单击要标记的位置，箭头向下指向该点",
+  "rotated-rectangle": "先选中轴两端，再点选一侧确定矩形半宽",
+  path: "逐点连接，按住 Shift 可沿 45° 吸附，双击终点完成带箭头的路径",
+  polyline: "逐点连接，按住 Shift 可沿 45° 吸附，点起点闭合或双击完成",
+  arc: "先选起点和终点，再点选一侧确定弧高",
+  "double-curve": "点选两端，拖动两个控制点调整弯曲方向",
   circle: "先点圆心，再点圆周上的一点确定半径",
   ellipse: "先选轴线两端，再选第三点确定宽度",
   curve: "先选起点和终点，再点选曲线经过的位置",
@@ -38,6 +46,8 @@ function describe(button: HTMLButtonElement): [string, string, string?] {
       return pressed ? ["隐藏十字光标", "保留图上已绘制的固定十字线"] : [name, "跟随指针查看时间和价格"];
     case "lock-all-drawings":
       return [name, pressed ? "单独锁定的图形仍保持锁定" : "防止拖动图表时误移图形"];
+    case "hide-all-drawings":
+      return [name, pressed ? "选择绘图工具或对象树中的图形也可恢复显示" : "暂时隐藏绘图，保留指标和十字光标", "Ctrl+Alt+H"];
     case "delete-drawing":
       return [name, button.disabled ? "请先在图上或对象树中选中图形" : "删除后可通过撤销恢复", "Delete"];
     case "more-drawing-tools":
@@ -45,7 +55,7 @@ function describe(button: HTMLButtonElement): [string, string, string?] {
     case "more-fib-tools":
       return [name, "选择回撤、趋势扩展或时间分析工具"];
     case "more-shape-tools":
-      return [name, "选择图形、曲线、画笔或荧光笔"];
+      return [name, "选择画笔、箭头、路径或几何图形"];
     case "more-range-tools":
       return [name, "分别或同时测量时间和价格变化"];
     default:
@@ -129,7 +139,18 @@ export function bindChartToolHints(): void {
     if (current && event.target !== current) hide();
   });
   rail.addEventListener("click", hide, true);
-  rail.addEventListener("scroll", hide, true);
+  rail.addEventListener("scroll", event => {
+    // Keyboard focus can scroll a long drawing menu after its focus event.
+    if (keyboard && current && current === document.activeElement && event.target instanceof HTMLElement) {
+      const button = current.getBoundingClientRect();
+      const viewport = event.target.getBoundingClientRect();
+      if (button.bottom > viewport.top && button.top < viewport.bottom) {
+        show(current);
+        return;
+      }
+    }
+    hide();
+  }, true);
   window.addEventListener("blur", hide);
   window.addEventListener("resize", hide);
   document.addEventListener("visibilitychange", hide);

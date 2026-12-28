@@ -18,6 +18,14 @@ const BATCH_SIZE = 4;
 const STORE = "ranges";
 const encoder = new TextEncoder();
 
+// IndexedDB v1 stored OKX swap contracts. The exchange must supply the base
+// quantities again because the contract size can change within a candle.
+function hasLegacyContracts(series: string): boolean {
+  let key: unknown;
+  try { key = JSON.parse(series); } catch { return false; }
+  return Array.isArray(key) && key[0] === "okx" && typeof key[1] === "string" && key[1].endsWith("-USDT-SWAP");
+}
+
 function checkpointKey(key: IDBValidKey): key is HistoryKey {
   return Array.isArray(key) && key.length === 2
     && typeof key[0] === "string" && key[0].length <= 512
@@ -105,7 +113,7 @@ function scan(query: Scan): Promise<HistoryBatch> {
             // Even a corrupt value must advance the checkpoint. Never infer it
             // from the list of valid ranges, which can be empty for a full batch.
             page.after = cursor.key;
-            const range = decodeRange(cursor.key, cursor.value);
+            const range = hasLegacyContracts(cursor.key[0]) ? undefined : decodeRange(cursor.key, cursor.value);
             if (range && (!lookup || range.nextBefore < query.before)) page.ranges.push(range);
             visited++;
             if (visited === BATCH_SIZE || (lookup && page.ranges.length > 0)) return;
@@ -122,6 +130,7 @@ function scan(query: Scan): Promise<HistoryBatch> {
 
 export const legacyHistory: LegacyHistory = {
   async read(series, before) {
+    if (hasLegacyContracts(series)) return;
     return (await scan({ series, before })).ranges[0];
   },
   batch(after) {

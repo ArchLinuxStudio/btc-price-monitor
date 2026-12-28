@@ -3,7 +3,7 @@
 use super::model::{valid_query, valid_range, Candle, Range};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
-use std::{path::Path, time::Duration};
+use std::{borrow::Cow, path::Path, time::Duration};
 
 type Result<T> = rusqlite::Result<T>;
 type Key = (String, i64);
@@ -62,14 +62,31 @@ pub(super) fn open(path: &Path) -> Result<Connection> {
     Ok(db)
 }
 
+// Keep the four-part IPC key stable. A new SQLite identity isolates both bars
+// and coverage from old contract counts, including pages imported before upgrade.
+fn storage_identity(series: &str) -> Cow<'_, str> {
+    match serde_json::from_str::<[&str; 4]>(series) {
+        Ok(["okx", symbol, _, _]) if symbol.ends_with("-USDT-SWAP") => {
+            Cow::Owned(format!("volCcy:v2:{series}"))
+        }
+        _ => Cow::Borrowed(series),
+    }
+}
+
 fn save(tx: &Transaction<'_>, range: &Range, importing: bool) -> Result<()> {
+    let identity = storage_identity(&range.series);
+    // IndexedDB v1 only knows the original units. Advance the import cursor
+    // past incompatible pages and let ordinary exchange requests refill them.
+    if importing && identity != range.series {
+        return Ok(());
+    }
     tx.execute(
         "INSERT OR IGNORE INTO series(identity) VALUES (?1)",
-        [&range.series],
+        [identity.as_ref()],
     )?;
     let id: i64 = tx.query_row(
         "SELECT id FROM series WHERE identity=?1",
-        [&range.series],
+        [identity.as_ref()],
         |r| r.get(0),
     )?;
     let mut insert = tx.prepare_cached(
@@ -148,7 +165,7 @@ pub(super) fn read(
             "SELECT series_id,first_open,end_at FROM coverage
          WHERE series_id=(SELECT id FROM series WHERE identity=?1) AND first_open<?2
          ORDER BY first_open DESC LIMIT 1",
-            params![series, before],
+            params![storage_identity(&series).as_ref(), before],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .optional()?;

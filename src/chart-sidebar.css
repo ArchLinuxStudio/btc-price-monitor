@@ -105,6 +105,66 @@
 .sidebar-ohlc dd { font-weight: 550; }
 #sidebar-change[data-direction="up"] { color: var(--value-up); }
 #sidebar-change[data-direction="down"] { color: var(--value-down); }
+.sidebar-study { border-bottom: 1px solid var(--chart-border); }
+.sidebar-study summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 35px;
+  padding: 7px 15px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--legend-ink);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.sidebar-study summary::-webkit-details-marker { display: none; }
+.sidebar-study summary:hover { background: var(--hover); }
+.sidebar-study summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sidebar-study summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--chart-muted);
+  border-bottom: 1.5px solid var(--chart-muted);
+  transform: rotate(-45deg);
+}
+.sidebar-study[open] summary::before { transform: translateY(-2px) rotate(45deg); }
+.sidebar-study .sidebar-fields { border: 0; padding-block: 0 8px; }
+.sidebar-study .sidebar-fields > div { padding-block: 3px; }
+.sidebar-study .sidebar-fields dd { color: var(--legend-ink); }
+.sidebar-study-color {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 7px 1px 0;
+  box-shadow: 0 0 0 1px var(--chart-border);
+  border-radius: 50%;
+}
+#sidebar-indicator-list { list-style: none; margin: 0; padding: 0 6px 6px; }
+#sidebar-indicator-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 27px);
+  align-items: center;
+  border-radius: 4px;
+  padding: 6px 0 6px 9px;
+  font-size: 13px;
+}
+#sidebar-indicator-list li:hover, #sidebar-indicator-list li:focus-within { background: var(--hover); }
+.sidebar-study-label { color: var(--legend-ink); overflow-wrap: anywhere; }
+.sidebar-study-label small {
+  display: block;
+  margin-left: 15px;
+  font-size: 11px;
+  color: var(--chart-muted);
+}
+#sidebar-indicator-list [data-muted="true"] .sidebar-study-label { color: var(--chart-muted); }
+#sidebar-indicator-list button { display: grid; place-items: center; height: 28px; }
+#sidebar-indicator-list button svg { width: 17px; height: 17px; stroke-width: 1.7; }
+#sidebar-indicator-list button:hover { background: var(--active); }
+#sidebar-indicator-list [data-study-action="remove"]:hover { color: var(--danger); }
 .sidebar-objects-header { padding: 8px 10px 4px 15px; color: var(--chart-muted); font-size: 13px; }
 #sidebar-object-list { list-style: none; margin: 0; padding: 0 5px 5px; }
 #sidebar-object-list li {

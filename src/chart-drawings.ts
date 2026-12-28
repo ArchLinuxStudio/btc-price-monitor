@@ -1,6 +1,6 @@
 // Public drawing API. Internal callers use the model, projection, geometry or store directly.
 export {
-  drawingAnchorCount, isRangeTool, isFibTimeTool, isFreehand, isPathTool, STROKE_POINT_LIMIT,
+  drawingAnchorCount, isRangeTool, isFibTimeTool, isFreehand, isMultiPoint, isClosedPolyline, isPathTool, STROKE_POINT_LIMIT,
   DRAWING_TEXT_LIMIT, normalizeDrawingText, isDrawing, type DrawingAnchor, type ChartDrawing, type DrawingTool,
 } from "./chart-drawing-model.js";
 export {

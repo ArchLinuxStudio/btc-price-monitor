@@ -1,6 +1,6 @@
-import type { DrawingAnchor } from "./chart-drawing-model.js";
+import type { DrawingAnchor, DrawingTool } from "./chart-drawing-model.js";
 import type { ChartPlot } from "./chart-crosshair.js";
-import type { DrawingColors } from "./chart-drawing-colors.js";
+import { fibLevelColor, type DrawingColors } from "./chart-drawing-colors.js";
 import type { LabelBox } from "./chart-drawing-text.js";
 import type { DrawingSegment } from "./chart-drawing-geometry.js";
 import { projectDrawingAnchor, type DrawingView } from "./chart-drawing-projection.js";
@@ -15,6 +15,7 @@ export function paintCrossLineMarkers(
   const { plot } = view;
   const right = plot.left + plot.width;
   const bottom = plot.top + plot.height;
+  const axisTop = view.timeAxisTop ?? bottom;
   const height = 20;
   const occupied = reserved.slice();
   ctx.save();
@@ -37,10 +38,10 @@ export function paintCrossLineMarkers(
       const price = formatAxisPrice(anchor.price, view, plot.height, view.quoteDigits);
       marker(price, right, Math.max(plot.top, Math.min(bottom - height, y - height / 2)), bounds.width - right);
     }
-    if (x >= plot.left && x <= right && bounds.height - bottom >= height) {
+    if (x >= plot.left && x <= right && bounds.height - axisTop >= height) {
       const time = formatTime(anchor.time);
       const width = Math.min(plot.width, Math.ceil(ctx.measureText(time).width) + 14);
-      marker(time, Math.max(plot.left, Math.min(right - width, x - width / 2)), (bottom + bounds.height - height) / 2, width);
+      marker(time, Math.max(plot.left, Math.min(right - width, x - width / 2)), (axisTop + bounds.height - height) / 2, width);
     }
   }
   ctx.restore();
@@ -65,7 +66,7 @@ export function paintExtensionLabels(
     if (boxes.some(box => Math.abs(box.top - top) < height + 1)) continue;
     ctx.fillStyle = colors.label;
     ctx.fillRect(left, top, width, height);
-    ctx.fillStyle = colors.tools["fib-extension"];
+    ctx.fillStyle = fibLevelColor(colors, "fib-extension", label, true);
     ctx.fillText(label, left + 5, top + height / 2, width - 10);
     boxes.push({ left, top, width, height });
   }
@@ -76,7 +77,7 @@ export function paintExtensionLabels(
 /** Keep the origin and unit interval legible when several time ratios fall close together. */
 export function paintFibTimeLabels(
   ctx: CanvasRenderingContext2D, segments: readonly DrawingSegment[], plot: ChartPlot, colors: DrawingColors,
-  color: string, legendBottom: number,
+  tool: DrawingTool, legendBottom: number,
 ): LabelBox[] {
   const height = 18;
   const top = Math.max(plot.top, legendBottom) + 4;
@@ -95,7 +96,7 @@ export function paintFibTimeLabels(
     if (boxes.some(b => left < b.left + b.width + 3 && left + width + 3 > b.left)) continue;
     ctx.fillStyle = colors.label;
     ctx.fillRect(left, top, width, height);
-    ctx.fillStyle = color;
+    ctx.fillStyle = fibLevelColor(colors, tool, label, true);
     ctx.fillText(label, left + width / 2, top + height / 2);
     boxes.push({ left, top, width, height });
   }

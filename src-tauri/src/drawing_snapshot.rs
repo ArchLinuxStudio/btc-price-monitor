@@ -7,7 +7,7 @@ use serde::Deserialize;
 pub(crate) const MAX_CONTENT_BYTES: usize = 900_000;
 const INVALID_DOCUMENT: &str = "画线备份内容无效或过大，已保留现有数据";
 const MAX_TIMESTAMP: u64 = 8_640_000_000_000_000;
-const MAX_FREEHAND_POINTS: usize = 512; // Excludes the separately stored start anchor.
+const MAX_PATH_POINTS: usize = 512; // Excludes the separately stored start anchor.
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,7 +31,9 @@ enum Drawing {
         rename = "horizontal",
         alias = "vertical",
         alias = "horizontal-ray",
-        alias = "cross-line"
+        alias = "cross-line",
+        alias = "arrow-up",
+        alias = "arrow-down"
     )]
     Single {
         start: Anchor,
@@ -45,8 +47,13 @@ enum Drawing {
         #[serde(default, rename = "locked")]
         _locked: bool,
     },
-    #[serde(rename = "brush", alias = "highlighter")]
-    Freehand {
+    #[serde(
+        rename = "brush",
+        alias = "highlighter",
+        alias = "path",
+        alias = "polyline"
+    )]
+    Path {
         start: Anchor,
         points: Vec<Anchor>,
         #[serde(default, rename = "locked")]
@@ -61,6 +68,7 @@ enum Drawing {
         alias = "extended",
         alias = "ray",
         alias = "arrow",
+        alias = "arrow-marker",
         alias = "range",
         alias = "date-range",
         alias = "price-range"
@@ -76,6 +84,8 @@ enum Drawing {
         alias = "triangle",
         alias = "ellipse",
         alias = "curve",
+        alias = "arc",
+        alias = "rotated-rectangle",
         alias = "pitchfork",
         alias = "fib-extension",
         alias = "trend-fib-time"
@@ -84,6 +94,15 @@ enum Drawing {
         start: Anchor,
         end: Anchor,
         third: Anchor,
+        #[serde(default, rename = "locked")]
+        _locked: bool,
+    },
+    #[serde(rename = "double-curve")]
+    DoubleCurve {
+        start: Anchor,
+        end: Anchor,
+        third: Anchor,
+        fourth: Anchor,
         #[serde(default, rename = "locked")]
         _locked: bool,
     },
@@ -104,15 +123,22 @@ impl Drawing {
                         c == '\n' || (!c.is_control() && c != '\u{2028}' && c != '\u{2029}')
                     })
             }
-            Self::Freehand { start, points, .. } => {
+            Self::Path { start, points, .. } => {
                 start.valid()
-                    && (1..=MAX_FREEHAND_POINTS).contains(&points.len())
+                    && (1..=MAX_PATH_POINTS).contains(&points.len())
                     && points.iter().all(Anchor::valid)
             }
             Self::Double { start, end, .. } => start.valid() && end.valid(),
             Self::Triple {
                 start, end, third, ..
             } => start.valid() && end.valid() && third.valid(),
+            Self::DoubleCurve {
+                start,
+                end,
+                third,
+                fourth,
+                ..
+            } => start.valid() && end.valid() && third.valid() && fourth.valid(),
         }
     }
 }

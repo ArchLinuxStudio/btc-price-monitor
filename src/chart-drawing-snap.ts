@@ -8,10 +8,11 @@ const axisSlope = Math.tan(Math.PI / 8);
 const pixelEpsilon = 1e-7;
 
 /** Constrain an endpoint to the closest multiple of 45° on the displayed chart. */
-export function snapDrawingAnchor(fixed: DrawingAnchor, target: DrawingAnchor, view: DrawingView): DrawingAnchor {
+export function snapDrawingAnchor(fixed: DrawingAnchor, target: DrawingAnchor, view: DrawingView, exact = false): DrawingAnchor {
   if (!Number.isFinite(target.price) || !Number.isSafeInteger(target.time)) return fixed;
-  const a = projectDrawingAnchor(fixed, view);
-  const b = projectDrawingAnchor(target, view);
+  const projection = exact ? "exact" : "candle";
+  const a = projectDrawingAnchor(fixed, view, projection);
+  const b = projectDrawingAnchor(target, view, projection);
   const dx = b.x - a.x, dy = b.y - a.y;
   if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return target;
 
@@ -31,10 +32,10 @@ export function snapDrawingAnchor(fixed: DrawingAnchor, target: DrawingAnchor, v
   if (distance > available + pixelEpsilon) {
     const spacing = plot.width / viewport.count;
     const columns = Math.ceil((distance - available - pixelEpsilon) / spacing);
-    const x = b.x - Math.sign(dx) * columns * spacing;
-    const clipped = drawingAnchorAt({ x, y: dy > 0 ? bottom : plot.top }, view);
+    const x = exact ? a.x + Math.sign(dx) * available : b.x - Math.sign(dx) * columns * spacing;
+    const clipped = drawingAnchorAt({ x, y: dy > 0 ? bottom : plot.top }, view, exact);
     if (!clipped) return horizontal;
-    const offset = projectDrawingAnchor(clipped, view).x - a.x;
+    const offset = projectDrawingAnchor(clipped, view, projection).x - a.x;
     if (Math.sign(offset) !== Math.sign(dx)) return horizontal;
     distance = Math.abs(offset);
     time = clipped.time;

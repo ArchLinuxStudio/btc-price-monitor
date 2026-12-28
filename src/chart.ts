@@ -2,18 +2,23 @@ import {
   CandleHistoryError, chartIntervalLabel, candleIntervalDurationMs, supportedCandleIntervals, candleSourceLabel,
   type Candle, type CandleInterval,
 } from "./candle-intervals.js";
-import { createCandleHistoryLoader, fetchRecentCandleHistory } from "./candle-history.js";
+import { createCandleHistoryLoader, fetchRecentCandleHistory, supportsOkxReference } from "./candle-history.js";
 import { getChartElements } from "./chart-elements.js";
-import { createWindowShortcut, invokeTauri, tauriApi } from "./chart-window.js";
+import { chartWindowTitle, createChartTitleUpdater, createWindowShortcut, invokeTauri, tauriApi } from "./chart-window.js";
 import { bindIntervalToolbar, createInstrumentHeader } from "./chart-instrument.js";
 import { createChartRenderer } from "./chart-renderer.js";
+import { createChartIndicators } from "./chart-indicators.js";
 import { createHistoryStore } from "./candle-history-store.js";
 import { parseChartSelection, serializeChartSelection } from "./chart-selection.js";
 import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 import type { ChartSelection } from "./chart-selection.js";
 import { ChartNavigation } from "./chart-navigation.js";
+import { createChartJump } from "./chart-jump.js";
+import { createQuickInterval } from "./chart-quick-interval.js";
+import { createChartReplay } from "./chart-replay.js";
 import { dateRangeViewport, isChartDateRange, rangeInterval, type ChartDateRange } from "./chart-date-range.js";
 import { createChartSidebar } from "./chart-sidebar.js";
+import type { ChartStyle } from "./chart-canvas.js";
 import { createChartClock } from "./chart-clock.js";
 import { ChartDrawingController } from "./chart-drawing-controller.js";
 import { createDrawingPicker } from "./chart-drawing-picker.js";
@@ -25,10 +30,8 @@ import { ChartLiveCandles } from "./chart-live-candles.js";
 import { ChartPriceControls } from "./chart-price-controls.js";
 import { bindChartInput, type ChartInput } from "./chart-input.js";
 import {
-  MIN_VISIBLE_CANDLES,
   candleViewportBounds,
   createCandleViewport,
-  isCandleViewportReset,
   normalizeCandleViewport,
 } from "./chart-viewport.js";
 import { formatQuotePrice, productPriceDigits } from "./price-format.js";
@@ -54,15 +57,27 @@ let liveCandles: ChartLiveCandles | null = null;
 let removeSelectionListener: (() => void) | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let displayDensity: MediaQueryList | null = null;
-let chartStyle: "candles" | "line" = "candles";
+let chartStyle: ChartStyle = "candles";
 
-const renderer = createChartRenderer(elements, () => ({
-  selection, selectedInterval, candles, viewport, liveCandles, chartStyle,
-  historyStartReached: navigation?.historyStartReached ?? false,
-  chartClock, sidebar, chartToolbar, priceControls, drawingController,
+const goToDate = document.querySelector<HTMLButtonElement>("#go-to-date")!;
+const cancelJump = document.querySelector<HTMLButtonElement>("#cancel-jump")!;
+const timezone = document.querySelector<HTMLSelectElement>("#chart-timezone")!;
+
+function replayPrice() {
+  return { price: candles.at(-1)?.close ?? null, stale: false, syncing: false };
+}
+
+const renderer: ReturnType<typeof createChartRenderer> = createChartRenderer(elements, () => ({
+  selection, selectedInterval, candles, viewport, chartStyle,
+  liveCandles: replay.navigation ? { state: replayPrice() } : liveCandles,
+  replaying: !!replay.navigation,
+  locatedIndex: replay.navigation ? -1 : navigation?.locatedIndex ?? -1,
+  historyStartReached: !replay.navigation && !!navigation?.historyStartReached,
+  chartClock, sidebar, chartToolbar, priceControls, drawingController, indicators,
 }), () => updateViewportPresentation(!input.panning), currentSourceLabel);
 const { scheduleDraw, schedulePriceLine, drawCurrentPrice, clearCrosshair } = renderer;
-const chartClock = createChartClock(scheduleDraw);
+const indicators = createChartIndicators(elements.stage, scheduleDraw, clearCrosshair);
+const chartClock = createChartClock(scheduleDraw, renderer.tickCountdown);
 const drawingPicker = createDrawingPicker();
 bindChartToolHints();
 const chartToolbar = createChartToolbar(selectInterval, style => {
@@ -74,12 +89,27 @@ const drawingController = new ChartDrawingController(elements.canvas, () => {
   const crosshairScale = renderer.scale;
   if (!crosshairScale || !candles.length || !elements.state.hidden) return null;
   const { plot, low, high, mode } = crosshairScale;
-  return { plot, low, high, mode, candles, viewport, intervalMs: candleIntervalDurationMs(selectedInterval),
+  return { plot, low, high, mode, candles, viewport, timeAxisTop: crosshairScale.timeAxisTop,
+    intervalMs: candleIntervalDurationMs(selectedInterval),
     quoteDigits: productPriceDigits(selection?.product) };
 }, time => chartClock.formatter.detail(time), schedulePriceLine);
-const sidebar = createChartSidebar(drawingController, chartClock);
+const sidebar = createChartSidebar(drawingController, chartClock, indicators);
 const header = createInstrumentHeader(elements, chartToolbar, drawingController);
 const handleWindowShortcut = createWindowShortcut(elements.windowMessage, closeChart);
+const setWindowTitle = createChartTitleUpdater();
+
+function updateWindowTitle(): void {
+  if (replay.navigation) {
+    const mode = candles.at(-1)?.reference ? "回放 · 上线前参考价 · " : "回放 · ";
+    void setWindowTitle(mode + chartWindowTitle(selection, replayPrice()));
+    return;
+  }
+  // The title follows the live guide even while inspecting a different candle.
+  const current = liveCandles?.state ?? {
+    price: currentPriceState.quote?.price ?? null, stale: currentPriceState.stale, syncing: false,
+  };
+  void setWindowTitle(chartWindowTitle(selection, current, liveCandles ? candles.at(-1)?.close : undefined));
+}
 
 function updateIntervalUi(): void {
   const supported = supportedCandleIntervals(selection?.marketSource);
@@ -88,10 +118,13 @@ function updateIntervalUi(): void {
 }
 
 function updateInstrumentUi(nextSelection: ChartSelection | null): void {
+  indicators.close();
   drawingController.finishTextEdit();
   dateRange = null;
   updateIntervalUi();
   header.setInstrument(nextSelection);
+  chartToolbar.setReferenceAvailable(!!nextSelection && supportsOkxReference(nextSelection.product, nextSelection.marketSource));
+  updateWindowTitle();
 }
 
 function setChartState(kind: ChartStateKind, message: string): void {
@@ -105,12 +138,20 @@ function setChartState(kind: ChartStateKind, message: string): void {
   elements.retry.hidden = kind !== "error" && kind !== "empty";
 }
 
+function stopLiveCandles(): void {
+  const live = liveCandles;
+  liveCandles = null;
+  live?.stop();
+}
+
 function abortHistoryRequest(): void {
+  jump.close();
+  quickInterval.close();
+  replay.stop();
   priceControls.cancel();
   drawingController.finishTextEdit();
   drawingController.cancelInteraction();
-  liveCandles?.stop();
-  liveCandles = null;
+  stopLiveCandles();
   clearCrosshair();
   requestRevision += 1;
   requestController?.abort();
@@ -119,13 +160,13 @@ function abortHistoryRequest(): void {
 }
 
 function stopCurrentPrice(): void {
-  liveCandles?.stop();
-  liveCandles = null;
+  stopLiveCandles();
   const feed = currentPriceFeed;
   currentPriceFeed = null;
   currentPriceKey = null;
   feed?.stop();
   currentPriceState = { quote: null, stale: true };
+  updateWindowTitle();
   drawCurrentPrice();
 }
 
@@ -141,8 +182,9 @@ function ensureCurrentPrice(): void {
       onChange: (state) => {
         if (currentPriceFeed !== feed) return;
         currentPriceState = state;
-        liveCandles?.setQuote(state);
-        schedulePriceLine();
+        if (liveCandles) liveCandles.setQuote(state);
+        else updateWindowTitle();
+        if (!replay.navigation) schedulePriceLine();
       },
     });
     currentPriceFeed = feed;
@@ -156,26 +198,23 @@ function ensureCurrentPrice(): void {
 function updateViewportControls(): void {
   const total = candles.length;
   viewport = normalizeCandleViewport(viewport, total);
-  const minimum = Math.min(MIN_VISIBLE_CANDLES, total);
-  const tolerance = Math.max(1, total) * Number.EPSILON * 32;
-  const reset = isCandleViewportReset(viewport, total);
   const bounds = candleViewportBounds(viewport, total);
 
-  elements.zoomIn.disabled = total === 0 || viewport.count <= minimum + tolerance;
-  elements.zoomOut.disabled = total === 0
-    || viewport.count >= (navigation?.maximumViewportCount ?? 0) - tolerance;
-  elements.resetView.disabled = total === 0 || (reset && !navigation?.needsOlder && !priceControls.manualRange);
-  elements.goToStart.disabled = total === 0;
-  elements.goToLatest.disabled = total === 0;
+  replay.renderControls();
+  goToDate.disabled = elements.goToStart.disabled = elements.goToLatest.disabled = total === 0 || !!replay.navigation;
   for (const button of elements.dateRanges) {
-    button.disabled = total === 0;
+    button.disabled = total === 0 || !!replay.navigation || replay.selecting;
     button.setAttribute("aria-pressed", String(button.dataset.chartRange === dateRange));
   }
-  elements.panLeft.disabled = total === 0;
-  elements.panRight.disabled = total === 0;
   elements.viewCaption.textContent = `显示 ${bounds.endIndex - bounds.startIndex} / ${total} 根`;
-  elements.historyMessage.textContent = navigation?.historyMessage ?? "";
-  elements.loadOlder.hidden = !navigation?.canLoadOlder
+  const located = candles[navigation?.locatedIndex ?? -1];
+  if (!replay.navigation && located) elements.viewCaption.textContent = "定位 " + chartClock.formatter.detail(located.openTime);
+  cancelJump.hidden = !navigation?.seekingDate || !!replay.navigation;
+  elements.historyMessage.textContent = replay.navigation ? ""
+    : navigation?.seekingDate && navigation.loadingOlder
+      ? "正在定位，已加载至 " + chartClock.formatter.detail(candles[0].openTime)
+      : navigation?.historyMessage ?? "";
+  elements.loadOlder.hidden = !!replay.navigation || !navigation?.canLoadOlder
     || (!navigation.needsOlder && total > 0);
   elements.loadOlder.disabled = navigation?.loadingOlder ?? false;
   elements.loadOlder.textContent = navigation?.loadingOlder ? "加载中…" : "继续加载";
@@ -190,7 +229,8 @@ function updateReadySummary(): void {
   const timeRange = `${chartClock.formatter.detail(first.openTime)} 至 ${chartClock.formatter.detail(last.openTime)}`;
   const symbol = productDisplaySymbol(selection.product, selection.marketSource ?? selection.product.venue);
   const digits = productPriceDigits(selection.product);
-  const summary = `${symbol}，${currentSourceLabel()}，每根 ${chartIntervalLabel(selectedInterval)}，`
+  const reference = first.reference ? "含合约上线前的前复权参考价，无合约成交量。" : "";
+  const summary = reference + `${symbol}，${currentSourceLabel()}，每根 ${chartIntervalLabel(selectedInterval)}，`
     + `已加载 ${candles.length} 根；当前显示第 ${bounds.startIndex + 1} 至 ${bounds.endIndex} 根，`
     + `${timeRange}；`
     + `视图末根开盘 ${formatQuotePrice(last.open, digits)}，最高 ${formatQuotePrice(last.high, digits)}，`
@@ -200,7 +240,7 @@ function updateReadySummary(): void {
     "aria-label",
     `${symbol}，${currentSourceLabel()}，每根 ${chartIntervalLabel(selectedInterval)} K 线图，`
       + `当前显示 ${visibleCount} / ${candles.length} 根，`
-      + timeRange,
+      + timeRange + reference,
   );
 }
 
@@ -210,13 +250,14 @@ function updateViewportPresentation(updateAccessibility = true): void {
 }
 
 function fitSelectedDateRange(): void {
-  if (!dateRange || !navigation || !candles.length) return;
-  const target = dateRangeViewport(candles, dateRange, selectedInterval);
+  if (!dateRange || !navigation || !candles.length || replay.navigation) return;
+  const target = navigation.fitLatest(dateRangeViewport(candles, dateRange, selectedInterval));
   if (target.start !== viewport.start || target.count !== viewport.count) navigation.setViewport(target);
 }
 
-function syncNavigation(prepended: number): void {
-  if (!navigation) return;
+function syncNavigation(prepended: number, changedFrom?: number): void {
+  if (!navigation || replay.navigation) return;
+  if (changedFrom !== undefined) indicators.invalidate(changedFrom);
   candles = navigation.candles;
   viewport = navigation.viewport;
   fitSelectedDateRange();
@@ -233,8 +274,9 @@ function resetViewport(): void {
   dateRange = null;
   input.cancelPan();
   priceControls.reset();
-  navigation?.reset();
-  viewport = createCandleViewport(candles.length);
+  const view = replay.navigation ?? navigation;
+  view?.reset();
+  viewport = view?.viewport ?? createCandleViewport(0);
   updateViewportControls();
   scheduleDraw();
 }
@@ -307,12 +349,14 @@ async function loadHistory(): Promise<void> {
       product: selectedProduct,
       marketSource: selectedSource,
       interval,
+      referenceHistory: chartToolbar.referenceHistory,
     }, historyStore);
     const snapshotStartedAt = Date.now();
     const page = await loadPage(undefined, controller.signal);
     if (revision !== requestRevision || controller.signal.aborted) return;
     requestController = null;
     navigation = new ChartNavigation(page, {
+      futureRatio: 1 / 8,
       loadPage,
       onChange: syncNavigation,
     });
@@ -325,11 +369,15 @@ async function loadHistory(): Promise<void> {
       marketSource: selectedSource!,
       snapshotStartedAt,
       getCandles: () => selectedNavigation.candles,
-      mergeCandles: (recent) => selectedNavigation.mergeRecentCandles(recent, !input.panning),
+      mergeCandles: (recent) => selectedNavigation.mergeRecentCandles(recent, !!replay.navigation || !input.panning),
       loadRecent: (signal) => fetchRecentCandleHistory({
         product: selectedProduct, marketSource: selectedSource, interval, signal,
       }),
-      onChange: () => { if (liveCandles === live) scheduleDraw(); },
+      onChange: () => {
+        if (liveCandles !== live || replay.navigation) return;
+        updateWindowTitle();
+        scheduleDraw();
+      },
     });
     liveCandles = live;
     live.start();
@@ -344,7 +392,6 @@ async function loadHistory(): Promise<void> {
       return;
     }
 
-    viewport = createCandleViewport(candles.length);
     fitSelectedDateRange();
     updateViewportPresentation();
     setChartState("ready", "");
@@ -373,6 +420,7 @@ function acceptSelection(value: unknown, reason: "open" | "refresh" | "sync"): v
 
   const nextKey = serializeChartSelection(parsed);
   const changed = nextKey !== selectionKey;
+  if (changed || reason === "open") replay.stop();
   if (changed) stopCurrentPrice();
   selection = parsed;
   selectionKey = nextKey;
@@ -419,6 +467,9 @@ async function closeChart(): Promise<void> {
 }
 
 function selectInterval(interval: CandleInterval, range: ChartDateRange | null = null): void {
+  jump.close();
+  quickInterval.close();
+  if (interval !== selectedInterval || range) replay.stop();
   dateRange = range;
   if (interval === selectedInterval) {
     fitSelectedDateRange();
@@ -436,11 +487,81 @@ function selectInterval(interval: CandleInterval, range: ChartDateRange | null =
 bindIntervalToolbar(elements, selectInterval);
 
 const input: ChartInput = bindChartInput(elements, renderer, priceControls, {
-  get navigation() { return navigation; },
+  get navigation() { return replay.navigation ?? navigation; },
   get candleCount() { return candles.length; },
   get viewport() { return viewport; },
-  clearDateRange() { dateRange = null; },
+  clearDateRange() { if (!replay.navigation) dateRange = null; },
   resetViewport,
+});
+
+const jump = createChartJump({
+  getCandles: () => candles,
+  getZone: () => timezone.value,
+  getInterval: () => selectedInterval,
+  jump(time) {
+    if (!navigation || replay.navigation) return;
+    dateRange = null;
+    input.cancelPan();
+    clearCrosshair();
+    priceControls.reset();
+    navigation.seek(time, selectedInterval);
+    elements.canvas.focus({ preventScroll: true });
+  },
+});
+cancelJump.addEventListener("click", () => {
+  if (navigation?.seekingDate) navigation.setViewport(navigation.viewport);
+});
+const quickInterval = createQuickInterval({
+  supported: () => supportedCandleIntervals(selection?.marketSource),
+  select: selectInterval,
+});
+
+let beforeReplay: { hidden: boolean; range: ChartPriceControls["manualRange"] } | null = null;
+function syncReplay(changedFrom?: number): void {
+  const view = replay.navigation ?? navigation;
+  if (!view) return;
+  if (changedFrom !== undefined) indicators.invalidate(changedFrom);
+  candles = view.candles;
+  viewport = view.viewport;
+  updateWindowTitle();
+  updateViewportControls();
+  scheduleDraw();
+}
+
+const replay = createChartReplay({
+  canvas: elements.canvas,
+  getCandles: () => navigation?.candles ?? [],
+  getViewport: () => viewport,
+  getInterval: () => selectedInterval,
+  getScale: () => renderer.scale,
+  formatTime: time => chartClock.formatter.detail(time).slice(0, 16),
+  onViewChange: syncReplay,
+  onModeChange() {
+    input.cancelPan();
+    drawingController.finishTextEdit();
+    drawingController.cancelInteraction();
+    if (replay.navigation) {
+      beforeReplay = { hidden: drawingController.drawingsHidden, range: priceControls.manualRange };
+      if (navigation?.seekingDate) navigation.setViewport(navigation.viewport);
+      drawingController.setDrawingsHidden(true);
+      priceControls.reset();
+    } else if (beforeReplay) {
+      drawingController.setDrawingsHidden(beforeReplay.hidden);
+      priceControls.reset();
+      const { range } = beforeReplay;
+      if (range && (priceControls.mode !== "log" || range.low > 0)) {
+        priceControls.setManualRange(range);
+      }
+      beforeReplay = null;
+      if (navigation && dateRange) {
+        candles = navigation.candles;
+        viewport = navigation.viewport;
+        fitSelectedDateRange();
+      }
+    }
+    syncReplay();
+    clearCrosshair();
+  },
 });
 
 for (const button of elements.dateRanges) {
@@ -450,6 +571,12 @@ for (const button of elements.dateRanges) {
   });
 }
 elements.retry.addEventListener("click", () => void refreshSelectionFromNative("refresh"));
+document.querySelector("#toggle-reference-history")!.addEventListener("click", () => {
+  if (!selection || !supportsOkxReference(selection.product, selection.marketSource)) return;
+  replay.stop();
+  priceControls.reset();
+  void loadHistory();
+});
 elements.loadOlder.addEventListener("click", () => navigation?.continueLoading());
 
 // Handle F11 before editors and menus consume keyboard events. Escape stays local first.
@@ -479,6 +606,10 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
   event.preventDefault();
+  if (replay.navigation || replay.selecting) {
+    if (!event.repeat) replay.stop();
+    return;
+  }
   if (!event.repeat) void handleWindowShortcut("Escape");
 });
 
@@ -487,6 +618,7 @@ document.addEventListener("drop", (event) => event.preventDefault());
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
+    indicators.close();
     stopCurrentPrice();
     abortHistoryRequest();
     resetViewport();

@@ -25,7 +25,7 @@ export function validStoredRange(value: unknown, now = Date.now()): value is Sto
 
   let previous = 0;
   for (const candle of range.candles) {
-    if (!candle || typeof candle !== "object") return false;
+    if (!candle || typeof candle !== "object" || candle.reference !== undefined) return false;
     const { openTime, open, high, low, close, volume } = candle;
     if (!Number.isSafeInteger(openTime) || openTime <= previous || openTime >= range.before
       || candleBucketStart(openTime, interval) !== openTime

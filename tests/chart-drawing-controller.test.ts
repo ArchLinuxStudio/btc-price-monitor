@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import { drawingJournalPrefix, drawingStorageKey, type ChartDrawing, type DrawingView } from "../src/chart-drawings.ts";
+import { drawingColors } from "../src/chart-drawing-colors.ts";
+import { drawingJournalPrefix, drawingStorageKey, STROKE_POINT_LIMIT, type ChartDrawing, type DrawingView } from "../src/chart-drawings.ts";
 
 // Dispatch the controller's actual DOM event handlers. Canvas painting is covered separately.
 class Control extends EventTarget {
@@ -8,7 +9,9 @@ class Control extends EventTarget {
   textContent = "";
   value = "";
   hidden = true;
-  style = {};
+  disabled = false;
+  attributes = new Map<string, string>();
+  style: Partial<CSSStyleDeclaration> = {};
   offsetWidth = 240;
   offsetHeight = 80;
   captured = new Set<number>();
@@ -17,8 +20,9 @@ class Control extends EventTarget {
   querySelector() { return this; }
   cloneNode() { return new Control(); }
   prepend() {}
-  setAttribute() {}
+  setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   getBoundingClientRect() { return { left: 0, top: 0, width: 600, height: 100 }; }
+  getClientRects() { return this.hidden ? [] : [this.getBoundingClientRect()]; }
   getContext() { return null; }
   setPointerCapture(id: number) { this.captured.add(id); }
   hasPointerCapture(id: number) { return this.captured.has(id); }
@@ -30,16 +34,19 @@ async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2
   const canvas = new Control();
   const status = new Control();
   const undo = new Control(), redo = new Control();
+  const hideAll = new Control();
   const lockAll = new Control(), lockOne = new Control(), remove = new Control();
   const dialog = new Control(), confirm = new Control(), dismiss = new Control();
+  const modal = new Control();
   const editor = new Control(), input = new Control(), save = new Control(), cancel = new Control();
   const controls = new Map([["#drawing-status", status], ["#undo-drawing", undo], ["#redo-drawing", redo],
-    ["#lock-all-drawings", lockAll], ["#lock-selected-drawing", lockOne], ["#delete-drawing", remove],
+    ["#hide-all-drawings", hideAll], ["#lock-all-drawings", lockAll], ["#lock-selected-drawing", lockOne], ["#delete-drawing", remove],
     ["#locked-delete-overlay", dialog], ["#locked-delete-confirm", confirm], ["#locked-delete-cancel", dismiss],
     ["#drawing-text-editor", editor], ["#drawing-text-input", input], ["#drawing-text-save", save], ["#drawing-text-cancel", cancel]]);
   const tools = ["trend", "horizontal", "vertical", "ray", "extended", "channel", "text", "rectangle",
     "arrow", "cross-line", "triangle", "pitchfork", "fib-extension", "fib-time-zone", "trend-fib-time",
-    "date-range", "price-range", "circle", "ellipse", "curve", "brush", "highlighter"].map(name => {
+    "date-range", "price-range", "circle", "ellipse", "curve", "brush", "highlighter", "arrow-marker",
+    "arrow-up", "arrow-down", "rotated-rectangle", "path", "polyline", "arc", "double-curve"].map(name => {
     const button = new Control();
     button.dataset.drawingTool = name;
     return button;
@@ -51,7 +58,7 @@ async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2
   const doc = Object.assign(new EventTarget(), {
     documentElement: { dataset: { theme: "dark" } },
     querySelector: (selector: string) => controls.get(selector) ?? new Control(),
-    querySelectorAll: () => tools,
+    querySelectorAll: (selector: string) => selector === "[data-drawing-tool]" ? tools : [dialog, modal],
   });
   const storage = new Map<string, string>();
   let writeCount = 0;
@@ -75,7 +82,8 @@ async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2
     candles: [1, 2, 3, 4].map(slot => ({ openTime: slot * intervalMs })), intervalMs, low: 100, high: 200,
   };
   const { ChartDrawingController } = await import("../src/chart-drawing-controller.ts");
-  const controller = new ChartDrawingController(canvas as unknown as HTMLCanvasElement, () => view, String, () => {});
+  let axisRefreshes = 0;
+  const controller = new ChartDrawingController(canvas as unknown as HTMLCanvasElement, () => view, String, () => { axisRefreshes++; });
   const key = drawingStorageKey("BTC-USD", "coinbase");
   controller.setMarket("BTC-USD", "coinbase");
   function press(type: string, x: number, y: number, pointerId = 1, shiftKey = false) {
@@ -88,6 +96,12 @@ async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2
     mark: (x: number, y: number) => controller.markCrossLine({ x, y }),
     click: (x: number, y: number) => { press("pointerdown", x, y); press("pointerup", x, y); },
     press, canvas, status, editor, input, writes: () => writeCount,
+    controller, hideAll, modal, undoButton: undo, redoButton: redo, removeButton: remove,
+    axisRefreshes: () => axisRefreshes,
+    toggleHidden: () => hideAll.dispatchEvent(new Event("click")),
+    shortcut: (options: Partial<KeyboardEvent> = {}) => doc.dispatchEvent(Object.assign(
+      new Event("keydown", { cancelable: true }), { key: "h", code: "KeyH", ctrlKey: true, altKey: true }, options,
+    )),
     lockAll: () => lockAll.dispatchEvent(new Event("click")),
     lockOne: () => lockOne.dispatchEvent(new Event("click")),
     remove: () => remove.dispatchEvent(new Event("click")),
@@ -103,6 +117,7 @@ async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2
       win.dispatchEvent(Object.assign(new Event("storage"), { key }));
     },
     escape: () => doc.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" })),
+    key: (key: string) => doc.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key })),
     saved: (): ChartDrawing[] => JSON.parse(storage.get(key) ?? '{"drawings":[]}').drawings,
   };
 }
@@ -161,6 +176,132 @@ test("lock all leaves individual locks intact across markets and guards new draw
   assert.equal(chart.saved()[0].locked, true);
 });
 
+test("hiding clears the drawing canvas and both fixed axis markers, while pan and zoom keep the layer hidden", async t => {
+  let strokes = 0;
+  const context: Partial<CanvasRenderingContext2D> = {
+    setTransform() {}, save() {}, restore() {}, clip() {}, beginPath() {}, rect() {}, moveTo() {}, lineTo() {},
+    setLineDash() {}, arc() {}, fill() {}, fillRect() {}, fillText() {},
+    clearRect() { strokes = 0; }, stroke() { strokes++; },
+    measureText(text) { return { width: text.length * 7 } as TextMetrics; },
+  };
+  const chart = await fixture(t, context);
+  const markers = () => chart.controller.paintAxisMarkers(
+    context as CanvasRenderingContext2D, { width: 680, height: 130 } as DOMRect, [],
+  );
+  chart.mark(150, 35);
+  assert.ok(strokes > 0);
+  assert.equal(markers().length, 2);
+  const refreshes = chart.axisRefreshes();
+  chart.toggleHidden();
+  assert.equal(chart.axisRefreshes(), refreshes + 1);
+  assert.equal(chart.hideAll.attributes.get("aria-pressed"), "true");
+  assert.equal(chart.hideAll.attributes.get("aria-label"), "显示所有图形");
+  assert.equal(chart.press("pointerdown", 150, 35).defaultPrevented, false);
+  chart.press("pointermove", 350, 45);
+  chart.press("pointerup", 350, 45);
+  chart.press("dblclick", 150, 35);
+  chart.controller.render();
+  assert.equal(chart.editor.hidden, true);
+  assert.equal(chart.status.hidden, true);
+  assert.equal(strokes, 0);
+  assert.deepEqual(markers(), []);
+  chart.toggleHidden();
+  assert.equal(chart.hideAll.attributes.get("aria-pressed"), "false");
+  assert.equal(chart.hideAll.attributes.get("aria-label"), "隐藏所有图形");
+  assert.ok(strokes > 0);
+  assert.equal(markers().length, 2);
+  assert.equal(chart.saved()[0].start.price, 165);
+});
+
+test("Ctrl+Alt+H cancels drags and guards hidden drawings without changing locks or either history stack", async t => {
+  const chart = await fixture(t);
+  chart.choose("horizontal");
+  chart.click(50, 25);
+  chart.lockOne();
+  chart.undo();
+  const count = chart.writes();
+  chart.press("pointerdown", 150, 25);
+  chart.press("pointermove", 150, 85);
+  assert.equal(chart.canvas.captured.size, 1);
+  assert.equal(chart.shortcut({ ctrlKey: false }), true);
+  assert.equal(chart.shortcut({ isComposing: true }), true);
+  assert.equal(chart.shortcut(), false);
+  chart.shortcut({ repeat: true });
+  assert.equal(chart.controller.drawingsHidden, true);
+  assert.equal(chart.canvas.captured.size, 0);
+  chart.press("pointerup", 150, 85);
+  assert.equal(chart.removeButton.disabled, true);
+  assert.equal(chart.undoButton.disabled, true);
+  assert.equal(chart.redoButton.disabled, true);
+  chart.remove();
+  chart.undo();
+  chart.redo();
+  chart.shortcut();
+  assert.equal(chart.writes(), count);
+  assert.equal(chart.saved()[0].start.price, 175);
+  assert.equal(chart.undoButton.disabled, false);
+  assert.equal(chart.redoButton.disabled, false);
+  chart.redo();
+  assert.equal(chart.saved()[0].locked, true);
+  chart.click(50, 25);
+  chart.remove();
+  assert.equal(chart.dialog.hidden, false);
+  chart.controller.setDrawingsHidden(true);
+  assert.equal(chart.dialog.hidden, true);
+  chart.answer(true);
+  assert.equal(chart.saved()[0].locked, true);
+});
+
+test("hidden drawings follow the session until choosing an object, tool or valid cross mark", async t => {
+  const chart = await fixture(t);
+  chart.choose("text");
+  chart.click(150, 25);
+  chart.input.value = "注释";
+  assert.equal(chart.shortcut(), true);
+  assert.equal(chart.controller.drawingsHidden, false);
+  chart.controller.setDrawingsHidden(true);
+  assert.equal(chart.saved()[0].text, "注释");
+  assert.equal(chart.editor.hidden, true);
+  chart.lockAll();
+  chart.market("ETH-USD");
+  chart.market("BTC-USD");
+  assert.equal(chart.controller.drawingsHidden, true);
+  let objects: readonly ChartDrawing[] = [];
+  chart.controller.observeObjects(drawings => { objects = drawings; });
+  assert.equal(objects.length, 1);
+  chart.controller.selectObject(objects[0]);
+  assert.equal(chart.controller.drawingsHidden, false);
+  assert.match(chart.status.textContent, /已锁定/);
+  chart.toggleHidden();
+  chart.choose("trend");
+  assert.equal(chart.controller.drawingsHidden, false);
+  chart.click(50, 25);
+  chart.toggleHidden();
+  assert.equal(chart.mark(-20, 50), false);
+  assert.equal(chart.controller.drawingsHidden, true);
+  assert.equal(chart.mark(150, 45), true);
+  assert.equal(chart.controller.drawingsHidden, false);
+  assert.deepEqual(chart.saved().map(drawing => drawing.tool), ["text", "cross-line"]);
+});
+
+test("open dialogs keep drawing shortcuts, Escape and undo from changing the chart", async t => {
+  const chart = await fixture(t);
+  chart.mark(150, 50);
+  chart.modal.hidden = false;
+  const undo = () => chart.shortcut({ key: "z", code: "KeyZ", altKey: false });
+  assert.equal(undo(), true);
+  assert.equal(chart.escape(), true);
+  assert.equal(chart.shortcut(), true);
+  assert.equal(chart.saved().length, 1);
+  assert.equal(chart.removeButton.disabled, false);
+  assert.equal(chart.controller.drawingsHidden, false);
+  chart.modal.hidden = true;
+  assert.equal(chart.escape(), false);
+  assert.equal(chart.removeButton.disabled, true);
+  assert.equal(undo(), false);
+  assert.equal(chart.saved().length, 0);
+});
+
 test("locked removal requires a fresh confirmation and cannot delete a replacement selection", async t => {
   const chart = await fixture(t);
   chart.choose("horizontal");
@@ -191,7 +332,8 @@ test("locked removal requires a fresh confirmation and cannot delete a replaceme
 
 test("Shift constrains drags, two-click lines, and endpoint edits but leaves other tools free", async t => {
   const chart = await fixture(t);
-  for (const [i, tool] of ["trend", "ray", "extended", "channel", "rectangle", "arrow"].entries()) {
+  const tools = ["trend", "ray", "extended", "channel", "rectangle", "arrow", "arrow-marker", "rotated-rectangle"];
+  for (const [i, tool] of tools.entries()) {
     chart.choose(tool);
     if (i % 2) {
       chart.click(50, 20);
@@ -202,7 +344,7 @@ test("Shift constrains drags, two-click lines, and endpoint edits but leaves oth
     chart.press("pointermove", 350, 65);
     chart.shift(true);
     chart.press("pointerup", 350, 65, 1, true);
-    if (tool === "channel") chart.click(150, 80);
+    if (tool === "channel" || tool === "rotated-rectangle") chart.click(150, 80);
     assert.equal(chart.saved()[i].end?.price, tool === "rectangle" ? 135 : 180);
     if (tool !== "rectangle") {
       chart.press("pointerdown", 350, 20);
@@ -291,6 +433,154 @@ function minutePoint(x: number, y: number) {
   return { time: 60_000 + (x - 50) * 600, price: 200 - y };
 }
 
+test("up and down arrows place on one click, move by their tips and retain individual locks", async t => {
+  const chart = await fixture(t, undefined, 60_000);
+  for (const [i, tool] of ["arrow-up", "arrow-down"].entries()) {
+    chart.choose(tool);
+    chart.click(123, 55);
+    assert.deepEqual(chart.saved()[i], { tool, start: minutePoint(123, 55) });
+    chart.press("pointerdown", 123, 55);
+    chart.press("pointerup", 234, 45);
+    chart.lockOne();
+    assert.deepEqual(chart.saved()[i], { tool, start: minutePoint(234, 45), locked: true });
+    assert.equal(chart.press("pointerdown", 234, 45).defaultPrevented, false);
+    chart.press("pointerup", 345, 15);
+    assert.deepEqual(chart.saved()[i].start, minutePoint(234, 45));
+  }
+});
+
+test("a thick arrow can be selected and dragged by its filled interior, away from either edge", async t => {
+  const chart = await fixture(t, undefined, 60_000);
+  chart.choose("arrow-marker");
+  chart.click(110, 40);
+  chart.click(420, 40);
+  chart.escape();
+  assert.equal(chart.press("pointerdown", 245, 40).defaultPrevented, true);
+  chart.press("pointerup", 270, 60);
+  assert.deepEqual(chart.saved(), [{ tool: "arrow-marker", start: minutePoint(135, 60), end: minutePoint(445, 60) }]);
+});
+
+test("double curves need only two endpoints and store two independently draggable controls", async t => {
+  const chart = await fixture(t, undefined, 60_000);
+  chart.choose("double-curve");
+  chart.click(120, 50);
+  chart.click(120, 50);
+  chart.press("pointermove", 220, 50);
+  assert.equal(chart.writes(), 0);
+  chart.click(220, 50);
+  const curve = chart.saved()[0];
+  assert.equal(curve.tool, "double-curve");
+  assert.deepEqual(curve.start, minutePoint(120, 50));
+  assert.deepEqual(curve.end, minutePoint(220, 50));
+  assert.equal(curve.third?.time, curve.start.time);
+  assert.equal(curve.fourth?.time, curve.end?.time);
+  assert.ok(Math.abs(curve.third!.price - 180) < 1e-9);
+  assert.ok(Math.abs(curve.fourth!.price - 120) < 1e-9);
+  chart.press("pointerdown", 120, 20);
+  chart.press("pointerup", 140, 50);
+  chart.press("pointerdown", 220, 80);
+  chart.press("pointerup", 230, 90);
+  assert.deepEqual(chart.saved(), [{ ...curve, third: minutePoint(140, 50), fourth: minutePoint(230, 90) }]);
+  chart.undo();
+  chart.undo();
+  assert.deepEqual(chart.saved(), [curve]);
+});
+
+for (const finish of ["Escape", "Enter", "contextmenu", "dblclick"]) {
+  test(`multi-point paths remove draft vertices and commit a single edit on ${finish}`, async t => {
+    const chart = await fixture(t, undefined, 60_000);
+    chart.choose("path");
+    chart.click(114, 30);
+    chart.click(168, 65);
+    chart.click(344, 25);
+    assert.equal(chart.key("Backspace"), false);
+    chart.click(238, 50);
+    chart.press("pointermove", 270, 45);
+    assert.equal(chart.writes(), 0);
+    if (finish === "dblclick" || finish === "contextmenu") {
+      if (finish === "dblclick") chart.click(239, 51);
+      assert.equal(chart.press(finish, 239, 51).defaultPrevented, true);
+    } else assert.equal(chart.key(finish), false);
+    assert.equal(chart.editor.hidden, true);
+    assert.equal(chart.writes(), 1);
+    const path = { tool: "path", start: minutePoint(114, 30), points: [minutePoint(168, 65), minutePoint(238, 50)] };
+    assert.deepEqual(chart.saved(), [path]);
+    chart.undo();
+    assert.deepEqual(chart.saved(), []);
+    chart.redo();
+    assert.deepEqual(chart.saved(), [path]);
+  });
+}
+
+test("multi-point tools drop one-point and interrupted drafts, snap each leg, and keep open ends editable", async t => {
+  const chart = await fixture(t, undefined, 60_000);
+  chart.choose("path");
+  chart.click(115, 30);
+  chart.escape();
+  chart.choose("polyline");
+  chart.click(115, 30);
+  chart.click(168, 65);
+  chart.market("ETH-USD");
+  chart.market("BTC-USD");
+  assert.equal(chart.writes(), 0);
+  chart.choose("polyline");
+  chart.press("pointerdown", 115, 30);
+  chart.press("pointerup", 170, 65, 1, true);
+  chart.press("pointerdown", 236, 65, 1, true);
+  chart.press("pointerup", 236, 65, 1, true);
+  chart.key("Enter");
+  const [first, second] = chart.saved()[0].points!;
+  assert.equal(first.time, minutePoint(170, 85).time);
+  assert.equal(second.time, minutePoint(236, 85).time);
+  assert.ok(Math.abs(first.price - 115) < 1e-9);
+  assert.equal(second.price, first.price);
+  chart.press("pointerdown", 236, 85);
+  chart.press("pointerup", 238, 15, 1, true);
+  const [unchanged, moved] = chart.saved()[0].points!;
+  assert.deepEqual(unchanged, first);
+  assert.equal(moved.time, minutePoint(238, 17).time);
+  assert.ok(Math.abs(moved.price - 183) < 1e-9);
+});
+
+test("a polyline closes near its start, links both ends on edit, and lets inner vertices move independently", async t => {
+  const chart = await fixture(t, undefined, 60_000);
+  chart.choose("polyline");
+  chart.click(115, 30);
+  chart.click(228, 20);
+  chart.click(185, 75);
+  assert.equal(chart.writes(), 0);
+  chart.click(118, 32);
+  const poly = { tool: "polyline", start: minutePoint(115, 30),
+    points: [minutePoint(228, 20), minutePoint(185, 75), minutePoint(115, 30)] };
+  assert.deepEqual(chart.saved(), [poly]);
+  chart.press("pointerdown", 228, 20);
+  chart.press("pointerup", 185, 75);
+  assert.equal(chart.writes(), 1);
+  chart.press("pointerdown", 228, 20);
+  chart.press("pointerup", 245, 35);
+  chart.press("pointerdown", 115, 30);
+  chart.press("pointerup", 132, 42);
+  assert.deepEqual(chart.saved(), [{ ...poly, start: minutePoint(132, 42),
+    points: [minutePoint(245, 35), minutePoint(185, 75), minutePoint(132, 42)] }]);
+  chart.undo();
+  chart.undo();
+  assert.deepEqual(chart.saved(), [poly]);
+});
+
+test("a path completes at the stored point limit and releases capture without discarding the last vertex", async t => {
+  const chart = await fixture(t, undefined, 60_000);
+  chart.choose("path");
+  chart.click(115, 30);
+  for (let i = 1; i < STROKE_POINT_LIMIT; i++) chart.click(115 + i % 2 * 100, 40);
+  assert.equal(chart.writes(), 0);
+  chart.click(270, 85);
+  assert.equal(chart.canvas.captured.size, 0);
+  assert.equal(chart.writes(), 1);
+  const points = chart.saved()[0].points!;
+  assert.equal(points.length, STROKE_POINT_LIMIT);
+  assert.deepEqual(points[points.length - 1], minutePoint(270, 85));
+});
+
 test("a circle accepts a radius within one candle and selects anywhere on the circumference", async t => {
   const chart = await fixture(t, undefined, 60_000);
   chart.choose("circle");
@@ -311,7 +601,7 @@ test("a circle accepts a radius within one candle and selects anywhere on the ci
   assert.deepEqual(chart.saved(), original);
 });
 
-for (const tool of ["ellipse", "curve"]) {
+for (const tool of ["ellipse", "curve", "rotated-rectangle", "arc"]) {
   test(`${tool} previews a tilted axis and commits only after a non-collinear third point`, async t => {
     const chart = await fixture(t, undefined, 60_000);
     chart.choose(tool);
@@ -559,6 +849,18 @@ test("price range allows a vertical drag and updates only price statistics durin
   assert.deepEqual(chart.saved()[0].end, { time: 3, price: 180 });
   chart.undo();
   assert.deepEqual(chart.saved(), original);
+});
+
+test("the editor uses the same translucent fill and text as a selected note", async t => {
+  const chart = await fixture(t);
+  for (const theme of ["dark", "light"]) {
+    document.documentElement.dataset.theme = theme;
+    chart.press("dblclick", 450, 25);
+    const colors = drawingColors(theme);
+    assert.equal(chart.editor.style.backgroundColor, colors.selectedNote);
+    assert.equal(chart.editor.style.color, colors.labelText);
+    chart.finishText(false);
+  }
 });
 
 test("double-click and the text tool create editable, undoable market annotations only on commit", async t => {
