@@ -160,10 +160,11 @@ export function mergeStockCatalogs(
   return [...merged.values()].sort(compareProducts);
 }
 
-const OKX_ASSET_CLASSES: Readonly<Record<string, ProductAssetClass>> = Object.freeze({
+type OkxAssetClass = Exclude<ProductAssetClass, "index" | "etf">;
+const OKX_ASSET_CLASSES: Readonly<Record<string, OkxAssetClass>> = Object.freeze({
   "1": "crypto", "3": "equity", "4": "commodity", "5": "forex", "6": "bond",
 });
-const ASSET_CLASS_NAMES: Readonly<Record<ProductAssetClass, string>> = Object.freeze({
+const ASSET_CLASS_NAMES: Readonly<Record<OkxAssetClass, string>> = Object.freeze({
   crypto: "加密货币", equity: "股票/ETF/指数", commodity: "商品", forex: "外汇", bond: "债券",
 });
 

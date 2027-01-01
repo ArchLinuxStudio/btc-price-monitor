@@ -94,6 +94,11 @@ export function createChartTimeFormatter(zone: string): ChartTimeFormatter {
       const level = intradayPeriods.findIndex(period => Math.floor(minutes / period) !== Math.floor(preceding / period));
       mark = { label: current.hour + ":" + current.minute, weight: level < 0 ? 0 : intradayPeriods.length - level, major: false };
     }
+    if (previous) {
+      const boundary = current.year !== previous.year ? "year" : current.month !== previous.month ? "month"
+        : current.day !== previous.day ? "day" : undefined;
+      if (boundary) mark = { ...mark, boundary };
+    }
     if (typeof time !== "number") marks.set(time, { epoch, previous: previousEpoch, daily, mark });
     return mark;
   }

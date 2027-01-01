@@ -12,15 +12,28 @@ import { createHistoryStore } from "./candle-history-store.js";
 import { parseChartSelection, serializeChartSelection } from "./chart-selection.js";
 import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 import type { ChartSelection } from "./chart-selection.js";
-import { ChartNavigation } from "./chart-navigation.js";
+import { ChartNavigation, findCandleAt } from "./chart-navigation.js";
 import { createChartJump } from "./chart-jump.js";
 import { createQuickInterval } from "./chart-quick-interval.js";
 import { createChartReplay } from "./chart-replay.js";
+import { createPractice } from "./chart-practice.js";
+import { cashIntradayTime } from "./chart-replay-model.js";
 import { dateRangeViewport, isChartDateRange, rangeInterval, type ChartDateRange } from "./chart-date-range.js";
 import { createChartSidebar } from "./chart-sidebar.js";
+import { createPatternPanel } from "./chart-pattern-panel.js";
+import { createProfilePanel } from "./chart-profile-panel.js";
+import { createChartLevels } from "./chart-levels.js";
 import type { ChartStyle } from "./chart-canvas.js";
 import { createChartClock } from "./chart-clock.js";
 import { ChartDrawingController } from "./chart-drawing-controller.js";
+import { createQuickMeasure } from "./chart-quick-measure.js";
+import { createChartContextMenu, plotShortcut } from "./chart-context-menu.js";
+import { createChartAnchorView } from "./chart-anchor-view.js";
+import { createChartShortcuts } from "./chart-shortcuts.js";
+import { createAppearance } from "./chart-appearance.js";
+import { createChartSnapshot } from "./chart-snapshot.js";
+import { createChartSymbols } from "./chart-symbols.js";
+import { switchInterval } from "./chart-symbol-model.js";
 import { createDrawingPicker } from "./chart-drawing-picker.js";
 import { bindChartToolHints } from "./chart-tool-hints.js";
 import { createChartToolbar } from "./chart-toolbar.js";
@@ -43,6 +56,10 @@ const historyStore = createHistoryStore(tauriApi()?.core?.invoke);
 const DEFAULT_CHART_INTERVAL: CandleInterval = "1d";
 let selection: ChartSelection | null = null;
 let selectionKey: string | null = null;
+// The native snapshot records the monitor's last activation. An explicit
+// chart switch survives a refocus, retry or reconnect with that same snapshot.
+let nativeSelectionKey: string | null = null;
+let selectionRevision = 0;
 let selectedInterval: CandleInterval = DEFAULT_CHART_INTERVAL;
 let dateRange: ChartDateRange | null = null;
 let candles: Candle[] = [];
@@ -63,19 +80,32 @@ const goToDate = document.querySelector<HTMLButtonElement>("#go-to-date")!;
 const cancelJump = document.querySelector<HTMLButtonElement>("#cancel-jump")!;
 const timezone = document.querySelector<HTMLSelectElement>("#chart-timezone")!;
 
+function analysisTime(): number {
+  return selection?.marketSource === "eastmoney" && selectedInterval.endsWith("m")
+    ? cashIntradayTime(Date.now(), candles.at(-1), currentPriceState.quote) : Date.now();
+}
+
 function replayPrice() {
   return { price: candles.at(-1)?.close ?? null, stale: false, syncing: false };
 }
 
 const renderer: ReturnType<typeof createChartRenderer> = createChartRenderer(elements, () => ({
   selection, selectedInterval, candles, viewport, chartStyle,
+  fitPlotWidth(width) {
+    const before = viewport.count;
+    (replay.navigation ?? navigation)?.setPlotWidth(width);
+    if (viewport.count < before) input.cancelPan();
+    return viewport;
+  },
   liveCandles: replay.navigation ? { state: replayPrice() } : liveCandles,
   replaying: !!replay.navigation,
   locatedIndex: replay.navigation ? -1 : navigation?.locatedIndex ?? -1,
   historyStartReached: !replay.navigation && !!navigation?.historyStartReached,
-  chartClock, sidebar, chartToolbar, priceControls, drawingController, indicators,
+  chartClock, sidebar, patterns, profile, levels, practice, chartToolbar, priceControls, drawingController, quickMeasure, indicators, anchors,
 }), () => updateViewportPresentation(!input.panning), currentSourceLabel);
 const { scheduleDraw, schedulePriceLine, drawCurrentPrice, clearCrosshair } = renderer;
+const anchors = createChartAnchorView(elements.canvas, scheduleDraw);
+const shortcuts = createChartShortcuts();
 const indicators = createChartIndicators(elements.stage, scheduleDraw, clearCrosshair);
 const chartClock = createChartClock(scheduleDraw, renderer.tickCountdown);
 const drawingPicker = createDrawingPicker();
@@ -84,16 +114,54 @@ const chartToolbar = createChartToolbar(selectInterval, style => {
   chartStyle = style;
   scheduleDraw();
 }, scheduleDraw);
+const appearance = createAppearance(scheduleDraw);
+const snapshot = createChartSnapshot((includeDrawings, includeLegend) => {
+  if (!selection || !elements.state.hidden || !candles.length) return null;
+  const symbol = productDisplaySymbol(selection.product, selection.marketSource ?? selection.product.venue);
+  const caption = [symbol, chartIntervalLabel(selectedInterval), currentSourceLabel()].join(" · ");
+  const replaying = !!replay.navigation;
+  const image = renderer.snapshot({ caption, replaying, includeDrawings, includeLegend,
+    capturedAt: replaying ? undefined : chartClock.formatter.detail(Date.now()).slice(0, 16) });
+  return image ? { caption, replaying, image } : null;
+});
 const priceControls = new ChartPriceControls(() => renderer.scale, scheduleDraw);
-const drawingController = new ChartDrawingController(elements.canvas, () => {
+function getDrawingView() {
   const crosshairScale = renderer.scale;
   if (!crosshairScale || !candles.length || !elements.state.hidden) return null;
   const { plot, low, high, mode } = crosshairScale;
-  return { plot, low, high, mode, candles, viewport, timeAxisTop: crosshairScale.timeAxisTop,
+  return { plot, low, high, mode, candles, viewport, timeAxisTop: crosshairScale.timeAxisTop, relative: crosshairScale.relative,
     intervalMs: candleIntervalDurationMs(selectedInterval),
     quoteDigits: productPriceDigits(selection?.product) };
-}, time => chartClock.formatter.detail(time), schedulePriceLine);
-const sidebar = createChartSidebar(drawingController, chartClock, indicators);
+}
+const drawingController = new ChartDrawingController(elements.canvas, getDrawingView,
+  time => chartClock.formatter.detail(time), schedulePriceLine);
+const quickMeasure = createQuickMeasure(elements.canvas, getDrawingView, () => selection, () => drawingController.canMeasure);
+const profile = createProfilePanel(scheduleDraw);
+const levels = createChartLevels(document.getElementById("sidebar-levels")!, scheduleDraw);
+const sidebar = createChartSidebar(drawingController, chartClock, indicators, active => {
+  levels.setOpen(active === "levels");
+  elements.stage.classList.toggle("practice-open", active === "practice");
+  if (active === "practice") replay.pause();
+  scheduleDraw();
+});
+const patterns = createPatternPanel({
+  analysisTime,
+  redraw: scheduleDraw,
+  replay: time => replay.startAt(time),
+  locate(time) {
+    const view = replay.navigation ?? navigation;
+    if (!view) return;
+    const index = findCandleAt(view.candles, time, selectedInterval);
+    if (view.candles[index]?.openTime !== time) return;
+    if (!replay.navigation) dateRange = null;
+    input.cancelPan();
+    clearCrosshair();
+    priceControls.reset();
+    const { count } = view.viewport;
+    view.setViewport({ start: index + .5 - count / 2, count });
+    scheduleDraw();
+  },
+});
 const header = createInstrumentHeader(elements, chartToolbar, drawingController);
 const handleWindowShortcut = createWindowShortcut(elements.windowMessage, closeChart);
 const setWindowTitle = createChartTitleUpdater();
@@ -118,6 +186,8 @@ function updateIntervalUi(): void {
 }
 
 function updateInstrumentUi(nextSelection: ChartSelection | null): void {
+  anchors.clear();
+  profile.reset();
   indicators.close();
   drawingController.finishTextEdit();
   dateRange = null;
@@ -145,6 +215,12 @@ function stopLiveCandles(): void {
 }
 
 function abortHistoryRequest(): void {
+  symbols.close();
+  shortcuts.close();
+  appearance.close();
+  snapshot.close();
+  contextMenu.close();
+  quickMeasure.clear();
   jump.close();
   quickInterval.close();
   replay.stop();
@@ -184,7 +260,10 @@ function ensureCurrentPrice(): void {
         currentPriceState = state;
         if (liveCandles) liveCandles.setQuote(state);
         else updateWindowTitle();
-        if (!replay.navigation) schedulePriceLine();
+        if (!replay.navigation) {
+          if (selection?.marketSource === "eastmoney" && selectedInterval.endsWith("m")) scheduleDraw();
+          else schedulePriceLine();
+        }
       },
     });
     currentPriceFeed = feed;
@@ -255,9 +334,17 @@ function fitSelectedDateRange(): void {
   if (target.start !== viewport.start || target.count !== viewport.count) navigation.setViewport(target);
 }
 
+function invalidateStudies(changedFrom?: number): void {
+  if (changedFrom === undefined) return;
+  indicators.invalidate(changedFrom);
+  anchors.invalidate(changedFrom);
+  patterns.invalidate(changedFrom);
+  profile.invalidate(changedFrom);
+}
+
 function syncNavigation(prepended: number, changedFrom?: number): void {
   if (!navigation || replay.navigation) return;
-  if (changedFrom !== undefined) indicators.invalidate(changedFrom);
+  invalidateStudies(changedFrom);
   candles = navigation.candles;
   viewport = navigation.viewport;
   fitSelectedDateRange();
@@ -282,6 +369,9 @@ function resetViewport(): void {
 }
 
 function clearChart(summary: string): void {
+  patterns.reset();
+  profile.clear();
+  levels.clear();
   clearCrosshair();
   renderer.clearScale();
   drawCurrentPrice();
@@ -362,6 +452,8 @@ async function loadHistory(): Promise<void> {
     });
     candles = navigation.candles;
     viewport = navigation.viewport;
+    // Bound keyboard input before the first paint measures the price labels.
+    navigation.setPlotWidth(elements.canvas.clientWidth);
     const selectedNavigation = navigation;
     const live = new ChartLiveCandles({
       interval,
@@ -405,9 +497,11 @@ async function loadHistory(): Promise<void> {
   }
 }
 
-function acceptSelection(value: unknown, reason: "open" | "refresh" | "sync"): void {
+function acceptSelection(value: unknown, reason: "open" | "refresh" | "sync" | "switch"): void {
   const parsed = parseChartSelection(value);
   if (!parsed) {
+    selectionRevision++;
+    nativeSelectionKey = null;
     stopCurrentPrice();
     selection = null;
     selectionKey = null;
@@ -419,14 +513,22 @@ function acceptSelection(value: unknown, reason: "open" | "refresh" | "sync"): v
   }
 
   const nextKey = serializeChartSelection(parsed);
+  if ((reason === "sync" || reason === "refresh") && nextKey === nativeSelectionKey && selection) {
+    if (reason === "refresh") void loadHistory();
+    return;
+  }
+  if (reason !== "switch") nativeSelectionKey = nextKey;
   const changed = nextKey !== selectionKey;
+  if (reason === "switch" && !changed) return;
+  selectionRevision++;
   if (changed || reason === "open") replay.stop();
   if (changed) stopCurrentPrice();
   selection = parsed;
   selectionKey = nextKey;
-  // Reopening the same market from the watchlist also starts on daily candles.
+  // Monitor activation still starts on daily candles, even on a repeated click.
   if (changed || reason === "open") {
-    selectedInterval = DEFAULT_CHART_INTERVAL;
+    selectedInterval = reason === "switch" ? switchInterval(selectedInterval, parsed) : DEFAULT_CHART_INTERVAL;
+    symbols.remember(parsed);
     priceControls.reset();
     updateInstrumentUi(parsed);
   }
@@ -434,9 +536,12 @@ function acceptSelection(value: unknown, reason: "open" | "refresh" | "sync"): v
 }
 
 async function refreshSelectionFromNative(reason: "refresh" | "sync"): Promise<void> {
+  const revision = selectionRevision;
   try {
     const value = await invokeTauri<unknown>("get_chart_selection");
+    if (revision !== selectionRevision) return;
     if (value === null || value === undefined) {
+      nativeSelectionKey = null;
       stopCurrentPrice();
       selection = null;
       selectionKey = null;
@@ -448,6 +553,11 @@ async function refreshSelectionFromNative(reason: "refresh" | "sync"): Promise<v
     }
     acceptSelection(value, reason);
   } catch {
+    if (revision !== selectionRevision) return;
+    if (selection) {
+      if (reason === "refresh") void loadHistory();
+      return;
+    }
     stopCurrentPrice();
     abortHistoryRequest();
     clearChart("无法连接图表窗口接口");
@@ -456,6 +566,7 @@ async function refreshSelectionFromNative(reason: "refresh" | "sync"): Promise<v
 }
 
 async function closeChart(): Promise<void> {
+  selectionRevision++;
   stopCurrentPrice();
   abortHistoryRequest();
   resetViewport();
@@ -479,6 +590,8 @@ function selectInterval(interval: CandleInterval, range: ChartDateRange | null =
   if (!supportedCandleIntervals(selection?.marketSource)
     .some(({ value }) => value === interval)) return;
   selectedInterval = interval;
+  anchors.clear();
+  profile.reset();
   priceControls.reset();
   updateIntervalUi();
   void loadHistory();
@@ -520,16 +633,22 @@ let beforeReplay: { hidden: boolean; range: ChartPriceControls["manualRange"] } 
 function syncReplay(changedFrom?: number): void {
   const view = replay.navigation ?? navigation;
   if (!view) return;
-  if (changedFrom !== undefined) indicators.invalidate(changedFrom);
+  if (changedFrom === 0) quickMeasure.clear();
+  // Scrubbing can replace the replay navigation between paints.
+  if (replay.navigation && renderer.scale) view.setPlotWidth(renderer.scale.plot.width);
+  invalidateStudies(changedFrom);
   candles = view.candles;
   viewport = view.viewport;
+  if (replay.navigation) practice.advance();
   updateWindowTitle();
   updateViewportControls();
   scheduleDraw();
 }
 
 const replay = createChartReplay({
+  analysisTime,
   canvas: elements.canvas,
+  getZone: () => timezone.value,
   getCandles: () => navigation?.candles ?? [],
   getViewport: () => viewport,
   getInterval: () => selectedInterval,
@@ -537,6 +656,13 @@ const replay = createChartReplay({
   formatTime: time => chartClock.formatter.detail(time).slice(0, 16),
   onViewChange: syncReplay,
   onModeChange() {
+    contextMenu.close();
+    sidebar.closePractice();
+    practice.reset();
+    anchors.setReplay(!!replay.navigation);
+    profile.setReplay(!!replay.navigation);
+    patterns.reset();
+    quickMeasure.clear();
     input.cancelPan();
     drawingController.finishTextEdit();
     drawingController.cancelInteraction();
@@ -564,6 +690,63 @@ const replay = createChartReplay({
   },
 });
 
+const practice = createPractice({
+  frame() {
+    const view = replay.navigation;
+    if (!view || !selection) return null;
+    return { candles: view.candles, selection, interval: selectedInterval, ended: replay.ended,
+      formatTime: chartClock.formatter.detail };
+  },
+  pause: replay.pause, step: replay.step, redraw: scheduleDraw,
+  locate(trade) {
+    const view = replay.navigation;
+    if (!view) return;
+    input.cancelPan();
+    clearCrosshair();
+    priceControls.reset();
+    const { count } = view.viewport;
+    const center = trade.exitIndex - trade.entryIndex < count * .8
+      ? (trade.entryIndex + trade.exitIndex) / 2 : trade.exitIndex;
+    view.setViewport({ start: center + .5 - count / 2, count });
+  },
+});
+
+const symbols = createChartSymbols({
+  canvas: elements.canvas,
+  interval: () => selectedInterval,
+  current: () => selection,
+  canStep: () => !replay.navigation && !replay.selecting && !input.panning && drawingController.canMeasure,
+  select: next => acceptSelection(next, "switch"),
+});
+
+const contextMenu = createChartContextMenu({
+  analysisTime,
+  canvas: elements.canvas, drawingController, resetViewport,
+  getContext() {
+    const view = getDrawingView();
+    if (!view || !selection?.marketSource || input.panning || replay.selecting) return null;
+    return { view, selection, interval: selectedInterval, replaying: !!replay.navigation };
+  },
+  formatTime: time => chartClock.formatter.detail(time),
+  setAnchor: anchors.set,
+  hasProfileStart: profile.hasStart,
+  setProfile(time, end) {
+    profile.setEndpoint(time, end);
+    sidebar.showProfile();
+  },
+  startReplay: time => replay.startAt(time),
+  startPractice(time) {
+    replay.startAt(time);
+    if (replay.navigation) sidebar.showPractice();
+  },
+  fillPractice(field, price) {
+    if (!replay.navigation) return;
+    sidebar.showPractice();
+    practice.fill(field, price);
+  },
+  getPointer: () => renderer.pointer,
+});
+
 for (const button of elements.dateRanges) {
   button.addEventListener("click", () => {
     const range = button.dataset.chartRange;
@@ -579,6 +762,17 @@ document.querySelector("#toggle-reference-history")!.addEventListener("click", (
 });
 elements.loadOlder.addEventListener("click", () => navigation?.continueLoading());
 
+function openChartTool(tool: typeof appearance | typeof snapshot) {
+  if (input.panning) return;
+  replay.pause();
+  clearCrosshair();
+  tool.open();
+}
+document.getElementById("show-chart-appearance")!.addEventListener("click", () => openChartTool(appearance));
+for (const id of ["show-chart-snapshot", "snapshot-menu"]) {
+  document.getElementById(id)!.addEventListener("click", () => openChartTool(snapshot));
+}
+
 // Handle F11 before editors and menus consume keyboard events. Escape stays local first.
 window.addEventListener("keydown", (event) => {
   if (event.key !== "F11" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -587,20 +781,58 @@ window.addEventListener("keydown", (event) => {
 }, true);
 
 document.addEventListener("keydown", (event) => {
+  if (!input.panning && (symbols.handleKey(event) || shortcuts.handleKey(event))) return;
   if (event.target instanceof HTMLTextAreaElement) return;
   if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.isComposing
     && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) {
-    if (event.code === "KeyL") {
+    if (event.code === "KeyO" || event.code === "KeyS") {
+      const busy = '[role="dialog"],[role="alertdialog"],[role="menu"],#drawing-text-editor';
+      if (event.defaultPrevented || Array.from(document.querySelectorAll(busy)).some(node => node.getClientRects().length)) return;
       event.preventDefault();
-      if (!event.repeat) priceControls.toggleLog();
+      if (!event.repeat) openChartTool(event.code === "KeyO" ? appearance : snapshot);
+      return;
+    }
+    const axisKey = event.code === "KeyL" || event.code === "KeyP";
+    const marker = plotShortcut(event);
+    const panel = event.code === "KeyJ" ? "patterns" : event.code === "KeyB" ? "profile"
+      : event.code === "KeyK" ? "levels" : event.code === "KeyT" ? "practice" : null;
+    if ((!marker && !axisKey && !panel) || (replay.selecting && panel !== "practice") || event.defaultPrevented) return;
+    const dialogs = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
+    if (Array.from(dialogs).some(panel => panel.getClientRects().length)) return;
+    if (panel) {
+      event.preventDefault();
+      if (!event.repeat && !input.panning) {
+        if (panel === "practice" && !replay.navigation) {
+          replay.startRecent();
+          if (!replay.navigation) return;
+        }
+        sidebar.toggle(panel);
+      }
+      return;
+    }
+    if (axisKey) {
+      event.preventDefault();
+      if (!event.repeat) {
+        if (event.code === "KeyP") priceControls.togglePercent();
+        else priceControls.toggleLog();
+      }
+      return;
+    }
+    if (!marker) return;
+    if (marker === "reset") {
+      event.preventDefault();
+      if (!event.repeat) resetViewport();
       return;
     }
     const crosshairPointer = renderer.pointer;
-    if (event.code === "KeyC" && !event.repeat && crosshairPointer && !input.panning) {
+    if (!event.repeat && crosshairPointer && !input.panning) {
       const bounds = elements.canvas.getBoundingClientRect();
-      if (drawingController.markCrossLine({
+      if (drawingController.markLine({
         x: crosshairPointer.clientX - bounds.left, y: crosshairPointer.clientY - bounds.top,
-      })) event.preventDefault();
+      }, marker)) {
+        quickMeasure.clear();
+        event.preventDefault();
+      }
       return;
     }
   }

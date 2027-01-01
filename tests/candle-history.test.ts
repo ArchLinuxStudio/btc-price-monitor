@@ -80,6 +80,7 @@ test("exposes only intervals supported for the selected source", () => {
   assert.deepEqual(intervals("bybit"), ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "12h", "1d", "1w"]);
   assert.deepEqual(intervals("okx"), intervals("bybit"));
   assert.deepEqual(intervals("bitget"), ["1m", "15m", "1h", "4h", "1d"]);
+  assert.deepEqual(intervals("eastmoney"), ["1m", "5m", "15m", "30m", "1d", "1w"]);
   assert.deepEqual(intervals(null), []);
   assert.deepEqual(intervals("bitfinex"), []);
   assert.equal(candleIntervalLabel("15m"), "15分");
@@ -93,6 +94,26 @@ test("exposes only intervals supported for the selected source", () => {
     () => candleIntervalLabel("11m" as CandleInterval),
     (error: unknown) => error instanceof CandleHistoryError && error.code === "invalid-interval",
   );
+});
+
+test("Eastmoney uses distinct cache keys and rejects mismatched cash symbols before native IPC", async () => {
+  for (const [id, symbol] of [["DJIA-INDEX", "100.DJIA"], ["DIA-ETF", "107.DIA"]]) {
+    const product = inferProduct(id)!;
+    const requests: string[] = [];
+    const transport = nativeHistory(async (_cmd, { request }) => {
+      const { series, kind } = request as { series: string; kind: string };
+      assert.deepEqual(JSON.parse(series), ["eastmoney", symbol, id, "1d"]);
+      requests.push(kind);
+      return { candles: [], nextBefore: 0 };
+    });
+    const options = { product, marketSource: "eastmoney", interval: "1d" } as const;
+    await nativeLoader(options, undefined, transport)();
+    await nativeRecent(options, transport);
+    await rejectsWithCode(nativeRecent({ ...options, interval: "1h" }, transport), "invalid-interval");
+    await rejectsWithCode(nativeRecent({ ...options, product: { ...product, eastmoneySymbol: "100.SPX" } }, transport), "missing-symbol");
+    await rejectsWithCode(nativeRecent({ ...options, marketSource: "coinbase" }, transport), "invalid-product");
+    assert.deepEqual(requests, ["history", "recent"]);
+  }
 });
 
 test("Bitget CFD uses the same bid-side endpoint for all chart intervals and UTC daily opens", async () => {
@@ -713,7 +734,7 @@ test("wraps ordinary transport failures without changing abort failures", async 
 });
 
 test("all declared market sources remain covered by the strict source boundary", () => {
-  assert.deepEqual(MARKET_VENUES.map(candleSourceLabel), ["Coinbase", null, null, null, "Bybit", "Gate", "OKX", "Bitget"]);
+  assert.deepEqual(MARKET_VENUES.map(candleSourceLabel), ["Coinbase", null, null, null, "Bybit", "Gate", "OKX", "Bitget", "东财·延时"]);
 });
 
 test("history pages use exclusive older windows for every provider and interval", async () => {

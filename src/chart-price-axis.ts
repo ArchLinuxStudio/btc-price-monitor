@@ -9,6 +9,53 @@ const MAX_PRICE_TICKS = 256;
 const NICE_STEP_MULTIPLIERS = [1, 2, 2.5, 4, 5, 10] as const;
 const preciseFormats = new Map<number, Intl.NumberFormat>();
 
+export type RelativeMode = "percent" | "indexed";
+export interface RelativeAxis {
+  readonly kind: RelativeMode;
+  readonly base: number;
+  readonly digits: number;
+}
+
+/** Only labels and grid intervals change. Every canvas still projects actual prices. */
+export function relativeAxis(kind: RelativeMode | undefined, base: number, range: ChartPriceRange, height: number): RelativeAxis | undefined {
+  if (!kind || range.mode === "log" || !Number.isFinite(base) || base <= 0 || !Number.isFinite(range.high / base * 100)) return;
+  const span = (range.high - range.low) / base * 100;
+  if (!(span > 0)) return;
+  const step = span / Math.max(1, Math.min(MAX_PRICE_TICKS, height / PRICE_TICK_SPACING));
+  const digits = Math.min(14, Math.max(2, Math.ceil(-Math.log10(step)) + 1));
+  return { kind, base, digits };
+}
+
+function relativeValue(price: number, { base, kind }: RelativeAxis): number {
+  return kind === "percent" ? (price - base) / base * 100 : price / base * 100;
+}
+
+export function formatScaleLabel(
+  price: number, range: ChartPriceRange & { relative?: RelativeAxis }, height: number, quoteDigits?: number,
+): string {
+  const axis = range.relative;
+  if (!axis) return formatAxisPrice(price, range, height, quoteDigits);
+  const value = relativeValue(price, axis);
+  if (!Number.isFinite(value)) return "—";
+  const amount = Math.abs(value);
+  const text = amount >= 1e9 || (amount > 0 && amount < 1e-13 && axis.kind === "indexed")
+    ? amount.toExponential(3) : amount.toFixed(axis.digits);
+  if (axis.kind === "indexed") return text;
+  const sign = Number(text) === 0 ? "" : value < 0 ? "−" : "+";
+  return sign + text + "%";
+}
+
+export function scalePriceTicks(range: ChartPriceRange & { relative?: RelativeAxis }, height: number): readonly number[] {
+  const { low, high, mode, relative } = range;
+  if (!relative) return chartPriceTicks(low, high, height, mode);
+  const from = relativeValue(low, relative), to = relativeValue(high, relative);
+  if (!(to > from)) return [low];
+  const ticks = linearTicks(from, to, height, true);
+  const prices = ticks.map(value => relative.kind === "percent"
+    ? relative.base + relative.base * (value / 100) : relative.base * (value / 100));
+  return prices.filter((price, i) => price > 0 && price >= low && price <= high && (!i || price < prices[i - 1]));
+}
+
 /** Align decimals down the scale and add precision as a manual zoom narrows. */
 export function formatAxisPrice(price: number, range?: ChartPriceRange, height = PRICE_TICK_SPACING, quoteDigits?: number): string {
   if (price === 0) return (0).toFixed(quoteDigits ?? 2);
@@ -74,13 +121,18 @@ export function chartPriceTicks(low: number, high: number, height: number, mode:
 
   const targetCount = Math.max(2, Math.min(MAX_PRICE_TICKS, height / PRICE_TICK_SPACING + 1));
   if (mode === "log") return logarithmicTicks(low, high, height, targetCount);
-  const intervals = targetCount - 1;
+  return linearTicks(low, high, height, false);
+}
+
+function linearTicks(low: number, high: number, height: number, signed: boolean): number[] {
+  const intervals = Math.max(1, Math.min(MAX_PRICE_TICKS - 1, height / PRICE_TICK_SPACING));
   const span = high - low;
+  const floor = Math.max(Math.abs(high), Math.abs(low)) * Number.EPSILON;
   // Divide first only when subtraction overflows. The precision floor keeps
   // adjacent tick indices distinguishable even for a very narrow large-price range.
   const rawStep = Math.max(
     Number.MIN_VALUE,
-    high * Number.EPSILON,
+    floor,
     Math.min(Number.MAX_VALUE, Number.isFinite(span) ? span / intervals : high / intervals - low / intervals),
   );
   const [coefficientText, exponentText] = rawStep.toExponential().split("e");
@@ -93,7 +145,7 @@ export function chartPriceTicks(low: number, high: number, height: number, mode:
   // Keep the same numerical precision floor and work bound on huge canvases.
   if (lower !== undefined && coefficient - lower < multiplier - coefficient && Number.isFinite(span)) {
     const lowerStep = Number(`${lower}e${exponent}`);
-    if (lowerStep >= high * Number.EPSILON && span / lowerStep <= Math.min(MAX_PRICE_TICKS - 1, height / MIN_LINEAR_TICK_SPACING)) {
+    if (lowerStep >= floor && span / lowerStep <= Math.min(MAX_PRICE_TICKS - 1, height / MIN_LINEAR_TICK_SPACING)) {
       multiplier = lower;
     }
   }
@@ -111,7 +163,7 @@ export function chartPriceTicks(low: number, high: number, height: number, mode:
     // Decimal construction avoids both 10 ** -324 underflow and multiplication
     // noise that would otherwise exclude a boundary tick such as 0.3.
     const price = Number(`${index * multiplier}e${exponent}`);
-    if (price < low || price <= 0) break;
+    if (price < low || (!signed && price <= 0)) break;
     if (!Number.isFinite(price) || price > high) continue;
     const previous = ticks.at(-1);
     if (previous === undefined || price < previous) ticks.push(price);

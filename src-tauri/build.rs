@@ -35,6 +35,8 @@ fn main() {
             "cancel_market_history",
             "get_autostart_enabled",
             "set_autostart_enabled",
+            "get_game_compatibility",
+            "set_game_compatibility",
             "get_system_metrics",
             "get_temperature_status",
             "get_drawing_sync_config",

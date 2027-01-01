@@ -52,7 +52,7 @@ export class ChartCurrentPrice {
     const previous = this.last;
     if (stale === previous.stale && quote?.source === previous.quote?.source
       && quote?.price === previous.quote?.price && quote?.receivedAt === previous.quote?.receivedAt
-      && quote?.exchangeAt === previous.quote?.exchangeAt) return;
+      && quote?.exchangeAt === previous.quote?.exchangeAt && quote?.marketClosed === previous.quote?.marketClosed) return;
     this.last = { quote, stale };
     this.options.onChange(this.last);
   }

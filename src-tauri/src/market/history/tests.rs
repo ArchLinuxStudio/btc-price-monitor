@@ -12,6 +12,7 @@ fn series(source: &str, interval: &str) -> String {
         "gate" => ("MU_USDT", "MU-USDT-PERP"),
         "okx" => ("BTC-USDT-SWAP", "BTC-USDT-CRYPTO-PERP"),
         "bitget" => ("EURUSD", "EUR-USD-CFD"),
+        "eastmoney" => ("100.DJIA", "DJIA-INDEX"),
         _ => panic!("unknown test source"),
     };
     json!([source, symbol, id, interval]).to_string()
@@ -30,6 +31,9 @@ fn scoped_history_only_accepts_supported_series_and_request_fields() {
         r#"["bybit","MUUSDT&start=0","MU-USDT-PERP","1m"]"#,
         r#"["gate","MU_USDT","AAPL-USDT-PERP","1m"]"#,
         r#"["bitget","EURUSD","EUR-USD-CFD","5m"]"#,
+        r#"["eastmoney","100.DJIA","DIA-ETF","1d"]"#,
+        r#"["eastmoney","107.DIA","DIA-ETF","1h"]"#,
+        r#"["eastmoney","107.DIA&fqt=2","DIA-ETF","1d"]"#,
         r#"["kraken","BTC/USD","BTC-USD","1h"]"#,
     ] {
         assert!(Target::parse(key).is_err(), "{key}");
@@ -41,7 +45,7 @@ fn scoped_history_only_accepts_supported_series_and_request_fields() {
 }
 
 #[test]
-fn all_47_source_intervals_use_exact_tokens_and_exclusive_page_bounds() {
+fn all_53_source_intervals_use_exact_tokens_and_exclusive_page_bounds() {
     let mut checked = 0;
     for (source, key, mapping) in [
         ("coinbase", "granularity", "1m:60 5m:300 15m:900 30m:900 1h:3600 4h:3600 6h:21600 1d:86400 1w:86400"),
@@ -49,6 +53,7 @@ fn all_47_source_intervals_use_exact_tokens_and_exclusive_page_bounds() {
         ("gate", "interval", "1m:1m 5m:5m 15m:15m 30m:30m 1h:1h 4h:4h 8h:8h 1d:1d 1w:1w"),
         ("okx", "bar", "1m:1m 3m:3m 5m:5m 15m:15m 30m:30m 1h:1H 2h:2H 4h:4H 6h:6Hutc 12h:12Hutc 1d:1Dutc 1w:1Wutc"),
         ("bitget", "interval", "1m:1m 15m:15m 1h:1h 4h:4h 1d:1d"),
+        ("eastmoney", "klt", "1m:1 5m:5 15m:15 30m:30 1d:101 1w:102"),
     ] {
         for pair in mapping.split_whitespace() {
             let (interval, expected) = pair.split_once(':').unwrap();
@@ -92,13 +97,22 @@ fn all_47_source_intervals_use_exact_tokens_and_exclusive_page_bounds() {
                         assert_eq!(args["endTime"], (w.end + 1).to_string());
                         assert_eq!(args["limit"], if interval == "1d" { "90" } else { "100" });
                     }
+                    "eastmoney" => {
+                        assert_eq!(url.host_str(), Some("push2his.eastmoney.com"));
+                        assert_eq!(url.path(), "/api/qt/stock/kline/get");
+                        assert_eq!(args["secid"], "100.DJIA");
+                        assert_eq!(args["fqt"], "0");
+                        let offset = if target.period < DAY { DAY } else { 0 };
+                        let day = chrono::DateTime::from_timestamp_millis(w.end + offset).unwrap();
+                        assert_eq!(args["end"], day.format("%Y%m%d").to_string());
+                    }
                     _ => unreachable!(),
                 }
             }
             checked += 1;
         }
     }
-    assert_eq!(checked, 47);
+    assert_eq!(checked, 53);
 }
 
 fn response(source: &str, times: impl Iterator<Item = i64>) -> Value {
@@ -510,12 +524,157 @@ fn origin_requires_an_exact_trade_or_matching_contract_creation_time() {
     assert_eq!(request::gate_creation(&gate, "AMD_USDT"), None);
 }
 
+fn utc(label: &str) -> i64 {
+    chrono::DateTime::parse_from_rfc3339(label)
+        .unwrap()
+        .timestamp_millis()
+}
+
+#[test]
+fn eastmoney_uses_session_dates_and_verified_etf_shares() {
+    let daily = Target::parse(r#"["eastmoney","107.DIA","DIA-ETF","1d"]"#).unwrap();
+    let weekly = Target::parse(r#"["eastmoney","107.DIA","DIA-ETF","1w"]"#).unwrap();
+    let before = utc("2026-12-28T00:00:00Z");
+    let daily_window = Window::new(&daily, Some(before), before, false).unwrap();
+    let weekly_window = Window::new(&weekly, Some(before), before, false).unwrap();
+    let mut raw = json!({"rc":0,"data":{"market":107,"code":"DIA","klines":[
+        "2026-12-28,502.970,504.080,504.750,502.330,1702543,857975664.000",
+        "2026-12-24,502.220,504.530,504.790,501.620,1342605,676704880.000"
+    ]}});
+    let page = payload::page(&daily, &daily_window, &raw).unwrap();
+    assert_eq!(page.candles.len(), 1);
+    assert_eq!(page.next_before, before - 4 * DAY);
+    assert_eq!(page.history_complete, None);
+    assert_eq!(page.candles[0].volume, Some(1_342_605.0));
+    raw["data"]["klines"] =
+        json!(["2026-12-24,496.620,504.530,504.790,495.155,6944534,3463860768.000"]);
+    let week = payload::page(&weekly, &weekly_window, &raw).unwrap();
+    assert_eq!(week.next_before, before - WEEK);
+    assert_eq!(week.candles[0].volume, Some(6_944_534.0));
+    raw["data"]["klines"] = json!([]);
+    let empty = payload::page(&weekly, &weekly_window, &raw).unwrap();
+    assert_eq!(empty.history_complete, Some(true));
+    let recent = Window::new(&daily, None, before, true).unwrap();
+    assert_eq!(
+        payload::page(&daily, &recent, &raw)
+            .unwrap()
+            .history_complete,
+        Some(false)
+    );
+}
+
+#[test]
+fn eastmoney_intraday_uses_chinese_end_labels_and_bounds_the_opening_exception() {
+    let key = series("eastmoney", "1m");
+    let index = Target::parse(&key).unwrap();
+    let etf = Target::parse(r#"["eastmoney","107.DIA","DIA-ETF","1m"]"#).unwrap();
+    let now = utc("2026-12-30T00:00:00Z");
+    let raw = json!({"rc":0,"data":{"market":100,"code":"DJIA","klines":[
+        "2026-12-30 05:00,50468.67,50455.94,50468.67,50450.59,122902665,0.00",
+        "2026-12-29 22:31,50456.11,50476.91,50476.91,50472.86,14143702,0.00"
+    ]}});
+    let latest = Window::new(&index, None, now, false).unwrap();
+    assert_eq!(latest.capacity, 390);
+    let page = payload::page(&index, &latest, &raw).unwrap();
+    assert_eq!(page.next_before, utc("2026-12-29T14:30:00Z"));
+    assert_eq!(page.candles[1].open_time, utc("2026-12-29T20:59:00Z"));
+    assert_eq!(page.candles[0].low, 50456.11);
+    assert!(page.candles.iter().all(|c| c.volume.is_none()));
+    let older = Window::new(&index, Some(page.next_before), now, false).unwrap();
+    let exhausted = payload::page(&index, &older, &raw).unwrap();
+    assert_eq!(exhausted.next_before, 0);
+    assert_eq!(exhausted.history_complete, Some(false));
+    let summer = json!("2026-06-01 21:31,108,102,104,100,0,0");
+    let bar = eastmoney::candle(&index, &summer).unwrap();
+    assert_eq!(bar.high, 108.0);
+    assert_eq!(bar.open_time, utc("2026-06-01T13:30:00Z"));
+    assert!(eastmoney::candle(&etf, &summer).is_none());
+    assert!(eastmoney::candle(&index, &json!("2026-06-01 21:32,108,102,104,100,0,0")).is_none());
+    assert!(eastmoney::candle(&index, &json!("2026-06-01 21:31,101,108,104,100,0,0")).is_none());
+}
+
+#[test]
+fn eastmoney_rejects_other_listings_malformed_or_unaligned_pages() {
+    let target = Target::parse(r#"["eastmoney","107.DIA","DIA-ETF","5m"]"#).unwrap();
+    let window = Window::new(&target, None, utc("2026-12-30T00:00:00Z"), false).unwrap();
+    let good = "2026-12-29 22:35,503.600,503.960,504.170,503.580,160398,80811667.000";
+    let mut raw = json!({"rc":0,"data":{"market":107,"code":"DIA","klines":[good]}});
+    let page = payload::page(&target, &window, &raw).unwrap();
+    assert_eq!(page.next_before, utc("2026-12-29T14:30:00Z"));
+    for (key, value) in [
+        ("market", json!(100)),
+        ("code", json!("DJIA")),
+        ("klines", json!({})),
+    ] {
+        let mut other = raw.clone();
+        other["data"][key] = value;
+        assert!(payload::page(&target, &window, &other).is_err());
+    }
+    for bad in [
+        good.replace("22:35", "22:34"),
+        good.replace("160398", "-1"),
+        good.replace("503.960", "NaN"),
+        good.replace("504.170", "501"),
+        "2026-12-29".to_owned(),
+    ] {
+        raw["data"]["klines"] = json!([good, bad]);
+        assert_eq!(
+            payload::page(&target, &window, &raw).unwrap_err().code,
+            "malformed-response"
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires public Eastmoney connectivity"]
+async fn live_eastmoney_chart_history() {
+    let client = Market::new().unwrap().clients.current();
+    for (symbol, id) in [("100.DJIA", "DJIA-INDEX"), ("107.DIA", "DIA-ETF")] {
+        for interval in ["1d", "1w", "1m", "5m", "15m", "30m"] {
+            let series = json!(["eastmoney", symbol, id, interval]).to_string();
+            let mut before = None;
+            let mut kinds = vec![Kind::History];
+            if matches!(interval, "1d" | "1w" | "5m") {
+                kinds.push(Kind::History);
+            }
+            if interval == "1d" {
+                kinds.push(Kind::Recent);
+            }
+            for kind in kinds {
+                if matches!(kind, Kind::Recent) {
+                    before = None;
+                }
+                let request = HistoryRequest {
+                    id: 1,
+                    series: series.clone(),
+                    kind,
+                    before,
+                };
+                let HistoryReply::Page(page) = query(&client, request).await.unwrap() else {
+                    panic!("Expected an Eastmoney candle page");
+                };
+                eprintln!(
+                    "{symbol} {interval} before={before:?} bars={}",
+                    page.candles.len()
+                );
+                assert!(!page.candles.is_empty());
+                assert!(page.candles.iter().all(|bar| bar.valid_prices()
+                    && bar.volume.is_some() == (id == "DIA-ETF")
+                    && before.is_none_or(|b| bar.open_time < b)));
+                assert_eq!(page.next_before, page.candles[0].open_time);
+                before = Some(page.next_before);
+                tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            }
+        }
+    }
+}
+
 // The combined history used by the public chart is outside the documented
 // trading API. Exercise both sides of the boundary with the app's HTTP client.
 #[tokio::test]
 #[ignore = "requires public OKX connectivity"]
 async fn live_okx_reference_boundary() {
-    let client = Market::new().unwrap().client;
+    let client = Market::new().unwrap().clients.current();
     let series = r#"["okx","NVDA-USDT-SWAP","NVDA-USDT-PERP","1d"]"#;
     let mut before = 1_772_928_000_000; // 2026-03-08 UTC, after listing
     for (id, kind) in [

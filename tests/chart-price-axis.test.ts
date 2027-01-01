@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { chartPriceTicks, formatAxisPrice } from "../src/chart-price-axis.ts";
+import { chartPriceTicks, formatAxisPrice, formatScaleLabel, relativeAxis, scalePriceTicks } from "../src/chart-price-axis.ts";
+import { visibleCloses } from "../src/chart-guides.ts";
 import { autoPriceRange, panPriceRange, priceToY, yToPrice, zoomPriceRange } from "../src/chart-price-scale.ts";
 
 test("forex axis and crosshair keep quote precision and distinguish ticks at high zoom", () => {
@@ -14,6 +15,54 @@ test("forex axis and crosshair keep quote precision and distinguish ticks at hig
 });
 
 const plot = { top: 10, height: 600 };
+
+test("percentage and indexed scales use the first visible close and maintain the same raw price projection", () => {
+  const range = { low: 60, high: 100 };
+  const percent = { ...range, relative: relativeAxis("percent", 80, range, 300) };
+  const indexed = { ...range, relative: relativeAxis("indexed", 80, range, 300) };
+  assert.deepEqual([60, 80, 90].map(value => formatScaleLabel(value, percent, 300)), ["−25.00%", "0.00%", "+12.50%"]);
+  assert.deepEqual([60, 80, 90].map(value => formatScaleLabel(value, indexed, 300)), ["75.00", "100.00", "112.50"]);
+  for (const scale of [percent, indexed]) {
+    const ticks = scalePriceTicks(scale, 300);
+    assert.ok(ticks.includes(80));
+    assertVisibleTicks(ticks, 60, 100);
+    for (const price of ticks) near(yToPrice(priceToY(price, plot, scale), plot, range), price);
+    assert.equal(formatAxisPrice(90, scale, 300), formatAxisPrice(90, range, 300));
+  }
+  assert.equal(relativeAxis("percent", 80, { ...range, mode: "log" }, 300), undefined);
+  for (const invalid of [0, -1, NaN, Infinity]) assert.equal(relativeAxis("indexed", invalid, range, 300), undefined);
+});
+
+test("relative ticks stay distinct for small FX moves and windows entirely below the base", () => {
+  for (const [low, high, base] of [[7.12341, 7.12343, 7.12342], [40, 65, 100], [2e-9, 7e-9, 5e-9]]) {
+    for (const kind of ["percent", "indexed"] as const) {
+      const range = { low, high, relative: relativeAxis(kind, base, { low, high }, 600) };
+      const ticks = scalePriceTicks(range, 600);
+      assert.ok(ticks.length > 6);
+      assertVisibleTicks(ticks, low, high);
+      const labels = ticks.map(tick => formatScaleLabel(tick, range, 600, 5));
+      assert.equal(new Set(labels).size, ticks.length);
+      if (kind === "percent" && high < base) assert.ok(labels.every(label => label.startsWith("−")));
+    }
+  }
+});
+
+test("visible mean ignores blank slots, clipped centers and unrevealed bars, separating reference data", () => {
+  const bars = [8, 12, 100, 120, 500].map((close, i) => ({
+    openTime: i * 60_000, open: close, high: close, low: close, close,
+    reference: i < 2 ? true as const : undefined,
+  }));
+  assert.deepEqual(visibleCloses(bars, { start: 0.6, count: 3 }, true), {
+    base: bars[1], mean: { price: 110, reference: false, mixed: true },
+  });
+  assert.deepEqual(visibleCloses(bars, { start: -4, count: 6 }, true), {
+    base: bars[0], mean: { price: 10, reference: true, mixed: false },
+  });
+  assert.deepEqual(visibleCloses(bars.slice(0, 3), { start: 2, count: 3 }, true), {
+    base: bars[2], mean: { price: 100, reference: false, mixed: false },
+  });
+  assert.equal(visibleCloses(bars, { start: 2, count: 2 }, false).mean, undefined);
+});
 
 function near(value: number, expected: number): void {
   assert.ok(Math.abs(value - expected) <= 1e-10 * Math.max(1, Math.abs(expected)), `${value} should equal ${expected}`);

@@ -7,36 +7,18 @@ import type { ChartSelection } from "./chart-selection.js";
 import type { ChartTimeFormatter } from "./chart-timezone.js";
 import type { IndicatorSeries } from "./chart-indicator-model.js";
 import { createStudyData, createStudyObjects, type SidebarIndicators } from "./chart-sidebar-studies.js";
-import { formatPriceDifference, formatQuotePrice, productPriceDigits } from "./price-format.js";
+import { createSidebarCandle } from "./chart-sidebar-candle.js";
+import { appendField, createSidebarRange, setChange, setText, sidebarRange, sidebarVolume } from "./chart-sidebar-range.js";
+import { formatQuotePrice, productPriceDigits } from "./price-format.js";
 import { createProductIcon } from "./product-icons.js";
-import { candleVolumeUnit, marketSourceNames, productDisplaySymbol } from "./product-labels.js";
+import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 
-type Panel = "data" | "objects";
+export { sidebarRange, sidebarVolume };
 
-const volumeNumber = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12 });
-
-export function sidebarVolume(volume: number | undefined, selection: ChartSelection | null): string {
-  if (volume === undefined || !Number.isFinite(volume) || volume < 0) return "—";
-  const unit = selection && candleVolumeUnit(selection.product, selection.marketSource);
-  return volumeNumber.format(volume) + (unit ? " " + unit : "");
-}
-
-export function sidebarRange(candle: Candle | undefined, digits?: number): string {
-  if (!candle || !(candle.high >= candle.low && candle.low > 0)) return "—";
-  const span = candle.high - candle.low;
-  return formatPriceDifference(span, digits) + " (" + (span / candle.low * 100).toFixed(2) + "%)";
-}
-
-function appendField(group: HTMLElement, id: string, name: string) {
-  const row = document.createElement("div");
-  const label = document.createElement("dt");
-  label.textContent = name;
-  const value = document.createElement("dd");
-  value.id = id;
-  row.append(label, value);
-  group.append(row);
-  return value;
-}
+const titles = {
+  data: "数据窗口", objects: "对象树", patterns: "K 线形态筛选", profile: "价格分布", levels: "关键价位", practice: "回放模拟",
+};
+type Panel = keyof typeof titles;
 
 function drawingLockButton(index: number, name: string, locked: boolean, allLocked: boolean): HTMLButtonElement {
   const button = document.createElement("button");
@@ -50,12 +32,16 @@ function drawingLockButton(index: number, name: string, locked: boolean, allLock
 }
 
 export function createChartSidebar(controller: ChartDrawingController, clock: { readonly formatter: ChartTimeFormatter },
-  indicators: SidebarIndicators) {
+  indicators: SidebarIndicators, onPanelChange: (panel: Panel | null) => void) {
   const side = document.querySelector<HTMLElement>(".chart-sidebar")!;
-  const field = (name: string) => side.querySelector<HTMLElement>("#sidebar-" + name)!;
+  // The practice toggle lives in the replay transport, outside the side rail.
+  const field = (name: string) => document.getElementById("sidebar-" + name)!;
   const panel = side.querySelector<HTMLElement>("#chart-sidebar-panel")!;
   const heading = side.querySelector<HTMLElement>("#chart-sidebar-title")!;
   const close = side.querySelector<HTMLButtonElement>("#chart-sidebar-close")!;
+  const sections = (Object.keys(titles) as Panel[]).map(name => ({
+    name, body: field(name), button: field(name + "-toggle"),
+  }));
   const dataButton = field("data-toggle");
   const objectButton = field("objects-toggle");
   const details = document.querySelector<HTMLButtonElement>("#show-symbol-details");
@@ -76,6 +62,8 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   const ohlc = data.querySelector<HTMLElement>(".sidebar-ohlc")!;
   const range = appendField(ohlc, "sidebar-range", "高低差");
   const volume = appendField(ohlc, "sidebar-volume", "成交量");
+  const showCandle = createSidebarCandle(data);
+  const visible = createSidebarRange(data, clock, () => selection);
   const showStudyData = createStudyData(data);
   const showStudyObjects = createStudyObjects(objects, indicators, objectButton);
 
@@ -98,10 +86,6 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   let allLocked = false;
   let shownAllLocked = false;
 
-  function setText(element: HTMLElement, value: string): void {
-    if (element.textContent !== value) element.textContent = value;
-  }
-
   function showValues(): void {
     if (!active) return;
     if (shownSelection !== selection) {
@@ -115,6 +99,7 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
       showStudyObjects();
       return;
     }
+    if (active !== "data") return;
     setText(interval, selection ? currentInterval : "—");
     setText(timeLabel, candleLabel);
     setText(time, currentCandle ? currentTime : "—");
@@ -122,19 +107,10 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
     for (const key of ["open", "high", "low", "close"] as const) {
       setText(prices[key], currentCandle ? formatQuotePrice(currentCandle[key], digits) : "—");
     }
-    let value = "—";
-    let direction = "flat";
-    if (currentCandle && previousClose !== undefined && previousClose > 0) {
-      const delta = currentCandle.close - previousClose;
-      const sign = delta < 0 ? "−" : delta > 0 ? "+" : "";
-      const amount = formatPriceDifference(delta, digits);
-      value = sign + amount + " (" + sign + Math.abs(delta / previousClose * 100).toFixed(2) + "%)";
-      direction = delta < 0 ? "down" : delta > 0 ? "up" : "flat";
-    }
-    setText(change, value);
-    if (change.dataset.direction !== direction) change.dataset.direction = direction;
+    setChange(change, currentCandle?.close, previousClose, digits);
     setText(range, sidebarRange(currentCandle, digits));
     setText(volume, sidebarVolume(currentCandle?.volume, selection));
+    showCandle(currentCandle, previousClose, digits);
     showStudyData(currentSeries, currentIndex, digits);
   }
 
@@ -192,13 +168,16 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
     active = next;
     opener = trigger;
     panel.hidden = !next;
-    data.hidden = next !== "data";
-    objects.hidden = next !== "objects";
-    heading.textContent = next === "objects" ? "对象树" : "数据窗口";
-    dataButton.setAttribute("aria-expanded", String(next === "data"));
+    for (const { name, body, button } of sections) {
+      body.hidden = next !== name;
+      button.setAttribute("aria-expanded", String(next === name));
+    }
+    if (next) heading.textContent = titles[next];
+    side.querySelector<HTMLElement>(".sidebar-content")!.scrollTop = 0;
+    onPanelChange(next);
     details?.setAttribute("aria-expanded", String(next === "data"));
-    objectButton.setAttribute("aria-expanded", String(next === "objects"));
     showValues();
+    visible.show();
     showObjects();
     if (next && focusPanel) close.focus({ preventScroll: true });
   }
@@ -208,8 +187,9 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
     opener.focus({ preventScroll: true });
   }
 
-  dataButton.addEventListener("click", event => open(active === "data" ? null : "data", dataButton, event.detail === 0));
-  objectButton.addEventListener("click", event => open(active === "objects" ? null : "objects", objectButton, event.detail === 0));
+  for (const { name, button } of sections) {
+    button.addEventListener("click", event => open(active === name ? null : name, button, event.detail === 0));
+  }
   details?.addEventListener("click", event => open("data", details, event.detail === 0));
   close.addEventListener("click", dismiss);
   function handleEscape(event: KeyboardEvent): void {
@@ -220,6 +200,7 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
     }
   }
   side.addEventListener("keydown", handleEscape);
+  field("practice-toggle").addEventListener("keydown", handleEscape);
   details?.addEventListener("keydown", handleEscape);
   list.addEventListener("click", event => {
     const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("button");
@@ -252,6 +233,14 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   });
 
   return {
+    toggle(next: Panel) {
+      if (active === next) dismiss();
+      else open(next, field(next + "-toggle"), true);
+    },
+    showProfile() { open("profile", field("profile-toggle")); },
+    showPractice() { open("practice", field("practice-toggle")); },
+    closePractice() { if (active === "practice") open(null, opener); },
+    setRange: visible.setRange,
     update(next: ChartSelection | null, duration: string, candle: Candle | undefined, timestamp: string,
       label: string, priorClose: number | undefined, series: readonly IndicatorSeries[], index: number | null): void {
       selection = next;

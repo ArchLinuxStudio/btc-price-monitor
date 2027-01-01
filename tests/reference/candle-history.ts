@@ -39,6 +39,7 @@ async function fetchHistoryPageDetails({
   before,
 }: FetchCandleHistoryPageOptions, recent = false, limit = CANDLE_HISTORY_LIMIT): Promise<{ page: CandleHistoryPage; allRowsValid: boolean }> {
   const target = resolveTarget(product, marketSource);
+  if (target.source === "eastmoney") throw new Error("Eastmoney uses only the native history transport");
   const config = intervalConfig(interval);
   if (config[target.source] === null) {
     throw new CandleHistoryError("invalid-interval", `${SOURCE_LABELS[target.source]} 暂不支持 ${config.label} K 线`);
@@ -91,6 +92,7 @@ function reference(options: FetchCandleHistoryOptions): HistoryTransport {
   return {
     async page(_series, recent, before, signal) {
       const target = resolveTarget(frozen.product, frozen.marketSource);
+      if (target.source === "eastmoney") throw new Error("Eastmoney uses only the native history transport");
       const limit = before === undefined ? CANDLE_HISTORY_LIMIT : OLDER_PAGE_ROWS[target.source];
       const result = await fetchHistoryPageDetails({ ...frozen, before, signal }, recent, limit);
       if (!result.allRowsValid) throw new CandleHistoryError("malformed-response", "K 线历史包含无效数据，请重试");

@@ -31,19 +31,28 @@ const descriptions: Record<DrawingTool, string> = {
   brush: "按住拖动自由绘制，松开完成一笔",
   highlighter: "按住拖动，用半透明粗线标出重点，松开完成",
   text: "单击添加文字，双击已有注释可编辑",
-  range: "点选起止位置，测量涨跌幅和经过的时间",
+  range: "点选起止位置保存测量。在空白处按住 Shift 拖动可临时测量",
   "price-range": "点选两个价位，测量价差和涨跌幅",
   "date-range": "点选起止时间，查看经过的时长和 K 线间隔数",
 };
 
+const shortcuts: Partial<Record<DrawingTool, string>> = { horizontal: "Alt+H", vertical: "Alt+V", "cross-line": "Alt+C" };
+
 function describe(button: HTMLButtonElement): [string, string, string?] {
   const name = button.getAttribute("aria-label")!;
   const tool = (button.dataset.currentTool ?? button.dataset.drawingTool) as DrawingTool | undefined;
-  if (tool) return [name, descriptions[tool], tool === "cross-line" ? "Alt+C" : undefined];
+  if (tool) return [name, descriptions[tool], shortcuts[tool]];
+  if (button.dataset.favoriteToggle) return [name, "在图表上快速使用常用工具"];
   const pressed = button.getAttribute("aria-pressed") === "true";
   switch (button.id) {
     case "toggle-crosshair":
       return pressed ? ["隐藏十字光标", "保留图上已绘制的固定十字线"] : [name, "跟随指针查看时间和价格"];
+    case "drawing-magnet":
+      return [name, "点击切换弱磁吸、强磁吸和关闭。按住 Ctrl 或 ⌘ 临时切换，吸附到开高低收。"];
+    case "stay-in-drawing":
+      return [name, "完成后继续使用同一工具，按 Esc 退出绘制"];
+    case "toggle-drawing-favorites":
+      return [name, "点绘图菜单或文字工具旁的星标加入收藏，拖动工具栏可调整位置"];
     case "lock-all-drawings":
       return [name, pressed ? "单独锁定的图形仍保持锁定" : "防止拖动图表时误移图形"];
     case "hide-all-drawings":
@@ -57,7 +66,7 @@ function describe(button: HTMLButtonElement): [string, string, string?] {
     case "more-shape-tools":
       return [name, "选择画笔、箭头、路径或几何图形"];
     case "more-range-tools":
-      return [name, "分别或同时测量时间和价格变化"];
+      return [name, "选择测量工具，也可在图上按住 Shift 拖动临时测量"];
     default:
       return [name, ""];
   }

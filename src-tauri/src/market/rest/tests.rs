@@ -172,6 +172,36 @@ fn bitget_only_uses_the_latest_valid_bid_per_selected_instrument() {
 }
 
 #[test]
+fn bitget_batch_only_confirms_pairs_with_valid_bids() {
+    use crate::market::{model::Subscriptions, selection::Book};
+
+    let pairs = [forex("CNH"), forex("JPY")];
+    let mut book = Book::new(Subscriptions::new(pairs.to_vec()), false, NOW);
+    let cnh = json!({"symbol":"USDCNH","bid1":"6.68203","quoteTime":NOW.to_string()});
+    let jpy = json!({"symbol":"USDJPY","bid1":"162.592","quoteTime":NOW.to_string()});
+    let mut poll = |elapsed, payload: Value| {
+        let now = NOW + elapsed;
+        for bid in ticker::bids(&pairs, &payload, now) {
+            book.accept(bid, now);
+        }
+        book.snapshot(now)
+    };
+    poll(0, json!({"code":"00000","data":[cnh,jpy]}));
+    poll(5_000, json!({"code":"00000","data":[jpy]}));
+    let invalid = json!({"symbol":"USDCNH","bid1":"0","quoteTime":NOW.to_string()});
+    poll(10_000, json!({"code":"00000","data":[invalid,jpy]}));
+    let partial = poll(15_000, json!({"code":"00000","data":[jpy]}));
+    assert_eq!(partial.status, "partial");
+    assert!(partial.prices["bitget:USD-CNH-CFD"].as_ref().unwrap().stale);
+    assert!(!partial.prices["bitget:USD-JPY-CFD"].as_ref().unwrap().stale);
+
+    // Neither a failed response nor a rate-limit payload renews the surviving pair.
+    poll(20_000, Value::Null);
+    poll(25_000, json!({"code":"25004","data":[cnh,jpy]}));
+    assert_eq!(book.snapshot(NOW + 27_001).status, "reconnecting");
+}
+
+#[test]
 fn retry_delays_distinguish_access_denial_rate_limiting_and_other_errors() {
     assert_eq!(cooldown("gate", 403, &Value::Null), 600_000);
     assert_eq!(cooldown("coinbase", 429, &Value::Null), 60_000);

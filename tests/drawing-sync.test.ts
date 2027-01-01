@@ -247,6 +247,21 @@ test("Bitget forex drawings sync independently of USD spot and reject a mismatch
   await assert.rejects(setup(invalid).b.run(), /格式/);
 });
 
+test("Eastmoney index and ETF drawings stay separate and cannot migrate to a perpetual venue", async () => {
+  const { local, second, a, b, content } = setup();
+  const index = drawingStorageKey("DJIA-INDEX", "eastmoney");
+  const etf = drawingStorageKey("DIA-ETF", "eastmoney");
+  save(local, 50200, 10, index);
+  save(local, 501, 20, etf);
+  await a.run();
+  await b.run();
+  assert.equal(price(second, index), 50200);
+  assert.equal(price(second, etf), 501);
+  const invalid = content();
+  invalid.markets[0].source = "okx";
+  await assert.rejects(setup(invalid).b.run(), /格式/);
+});
+
 test("a fresh device downloads every saved market without uploading anything", async () => {
   const { local, second, a, b, content, puts } = setup();
   await b.run();

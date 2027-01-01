@@ -84,6 +84,37 @@ function fixture(interval: CandleInterval = "1m", initial: Candle[] = [candle()]
   return { live, time, requests, candles: () => candles, changes: () => changes };
 }
 
+test("cash bars follow provider snapshots through delayed quotes and overnight gaps", async () => {
+  const time = clock();
+  const last = candle(bucket(NOW) - 16 * MINUTE);
+  let reads = 0;
+  const live = new ChartLiveCandles({
+    interval: "1m", productId: "DIA-ETF", marketSource: "eastmoney", snapshotStartedAt: NOW,
+    getCandles: () => [last], mergeCandles: rows => assert.deepEqual(rows, [last]),
+    loadRecent: async () => { reads++; return page([last]); },
+    onChange() {}, now: time.now, schedule: time.schedule,
+  });
+  live.start();
+  const cash = {
+    asset: "DIA-ETF", marketSource: "eastmoney", source: "eastmoneyRest", sourceLabel: "东财·延时",
+    price: 106, exchangeAt: last.openTime + MINUTE, receivedAt: NOW,
+  } as const;
+  live.setQuote({ quote: cash, stale: false });
+  await time.advance(29_000);
+  assert.equal(reads, 0);
+  assert.deepEqual({ ...live.state }, { price: last.close, stale: false, syncing: false });
+  await time.advance(1_000);
+  assert.equal(reads, 1);
+  live.setQuote({ quote: { ...cash, marketClosed: true }, stale: false });
+  await time.advance(119_000);
+  assert.equal(live.state.marketClosed, true);
+  assert.equal(reads, 1);
+  await time.advance(1_000);
+  assert.equal(reads, 2);
+  live.stop();
+  assert.equal(time.pending(), 0);
+});
+
 test("same-bucket live quotes keep open and synchronize close, extrema and guide", () => {
   const f = fixture();
   try {

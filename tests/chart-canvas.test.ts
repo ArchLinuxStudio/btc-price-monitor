@@ -4,6 +4,8 @@ import { priceToY } from "../src/chart-price-scale.ts";
 import { defaultIndicator } from "../src/chart-indicator-model.ts";
 import { bindChartStyle, bindChartTheme } from "../src/chart-toolbar.ts";
 import { createChartTimeFormatter } from "../src/chart-timezone.ts";
+import { ChartNavigation } from "../src/chart-navigation.ts";
+import { isChartStyle } from "../src/chart-style.ts";
 
 class RecordingContext {
   ratioX = 1;
@@ -24,6 +26,7 @@ class RecordingContext {
   strokes: { color: string; width: number; dash: number[]; path: number[][] }[] = [];
   fills: number[][] = [];
   bodies: number[][] = [];
+  dots: number[][] = [];
   bodyColors: string[] = [];
   setTransform(a: number, _b: number, _c: number, d: number) { this.ratioX = a; this.ratioY = d; }
   getTransform() { return { a: this.ratioX, d: this.ratioY }; }
@@ -34,18 +37,20 @@ class RecordingContext {
   beginPath() { this.path = []; }
   moveTo(x: number, y: number) { this.path.push([x, y]); }
   lineTo(x: number, y: number) { this.path.push([x, y]); }
+  arc(x: number, y: number, radius: number) { this.dots.push([x, y, radius]); }
   rect(...values: number[]) { this.path.push(values); }
   setLineDash(dash: number[]) { this.dash = dash; }
   stroke() { this.strokes.push({ color: this.strokeStyle, width: this.lineWidth, dash: this.dash, path: this.path }); }
   fill() { this.histograms.push([this.fillStyle, this.globalAlpha]); this.fills.push(...this.path); }
   fillRect(...values: number[]) { this.bodies.push(values); this.bodyColors.push(this.fillStyle); }
   labels: string[] = [];
+  strokeText() {}
   fillText(text: string) { this.labels.push(text); }
   measureText(value: string) { return { width: value.length * 6 }; }
 }
 
 async function fixture(t: TestContext, ratio: number, width = 633.5) {
-  const root = { dataset: { theme: "dark" } };
+  const root = { dataset: { theme: "dark", appearance: "" } };
   const style = { getPropertyValue: (name: string) => {
     if (name === "--price-axis-width") return "72px";
     if (name === "--time-axis-height") return "28px";
@@ -77,6 +82,65 @@ async function fixture(t: TestContext, ratio: number, width = 633.5) {
 }
 
 function near(actual: number, expected: number) { assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} != ${expected}`); }
+
+test("anchored VWAP participates in automatic scaling but respects a manual range", async t => {
+  const { context, frame, paintCandleFrame } = await fixture(t, 1);
+  const anchoredVwap = { valueAt: (i: number) => i === 2 ? 41_000 : NaN };
+  const { scale } = paintCandleFrame(context, { ...frame, anchoredVwap });
+  assert.ok(scale.low < 41_000 && scale.high > 43_510);
+  const manualRange = { low: 43_000, high: 44_000, mode: "linear" as const };
+  assert.equal(paintCandleFrame(context, { ...frame, anchoredVwap, manualRange }).scale.low, 43_000);
+});
+
+test("calendar separators follow observed opens in the selected zone, independent of grid and projected time", async t => {
+  const { recorder, context, frame, paintCandleFrame } = await fixture(t, 1);
+  const candles = frame.candles.map((bar, i) => ({ ...bar, openTime: Date.UTC(2025, 11, 31, 15 + i) }));
+  const render = (zone: string, periodBreaks?: "day" | "month" | "year") => {
+    recorder.strokes = [];
+    const formatter = createChartTimeFormatter(zone);
+    const { scale } = paintCandleFrame(context, {
+      ...frame, candles, verticalGridEnabled: false, intervalMs: 86_400_000,
+      viewport: { start: 0, count: 6 }, periodBreaks,
+      tickMark: (candle, previous) => formatter.tickMark(candle, previous, false),
+    });
+    const path = recorder.strokes.filter(s => s.color === "--focus" && s.dash.length).flatMap(s => s.path);
+    if (path.length) near(path[0][0] * recorder.ratioX, Math.floor(scale.plot.width * recorder.ratioX / 6) + 0.5);
+    return path.length;
+  };
+  assert.equal(render("Asia/Shanghai"), 0);
+  assert.equal(render("UTC", "day"), 0);
+  assert.equal(render("Asia/Shanghai", "year"), 2);
+  assert.equal(render("Asia/Shanghai", "month"), 2);
+  candles.forEach(bar => { bar.openTime -= 86_400_000; });
+  assert.equal(render("Asia/Shanghai", "day"), 2);
+  assert.equal(render("Asia/Shanghai", "month"), 0);
+});
+
+test("zoom capacity uses measured CSS plot width and rescales visible prices before painting", async t => {
+  for (const ratio of [1, 2.5]) {
+    const { recorder, context, frame, paintCandleFrame } = await fixture(t, ratio, 500.25);
+    const candles = Array.from({ length: 1_200 }, (_, i) => ({
+      ...frame.candles[0], openTime: i * 60_000, high: i === 0 ? 900_000 : 43_510,
+    }));
+    const nav = new ChartNavigation({ candles, nextBefore: 0 }, {
+      loadPage: async () => assert.fail("unexpected fetch"), onChange() {},
+    });
+    nav.setViewport({ start: 0, count: candles.length });
+    const { viewport, scale } = paintCandleFrame(context, {
+      ...frame, candles, viewport: nav.viewport, currentPrice: 123_456_789.12, quoteDigits: 2,
+    }, width => {
+      nav.setPlotWidth(width);
+      return nav.viewport;
+    });
+    assert.ok(scale.plot.width < frame.bounds.width - 72);
+    assert.equal(nav.maximumViewportCount, Math.floor(scale.plot.width * 2));
+    assert.deepEqual(nav.viewport, viewport);
+    assert.equal(viewport.start + viewport.count, candles.length);
+    assert.ok(scale.plot.width / viewport.count >= 0.5);
+    assert.ok(scale.high < 50_000);
+    assert.equal(recorder.bodies.length, viewport.count);
+  }
+});
 
 test("reference shading stops between reference and contract bars and excludes blank slots", async t => {
   const { context, frame, paintCandleFrame } = await fixture(t, 1.25);
@@ -181,6 +245,81 @@ test("dense histories paint every high and low and only the tallest volume per c
   near(recorder.fills[1][3] * ratioY, Math.round(volumeHeight * ratioY));
 });
 
+test("a preview refreshes cached colors, grid strokes and histogram opacity without changing geometry", async t => {
+  const { root, context, frame, recorder, paintCandleFrame } = await fixture(t, 1.25);
+  const { chartColors } = await import("../src/chart-canvas.ts");
+  const initial = chartColors();
+  const first = paintCandleFrame(context, frame);
+  root.dataset.appearance = JSON.stringify({ gridStyle: "dashed", volumeOpacity: 35 });
+  const preview = chartColors();
+  assert.notEqual(preview, initial);
+  assert.equal(chartColors(), preview);
+  recorder.strokes = [];
+  recorder.histograms = [];
+  assert.deepEqual(paintCandleFrame(context, frame).scale, first.scale);
+  const grids = recorder.strokes.filter(s => s.color === "--chart-grid");
+  assert.equal(grids.length, 2);
+  for (const { dash } of grids) assert.ok(dash[0] === dash[1] && dash[0] > 3);
+  assert.deepEqual(recorder.histograms, [["--volume-down", 0.35], ["--volume-up", 0.35]]);
+  root.dataset.appearance = "";
+  assert.deepEqual(chartColors(), initial);
+});
+
+test("previous-close coloring only affects regular candles and stops at the reference boundary", async t => {
+  const { root, context, frame, recorder, paintCandleFrame } = await fixture(t, 1);
+  const { candleRising } = await import("../src/chart-canvas.ts");
+  const candles = [
+    { ...frame.candles[0], close: 43_440, reference: true as const },
+    { ...frame.candles[1], open: 43_200, close: 43_360 },
+    { ...frame.candles[2], open: 43_280, close: 43_320 },
+  ];
+  root.dataset.appearance = JSON.stringify({ previous: true });
+  paintCandleFrame(context, { ...frame, candles });
+  assert.deepEqual(recorder.bodyColors, ["--chart-up", "--chart-up", "--chart-down"]);
+  assert.equal(candleRising("candles", candles[2], candles[1].close, true), false);
+  assert.equal(candleRising("bars", candles[2], candles[1].close, true), true);
+  assert.equal(candleRising("hollow", candles[2], candles[1].close, false), false);
+});
+
+test("outlined candles keep a colored interior, neutral wicks and one-pixel dojis", async t => {
+  const { root, context, frame, recorder, paintCandleFrame } = await fixture(t, 1.25);
+  root.dataset.appearance = JSON.stringify({ border: true, wick: "neutral" });
+  const candles = [{ ...frame.candles[0], close: 43_425 }, frame.candles[1]];
+  paintCandleFrame(context, { ...frame, candles });
+  assert.deepEqual(recorder.bodyColors, ["--chart-axis-text", "--chart-up", "--chart-up"]);
+  const [outer, inner, doji] = recorder.bodies;
+  near((inner[0] - outer[0]) * recorder.ratioX, 1);
+  near((outer[2] - inner[2]) * recorder.ratioX, 2);
+  near((inner[1] - outer[1]) * recorder.ratioY, 1);
+  near((outer[3] - inner[3]) * recorder.ratioY, 2);
+  near(doji[3] * recorder.ratioY, 1);
+  assert.equal(recorder.strokes.filter(s => s.color === "--chart-axis-text").length, 2);
+  recorder.bodyColors = [];
+  paintCandleFrame(context, { ...frame, candles: candles.slice(0, 1), chartStyle: "hollow" });
+  assert.deepEqual(recorder.bodyColors, [...Array(2).fill("--chart-axis-text"), ...Array(4).fill("--chart-up")]);
+});
+
+test("hidden wicks show only the open-close range at normal and one-pixel widths", async t => {
+  const { root, context, frame, recorder, paintCandleFrame } = await fixture(t, 1);
+  root.dataset.appearance = JSON.stringify({ wick: "hidden", border: true });
+  for (const chartStyle of ["candles", "hollow"] as const) {
+    for (const count of [3, 900]) {
+      recorder.bodies = [];
+      recorder.strokes = [];
+      paintCandleFrame(context, { ...frame, chartStyle, viewport: { start: 0, count } });
+      assert.ok(!recorder.strokes.some(s => s.color === "--chart-up"));
+      assert.equal(recorder.bodies.length, 3);
+      for (const [, , width, height] of recorder.bodies) {
+        near(height * recorder.ratioY, 1);
+        if (count === 900) near(width * recorder.ratioX, 1);
+      }
+    }
+  }
+  recorder.bodies = [];
+  paintCandleFrame(context, { ...frame, chartStyle: "hollow", candles: [{ ...frame.candles[0], close: 43_425 }] });
+  assert.equal(recorder.bodies.length, 4);
+});
+
 test("dark close line, inspected value and quote share a plot-height gradient", async t => {
   const { root, frame, context, recorder, paintCandleFrame } = await fixture(t, 1.25);
   const { linePriceColor } = await import("../src/chart-canvas.ts");
@@ -263,6 +402,98 @@ test("the area gradient shares close-line coordinates and leaves future slots an
   assert.ok(path.every(([x]) => x < scale.plot.width / 2));
 });
 
+test("step lines hold the prior close until the next observed candle and stop before projected slots", async t => {
+  const { frame, context, recorder, paintCandleFrame } = await fixture(t, 1.25);
+  const { linePriceColor } = await import("../src/chart-canvas.ts");
+  const candles = frame.candles.map((bar, i) => ({ ...bar, openTime: i ** 2 * 60_000, close: bar.close + 50 * i }));
+  const { scale } = paintCandleFrame(context, {
+    ...frame, candles, chartStyle: "step-line", priceMode: "log", viewport: { start: 0, count: 6 },
+  });
+  const path = recorder.strokes.at(-1)!.path;
+  assert.equal(path.length, 6);
+  for (const [i, candle] of candles.entries()) {
+    const [x, y] = path[2 * i + 1];
+    assert.ok(x < scale.plot.width / 2);
+    near(y, priceToY(candle.close, scale.plot, scale));
+    near(path[2 * i][0], x);
+    if (i) near(path[2 * i][1], path[2 * i - 1][1]);
+  }
+  assert.equal(linePriceColor("step-line", scale, candles[1].close), linePriceColor("line", scale, candles[1].close));
+});
+
+test("line markers match observed closes, use the line palette and reduce clutter at dense spacing", async t => {
+  const { frame, context, recorder, paintCandleFrame, root } = await fixture(t, 2);
+  const { linePriceColor } = await import("../src/chart-canvas.ts");
+  const candles = frame.candles.map((bar, i) => ({ ...bar, close: bar.close - 50 * i }));
+  const { scale } = paintCandleFrame(context, {
+    ...frame, candles, chartStyle: "line-markers", viewport: { start: 1, count: 5 }, volumeVisible: false,
+  });
+  assert.equal(recorder.dots.length, 2);
+  for (const [i, [x, y, radius]] of recorder.dots.entries()) {
+    assert.deepEqual([x, y], recorder.strokes.at(-1)!.path[i + 1]);
+    near(y, priceToY(candles[i + 1].close, scale.plot, scale));
+    assert.ok(radius > 1 && radius < 4);
+  }
+  assert.equal(linePriceColor("line-markers", scale, candles[1].close), linePriceColor("line", scale, candles[1].close));
+  assert.equal(recorder.histograms[0][0], recorder.strokes.at(-1)?.color);
+  root.dataset.theme = "light";
+  recorder.dots = [];
+  const dense = Array.from({ length: 500 }, (_, i) => ({ ...candles[0], openTime: i * 60_000 }));
+  paintCandleFrame(context, { ...frame, candles: dense, chartStyle: "line-markers", viewport: { start: 0, count: dense.length } });
+  assert.equal(recorder.dots.length, 0);
+  assert.equal(recorder.strokes.at(-1)?.color, "light:--chart-line");
+  assert.equal(recorder.strokes.at(-1)?.path.length, dense.length + 1);
+});
+
+test("high-low bars fill the entire price range in one color and reserve both global extremum markers", async t => {
+  const { frame, context, recorder, paintCandleFrame } = await fixture(t, 1.5);
+  const candles = frame.candles.map((bar, i) => ({ ...bar, high: bar.high + i, low: bar.low + i, close: 43_280 + i * 20 }));
+  const data = { ...frame, candles, chartStyle: "high-low" as const, priceMode: "log" as const };
+  const { scale } = paintCandleFrame(context, data);
+  assert.deepEqual(recorder.bodyColors, Array(3).fill("--focus"));
+  const { ratioY } = recorder;
+  for (const [i, [, y, width, height]] of recorder.bodies.entries()) {
+    assert.ok(width > 1);
+    near(y * ratioY, Math.floor(priceToY(candles[i].high, scale.plot, scale) * ratioY));
+    near((y + height) * ratioY, Math.floor(priceToY(candles[i].low, scale.plot, scale) * ratioY) + 1);
+  }
+  const prices = () => recorder.labels.filter(value => value !== "12:00");
+  assert.deepEqual(prices(), ["43,510.00", "43,180.00", "43,511.00", "43,181.00", "43,512.00", "43,182.00"]);
+  recorder.labels = [];
+  paintCandleFrame(context, { ...data, rangeMarksVisible: true });
+  assert.deepEqual(prices(), ["43,510.00", "43,511.00", "43,181.00", "43,182.00"]);
+});
+
+test("high-low labels stay within their slots and disappear outside a manual range", async t => {
+  const { frame, context, recorder, paintCandleFrame } = await fixture(t, 1.25);
+  const candles = Array.from({ length: 12 }, (_, i) => ({ ...frame.candles[0], openTime: i * 60_000 }));
+  paintCandleFrame(context, { ...frame, candles, chartStyle: "high-low", viewport: { start: 0, count: 12 } });
+  assert.equal(recorder.bodies.length, 12);
+  assert.ok(recorder.labels.every(value => value === "12:00"));
+  recorder.labels = [];
+  const manualRange = { low: 43_200, high: 43_400, mode: "linear" as const };
+  const { scale } = paintCandleFrame(context, { ...frame, chartStyle: "high-low", manualRange });
+  assert.equal(scale.low, manualRange.low);
+  assert.equal(scale.high, manualRange.high);
+  assert.ok(recorder.labels.every(value => value === "12:00"));
+});
+
+test("high-low values keep forex precision on relative axes and never label future slots", async t => {
+  for (const relativeMode of ["percent", "indexed"] as const) {
+    const { frame, context, recorder, paintCandleFrame } = await fixture(t, 2);
+    const candles = frame.candles.map(bar => ({
+      ...bar, open: 7.125, high: 7.13978, low: 7.11234, close: 7.12222, volume: undefined,
+    }));
+    const { scale } = paintCandleFrame(context, {
+      ...frame, chartStyle: "high-low", viewport: { start: 1, count: 5 }, candles, relativeMode, quoteDigits: 5,
+    });
+    assert.equal(scale.relative?.kind, relativeMode);
+    assert.deepEqual(recorder.labels.filter(value => value !== "12:00"), ["7.13978", "7.11234", "7.13978", "7.11234"]);
+    assert.equal(recorder.bodies.length, 2);
+    assert.ok(recorder.bodies.every(([x, , width]) => x + width < scale.plot.width * 2 / 5));
+  }
+});
+
 test("chart styles restore valid selections and remain usable with unavailable storage", t => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   t.after(() => {
@@ -279,7 +510,7 @@ test("chart styles restore valid selections and remain usable with unavailable s
       dataset: { chartStyle: style }, children: [], textContent: style, replaceChildren: () => {},
       setAttribute: (name: string, value: string) => attributes.set(style + name, value),
     }) as unknown as HTMLButtonElement;
-    const buttons = ["candles", "line", "hollow", "bars", "area"].map(button);
+    const buttons = ["candles", "line", "hollow", "bars", "area", "step-line", "line-markers", "high-low"].map(button);
     const selected: string[] = [];
     const closed: boolean[] = [];
     bindChartStyle(button("toggle"), buttons, style => selected.push(style), value => closed.push(value));
@@ -295,6 +526,12 @@ test("chart styles restore valid selections and remain usable with unavailable s
   assert.equal(first.attributes.get("areaaria-pressed"), "true");
   assert.equal(first.attributes.get("togglearia-label"), "图表类型：area");
   assert.deepEqual(setup().selected, ["area"]);
+  for (const style of first.buttons.slice(5)) {
+    assert.equal(isChartStyle(style.dataset.chartStyle), true);
+    style.dispatchEvent(new Event("click"));
+    assert.deepEqual(setup().selected, [style.dataset.chartStyle]);
+  }
+  assert.equal(isChartStyle("unknown"), false);
   storage.set("crypto-top.chart-style.v1", "unknown");
   assert.deepEqual(setup().selected, []);
   Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("blocked"); } });
@@ -366,6 +603,30 @@ test("six-pixel slots use a centered five-pixel candle with one pixel of space",
   assert.equal(scale.plot.width, 720);
   assert.equal(recorder.bodies[0][2], 5);
   assert.equal(recorder.bodies[1][0] - recorder.bodies[0][0], 6);
+});
+
+test("relative guides are recomputed after fitting the plot and do not alter stored prices", async t => {
+  const { recorder, context, frame, paintCandleFrame } = await fixture(t, 1.25);
+  const candles = Array.from({ length: 20 }, (_, i) => ({
+    ...frame.candles[0], openTime: i * frame.intervalMs, close: 43_300 + i,
+  }));
+  const manualRange = { low: 42_000, high: 44_000, mode: "linear" as const };
+  const fitted = { start: 4.75, count: 12 };
+  const { scale, mean, base } = paintCandleFrame(context, {
+    ...frame, candles, manualRange, viewport: { start: 0, count: 20 },
+    relativeMode: "percent", meanVisible: true, watermark: "BTCUSD · 1分",
+  }, () => fitted);
+  assert.equal(base, candles[5]);
+  assert.equal(scale.relative?.base, 43_305);
+  near(mean!.price, 43_310.5);
+  assert.equal(scale.low, manualRange.low);
+  assert.equal(scale.high, manualRange.high);
+  assert.ok(scale.ticks.length > 2 && scale.ticks.every(tick => tick.label.endsWith("%")));
+  assert.ok(recorder.labels.includes("BTCUSD · 1分"));
+  const guide = recorder.strokes.find(stroke => stroke.color === "--guide-mean")!;
+  assert.ok(guide.dash.length);
+  assert.ok(Math.abs(guide.path[0][1] - priceToY(mean!.price, scale.plot, scale)) < 1);
+  assert.equal(candles[5].close, 43_305);
 });
 
 test("a long live price widens the scale and hiding a grid direction leaves price ticks unchanged", async t => {

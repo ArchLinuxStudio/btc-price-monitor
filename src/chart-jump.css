@@ -56,7 +56,7 @@
   border: 1px solid var(--chart-border);
   border-radius: 6px;
   color: inherit;
-  background: var(--pane);
+  background: var(--chrome);
   font: inherit;
   font-size: 14px;
   font-variant-numeric: tabular-nums;

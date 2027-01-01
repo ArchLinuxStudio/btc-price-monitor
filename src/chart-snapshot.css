@@ -1,0 +1,107 @@
+#chart-snapshot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+#chart-snapshot {
+  --pad: 20px;
+  width: min(920px, 100vw - 28px);
+  max-height: calc(100vh - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--legend-ink);
+  background: var(--popup);
+  border: 1px solid var(--chart-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+#chart-snapshot svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#chart-snapshot header, #chart-snapshot footer, .snapshot-options, .snapshot-options label,
+#chart-snapshot button, #snapshot-save {
+  display: flex;
+  align-items: center;
+}
+#chart-snapshot header, #chart-snapshot footer {
+  gap: 10px;
+  padding-inline: var(--pad);
+}
+#chart-snapshot header { height: 58px; padding-right: 12px; }
+#snapshot-heading { font-size: 19px; font-weight: 600; margin: 0; }
+#snapshot-size {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--chart-muted);
+}
+#chart-snapshot button, #snapshot-save {
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+#chart-snapshot #snapshot-refresh {
+  margin-left: auto;
+  padding: 0 8px;
+  font-size: 13px;
+}
+#chart-snapshot #snapshot-close { width: 34px; padding: 0; }
+#snapshot-close svg { width: 21px; height: 21px; }
+#snapshot-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 145px;
+  margin-inline: var(--pad);
+  background: var(--chrome);
+  border: 1px solid var(--chart-border);
+  border-radius: 6px;
+  color: var(--chart-muted);
+  overflow: hidden;
+}
+#snapshot-preview canvas {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 184px);
+  object-fit: contain;
+}
+#chart-snapshot footer { padding-top: 16px; }
+.snapshot-options { gap: 18px; margin-right: auto; }
+.snapshot-options label { gap: 7px; cursor: pointer; white-space: nowrap; }
+.snapshot-options input { width: 15px; height: 15px; margin: 0; accent-color: var(--focus); cursor: pointer; }
+#snapshot-save {
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid var(--chart-border);
+}
+#snapshot-save[aria-disabled="true"] { opacity: .45; }
+#snapshot-save[href]:hover { background: var(--hover); }
+#snapshot-save:focus-visible, .snapshot-options input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#chart-snapshot #snapshot-copy { color: var(--action-ink); background: var(--action); font-weight: 550; }
+#chart-snapshot #snapshot-copy:enabled:hover { background: var(--action-hover); }
+#snapshot-status {
+  color: var(--chart-muted);
+  font-size: 12px;
+  padding: 6px var(--pad) 14px;
+  min-height: 37px;
+}
+@media (max-height: 540px), (max-width: 700px) {
+  #chart-snapshot { --pad: 14px; }
+  #chart-snapshot header { height: 46px; padding-right: 8px; }
+  #snapshot-heading { font-size: 17px; }
+  #snapshot-preview canvas { max-height: calc(100vh - 154px); }
+  #chart-snapshot footer { gap: 8px; padding-top: 10px; font-size: 13px; }
+  #snapshot-status { min-height: 30px; padding-block: 4px 9px; }
+  .snapshot-options { gap: 12px; }
+}

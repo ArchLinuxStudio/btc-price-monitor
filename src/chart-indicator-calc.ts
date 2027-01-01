@@ -57,6 +57,14 @@ function average(src: number[], out: number[], from: number, length: number, wei
   }
 }
 
+/** Keep the difference series across edits so the last smoothing window can span the changed suffix. */
+function hull(src: number[], out: number[], half: number[], difference: number[], from: number, length: number): void {
+  average(src, half, from, Math.max(1, Math.floor(length / 2)), true);
+  average(src, difference, from, length, true);
+  for (let i = from; i < src.length; i++) difference[i] = 2 * half[i] - difference[i];
+  average(difference, out, from, Math.round(Math.sqrt(length)), true);
+}
+
 /** Population variance, centered before squaring so small spreads survive a large price level. */
 function bands(src: number[], [mid, upper, lower]: number[][], from: number, length: number, factor: number): void {
   let mean = 0, m2 = 0, equal = 0;
@@ -90,11 +98,37 @@ function bands(src: number[], [mid, upper, lower]: number[][], from: number, len
   }
 }
 
+function trueRange(candles: readonly Candle[], i: number): number {
+  const { high, low } = candles[i];
+  const prev = candles[i - 1]?.close ?? low;
+  return Math.max(high, prev) - Math.min(low, prev);
+}
+
 function atr(candles: readonly Candle[], out: number[], from: number, length: number): void {
-  rma(out, from, candles.length, 0, length, i => {
-    const { high, low } = candles[i];
-    const prev = candles[i - 1]?.close ?? low;
-    return Math.max(high, prev) - Math.min(low, prev);
+  rma(out, from, candles.length, 0, length, i => trueRange(candles, i));
+}
+
+/** Directional movement and its range start with the first pair of bars.
+ * A tie contributes to neither direction. ADX needs a complete window of DX. */
+function dmi(candles: readonly Candle[], [adx, plus, minus]: number[][], range: number[], up: number[], down: number[],
+  from: number, length: number, smoothing: number): void {
+  const end = candles.length;
+  rma(range, from, end, 1, length, i => trueRange(candles, i));
+  rma(up, from, end, 1, length, i => {
+    const gain = candles[i].high - candles[i - 1].high;
+    return gain > 0 && gain > candles[i - 1].low - candles[i].low ? gain : 0;
+  });
+  rma(down, from, end, 1, length, i => {
+    const loss = candles[i - 1].low - candles[i].low;
+    return loss > 0 && loss > candles[i].high - candles[i - 1].high ? loss : 0;
+  });
+  for (let i = from; i < end; i++) {
+    plus[i] = range[i] === 0 ? 0 : 100 * up[i] / range[i];
+    minus[i] = range[i] === 0 ? 0 : 100 * down[i] / range[i];
+  }
+  rma(adx, from, end, length, smoothing, i => {
+    const sum = plus[i] + minus[i];
+    return sum === 0 ? 0 : 100 * Math.abs(plus[i] - minus[i]) / sum;
   });
 }
 
@@ -222,6 +256,7 @@ export class IndicatorCalculation {
     const [a, b, c, d] = params;
     const [main, second, third] = this.lines;
     if (kind === "ATR") atr(candles, main, from, a);
+    else if (kind === "DMI") dmi(candles, this.lines, buffer(0), buffer(1), buffer(2), from, a, b);
     else if (kind === "OBV") obv(candles, main, from);
     else if (kind === "DC") {
       rollingRange(from, n, a, i => candles[i].high, i => candles[i].low, (i, high, low) => {
@@ -243,7 +278,17 @@ export class IndicatorCalculation {
       const src = buffer(0);
       for (let i = from; i < n; i++) src[i] = price(candles[i], source);
       if (kind === "EMA") ema(src, main, from, a);
-      else if (kind === "VEGAS") {
+      else if (kind === "HMA") hull(src, main, buffer(1), buffer(2), from, a);
+      else if (kind === "ROC") {
+        for (let i = from; i < n; i++) {
+          const base = src[i - a];
+          main[i] = base > 0 ? 100 * (src[i] - base) / base : NaN;
+        }
+      } else if (kind === "WR") {
+        rollingRange(from, n, a, i => candles[i].high, i => candles[i].low, (i, high, low) => {
+          main[i] = high === low ? NaN : 100 * (src[i] - high) / (high - low);
+        });
+      } else if (kind === "VEGAS") {
         params.forEach((length, i) => {
           if (i === 0 && item.filterHidden) this.lines[i].fill(NaN, from);
           else ema(src, this.lines[i], from, length);

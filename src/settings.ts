@@ -1,5 +1,6 @@
 import { AutostartSettings, type AutostartState } from "./settings-state.js";
 import { setupDrawingSyncSettings } from "./drawing-sync-settings.js";
+import { setupGameCompatibility } from "./game-compat.js";
 import { TemperatureStatusReader, temperatureStatusView, type TemperatureState } from "./temperature-status.js";
 
 interface SettingsTauriApi {
@@ -78,7 +79,18 @@ for (const eventName of ["dragover", "drop"]) {
 }
 
 render(settings.getState());
-setupDrawingSyncSettings(invoke);
+const showSync = setupDrawingSyncSettings(invoke);
+const showGames = setupGameCompatibility(invoke);
+const tabs = document.querySelectorAll<HTMLButtonElement>(".settings-pages button");
+tabs.forEach(tab => tab.addEventListener("click", () => {
+  for (const button of tabs) {
+    const active = tab === button;
+    button.setAttribute("aria-pressed", String(active));
+    document.getElementById(button.getAttribute("aria-controls")!)!.hidden = !active;
+  }
+  showSync();
+  showGames();
+}));
 void settings.refresh();
 void temperatures.refresh();
 window.setInterval(() => void temperatures.refresh(), 1_000);

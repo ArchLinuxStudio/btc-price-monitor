@@ -79,7 +79,7 @@ pub(crate) async fn market_catalog(
     market: State<'_, Market>,
 ) -> Result<Snapshot, String> {
     check_scope(window.label())?;
-    load_catalog(&market.client).await
+    load_catalog(&market.clients.current()).await
 }
 
 pub(super) async fn load_catalog(client: &Client) -> Result<Snapshot, String> {
@@ -117,5 +117,5 @@ pub(crate) async fn market_backups(
 ) -> Result<HashMap<String, String>, String> {
     check_scope(window.label())?;
     let url = format!("{}/markets/", rest::BITSTAMP);
-    directory::bitstamp(&load(&market.client, &url, 8).await)
+    directory::bitstamp(&load(&market.clients.current(), &url, 8).await)
 }

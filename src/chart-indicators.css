@@ -59,6 +59,13 @@
   gap: 3px;
 }
 #fold-indicators svg { width: 12px; height: 12px; stroke-width: 2; }
+#restore-indicators {
+  pointer-events: auto;
+  padding: 2px 7px;
+  background: var(--active);
+  color: var(--selected);
+  font-size: 12px;
+}
 #fold-indicators[aria-expanded="true"] span { display: none; }
 #fold-indicators[aria-expanded="false"] svg { transform: rotate(180deg); }
 #indicator-panes {

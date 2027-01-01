@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setupGameCompatibility } from "../src/game-compat.ts";
 import { AutostartSettings, type AutostartState } from "../src/settings-state.ts";
 
 function deferred<T>(): {
@@ -15,6 +16,89 @@ function deferred<T>(): {
   });
   return { promise, resolve, reject };
 }
+
+test("game settings require the visible Windows tab and a confirmed scan result", async t => {
+  class Element extends EventTarget {
+    hidden = false;
+    disabled = false;
+    textContent = "";
+    value = "";
+    classList = { toggle() {} };
+    replaceChildren() {}
+    setAttribute() {}
+    focus() {}
+    click(detail = 1) { this.dispatchEvent(Object.assign(new Event("click"), { detail })); }
+  }
+  const elements = new Map<string, Element>();
+  const element = (key: string) => {
+    if (!elements.has(key)) elements.set(key, new Element());
+    return elements.get(key)!;
+  };
+  const doc = Object.assign(new EventTarget(), {
+    hidden: false, getElementById: element, querySelector: (selector: string) => element(selector.replace(/^#/, "")),
+  });
+  const win = new EventTarget();
+  const nav = { userAgent: "test Linux" };
+  for (const [name, value] of Object.entries({ document: doc, window: win, navigator: nav, Option: Element })) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => {
+      if (before) Object.defineProperty(globalThis, name, before);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  const game = {
+    id: "ticket", exe: "game.exe", name: "Example", mode: "auto", action: "enable",
+    apps: ["game.exe", "game64.exe"], original: null, running: true, note: null,
+  };
+  const writes: unknown[] = [];
+  let reads = 0;
+  let fail = false;
+  async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+    if (command === "get_game_compatibility") reads++;
+    else {
+      assert.equal(command, "set_game_compatibility");
+      writes.push(args);
+    }
+    if (fail) throw "配置已更改";
+    return { games: [game], message: null } as T;
+  }
+  setupGameCompatibility(invoke)();
+  assert.equal(reads, 0);
+  nav.userAgent = "Windows NT 10.0";
+  const panel = element("game-page");
+  panel.hidden = true;
+  const show = setupGameCompatibility(invoke);
+  show();
+  win.dispatchEvent(new Event("focus"));
+  assert.equal(reads, 0);
+  panel.hidden = false;
+  show();
+  await Promise.resolve();
+  assert.equal(reads, 1);
+  const button = element("game-action");
+  button.click();
+  assert.match(element("game-scope").textContent, /game64\.exe/);
+  assert.match(element("game-question").textContent, /闪烁、撕裂或卡顿/);
+  button.click(2);
+  element("game-cancel").click();
+  button.click();
+  win.dispatchEvent(new Event("blur"));
+  assert.ok(element("game-confirm").hidden);
+  assert.deepEqual(writes, []);
+  button.click();
+  button.click();
+  button.click();
+  await Promise.resolve();
+  assert.deepEqual(writes, [{ id: "ticket", action: "enable" }]);
+  fail = true;
+  element("game-refresh").click();
+  await Promise.resolve();
+  assert.equal(element("game-status").textContent, "配置已更改");
+  assert.equal(button.hidden, true);
+  button.click();
+  assert.equal(writes.length, 1);
+});
 
 test("initialization and refresh read the system without enabling autostart", async () => {
   let enabled = false;

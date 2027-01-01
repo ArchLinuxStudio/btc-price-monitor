@@ -207,7 +207,9 @@ export function createQuoteRenderer(
       return;
     }
     const status = statusLabels[state.status] ? state.status : "offline";
-    const statusLabel = statusLabels[status];
+    const statusLabel = status === "live" && selectedProducts.every(product =>
+      product.venue === "eastmoney" || state.prices[productKey(product)]?.marketClosed)
+      ? { compact: "延时", full: "东方财富延时行情" } : statusLabels[status];
     elements.liveDot.className = `live-dot is-${status}`;
     elements.statusText.textContent = statusLabel.compact;
     elements.statusText.setAttribute("aria-label", statusLabel.full);

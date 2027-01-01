@@ -6,6 +6,7 @@ import {
   createCandleViewport,
   maximumCandleViewportCount,
   normalizeCandleViewport,
+  plotSlotCapacity,
 } from "./chart-viewport.js";
 import type { CandleViewport } from "./chart-viewport.js";
 
@@ -58,6 +59,7 @@ export function findCandleAt(candles: readonly Candle[], time: number, interval:
 export class ChartNavigation {
   private candleData: Candle[];
   private desiredViewport: CandleViewport;
+  private plotCapacity = Number.MAX_SAFE_INTEGER;
   private pendingZoom: ZoomIntent | null = null;
   private pendingDate: { time: number; interval: CandleInterval } | null = null;
   private locatedOpen: number | null = null;
@@ -95,9 +97,14 @@ export class ChartNavigation {
   /** Keep the requested real candles, including sparse date presets with their own blank space. */
   fitLatest(range = createCandleViewport(this.candleData.length)): CandleViewport {
     const bars = this.candleData.length - range.start;
-    if (!this.options.futureRatio || bars <= 0) return range;
-    const count = bars + Math.max(1, bars * this.options.futureRatio);
-    return { start: range.start, count: Math.max(range.count, count) };
+    const count = this.options.futureRatio && bars > 0
+      ? Math.max(range.count, bars + Math.max(1, bars * this.options.futureRatio))
+      : range.count;
+    if (count <= this.plotCapacity) return { start: range.start, count };
+    return {
+      start: this.candleData.length - this.plotCapacity + this.futureSlots(this.plotCapacity),
+      count: this.plotCapacity,
+    };
   }
 
   private futureSlots(count: number): number {
@@ -127,9 +134,36 @@ export class ChartNavigation {
       && Number.isSafeInteger(this.nextBefore) && this.nextBefore > 0;
   }
 
-  /** Pending zoom can request further pages. Only a terminal range has a visual limit. */
+  /** Limit the visible scale independently of how much history can be loaded. */
   get maximumViewportCount(): number {
-    return this.canLoadOlder ? Number.MAX_SAFE_INTEGER : maximumCandleViewportCount(this.candleData.length);
+    return this.canLoadOlder ? this.plotCapacity
+      : Math.min(this.plotCapacity, maximumCandleViewportCount(this.candleData.length));
+  }
+
+  /** A narrower plot also retires excess zoom demand, even during an in-flight page. */
+  setPlotWidth(width: number): void {
+    if (this.cancelled || !Number.isFinite(width) || width <= 0) return;
+    const limit = plotSlotCapacity(width);
+    if (limit === this.plotCapacity) return;
+    this.plotCapacity = limit;
+    if (this.pendingZoom && this.pendingZoom.count > limit) {
+      this.pendingZoom = { ...this.pendingZoom, count: limit };
+      this.updatePendingZoom(0);
+    } else if (this.desiredViewport.count > limit) {
+      this.desiredViewport = this.fitPlot(this.desiredViewport);
+    } else {
+      return;
+    }
+    this.publishIntent();
+  }
+
+  private fitPlot(view: CandleViewport): CandleViewport {
+    const total = this.candleData.length;
+    const current = normalizeCandleViewport(view, total);
+    const count = this.plotCapacity;
+    if (current.count <= count) return current;
+    const ratio = this.latestAnchor(current) ?? 0.5;
+    return normalizeCandleViewport({ start: current.start + (current.count - count) * ratio, count }, total);
   }
 
   /** A page edge alone never establishes the actual origin. */
@@ -203,6 +237,7 @@ export class ChartNavigation {
     const ratio = Number.isNaN(requestedAnchor) ? 0.5 : Math.min(1, Math.max(0, requestedAnchor));
     const minimum = Math.min(MIN_VISIBLE_CANDLES, this.candleData.length);
     const maximum = this.maximumViewportCount;
+    if (scale < 1 && baseCount >= maximum) return;
     const count = Math.min(maximum, Math.max(minimum, baseCount / scale));
     this.changeIntent({ position: current.start + current.count * ratio, ratio, count });
   }
@@ -306,7 +341,7 @@ export class ChartNavigation {
   private continueDemand(explicit: boolean): void {
     if (this.cancelled || this.olderLoading) return;
     if (this.candleData.length === 0 && this.canLoadOlder && this.desiredViewport.count === 0) {
-      this.pendingZoom = { initial: true, position: 0, ratio: 1, count: DEFAULT_VISIBLE_CANDLES };
+      this.pendingZoom = { initial: true, position: 0, ratio: 1, count: Math.min(DEFAULT_VISIBLE_CANDLES, this.plotCapacity) };
     }
     if (!this.needsOlder) {
       this.clearDemandTimer();
@@ -348,8 +383,12 @@ export class ChartNavigation {
       this.updatePendingZoom(0);
     } else {
       this.pendingZoom = null;
-      this.desiredViewport = normalizeCandleViewport(requested, this.candleData.length);
+      this.desiredViewport = this.fitPlot(requested);
     }
+    this.publishIntent();
+  }
+
+  private publishIntent(): void {
     if (!this.needsOlder) {
       this.demandPaused = false;
       this.message = "";

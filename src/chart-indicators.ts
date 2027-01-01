@@ -7,6 +7,7 @@ import {
 import { indicatorLayout, IndicatorSeriesCache, MIN_PANE_HEIGHT } from "./chart-indicator-series.js";
 import { formatIndicatorValue, macdColor } from "./chart-indicator-painter.js";
 import { indicatorAction as action } from "./chart-indicator-action.js";
+import { duplicateIndicator, focusedIndicators, moveIndicator, nextIndicatorId } from "./chart-indicator-order.js";
 
 export function createChartIndicators(stage: HTMLElement, redraw: () => void, clearPointer: () => void) {
   const trigger = document.querySelector<HTMLButtonElement>("#show-indicators")!;
@@ -22,7 +23,17 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
   const { favorites } = preferences;
   let items = preferences.items;
   let previous: { items: Indicator[]; sizes: Map<string, number> } | null = null;
-  let serial = 0;
+  let soloId: string | null = null;
+  const restore = document.createElement("button");
+  restore.id = "restore-indicators";
+  restore.type = "button";
+  restore.textContent = "还原指标";
+  restore.hidden = true;
+  restore.addEventListener("click", () => {
+    solo();
+    stage.querySelector<HTMLElement>("#candle-canvas")?.focus({ preventScroll: true });
+  });
+  legends.prepend(restore);
   let layoutKey = "";
   let compact = false;
   let folded = false;
@@ -49,6 +60,11 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
   function toggle(item: Indicator, parked = false) {
     const index = items.indexOf(item);
     if (index < 0) return;
+    if (soloId && item.id !== soloId && !item.hidden) {
+      solo();
+      return;
+    }
+    soloId = null;
     if ((item.hidden || parked) && INDICATORS[item.kind].pane) {
       items.splice(index, 1);
       items.push({ ...item, hidden: false });
@@ -59,12 +75,33 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
   function remove(item: Indicator) {
     const index = items.indexOf(item);
     if (index < 0) return;
+    if (item.id === soloId) soloId = null;
     items.splice(index, 1);
     heights.delete(item.id);
     changed();
   }
 
+  function solo(item?: Indicator) {
+    if (item && (item.hidden || !items.includes(item))) return;
+    soloId = item && soloId !== item.id ? item.id : null;
+    layoutKey = "";
+    redraw();
+  }
+
+  function duplicate(item: Indicator) {
+    const copy = duplicateIndicator(items, item, heights);
+    if (!copy) return;
+    soloId = null;
+    changed();
+    return copy;
+  }
+
+  function move(item: Indicator, by: -1 | 1) {
+    if (moveIndicator(items, item, by)) changed();
+  }
+
   function replace(next: readonly Indicator[], sizes?: ReadonlyMap<string, number>) {
+    soloId = null;
     previous = { items: items.slice(), sizes: new Map(heights) };
     items = next.slice();
     heights.clear();
@@ -87,9 +124,8 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
       save();
     },
     add(kind) {
-      let id: string;
-      do { id = "i" + ++serial; } while (items.some(item => item.id === id));
-      const item = defaultIndicator(kind, id);
+      soloId = null;
+      const item = defaultIndicator(kind, nextIndicatorId(items));
       const copies = items.filter(i => i.kind === kind).length;
       const palette = ["#e040fb", "#00bfa5", "#f23645", "#7986cb", "#f9a825"];
       if (copies && item.colors.length === 1 && !INDICATORS[kind].pane) {
@@ -104,9 +140,11 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
   trigger.addEventListener("click", dialog.open);
   document.querySelector("#show-indicator-templates")!.addEventListener("click", dialog.templates);
   document.addEventListener("keydown", e => {
-    if (e.key !== "/" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing
+    if (e.key !== "/" || (e.shiftKey && e.code === "Slash") || e.repeat || e.defaultPrevented
+      || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229
       || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
-      || e.target instanceof HTMLSelectElement || document.querySelector('[role="dialog"]:not([hidden])')?.getClientRects().length) return;
+      || e.target instanceof HTMLSelectElement
+      || Array.from(document.querySelectorAll('[role="dialog"],[role="alertdialog"]')).some(panel => panel.getClientRects().length)) return;
     e.preventDefault();
     dialog.open();
   });
@@ -200,13 +238,15 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
   }
 
   function prepare(candles: readonly Candle[], axisTop: number) {
-    data = cache.read(candles, items);
+    const displayed = focusedIndicators(items, soloId);
+    data = cache.read(candles, displayed);
     const layout = indicatorLayout(data, axisTop, heights);
     const { panes, paneHeight } = layout;
     maxPaneHeight = layout.maxPaneHeight;
     const paneIds = panes.map(p => p.series.item.id);
     const key = JSON.stringify(paneIds);
     legends.hidden = paneLayer.hidden = !candles.length || !items.length;
+    restore.hidden = !soloId;
     const useCompact = axisTop - paneHeight < 205;
     if (compact !== useCompact) {
       compact = useCompact;
@@ -218,7 +258,7 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
       labels.clear();
       rows.replaceChildren();
       paneLayer.replaceChildren();
-      for (const item of items) {
+      for (const item of displayed) {
         if (!paneIds.includes(item.id)) rows.append(makeLegend(item, !item.hidden && INDICATORS[item.kind].pane));
       }
       fold.querySelector("span")!.textContent = String(rows.childElementCount);
@@ -236,7 +276,8 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
       }
       layoutKey = key;
     }
-    legends.hidden ||= !rows.childElementCount;
+    fold.hidden = !rows.childElementCount;
+    legends.hidden ||= fold.hidden && restore.hidden;
     const rowArea = compact ? axisTop - 116 : (axisTop - paneHeight) * 0.36;
     rows.style.maxHeight = Math.max(22, Math.floor(rowArea / 22) * 22) + "px";
     stage.style.setProperty("--indicator-height", paneHeight + "px");
@@ -269,5 +310,6 @@ export function createChartIndicators(stage: HTMLElement, redraw: () => void, cl
   return {
     prepare, inspect, invalidate: (i: number) => cache.invalidate(i), close: dialog.close,
     getItems: () => items, getSeries: () => data, edit: dialog.edit, toggle, remove,
+    getSolo: () => soloId, solo, duplicate, move,
   };
 }

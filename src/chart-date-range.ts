@@ -19,6 +19,7 @@ export function isChartDateRange(value: string | undefined): value is ChartDateR
 }
 
 export function rangeInterval(range: ChartDateRange, source?: MarketSource | null): CandleInterval {
+  if (source === "eastmoney" && (range === "5D" || range === "1M")) return range === "5D" ? "30m" : "1d";
   if (range === "1Y" && source === "bitget") return "1d";
   return presets[range].interval;
 }

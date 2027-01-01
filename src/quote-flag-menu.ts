@@ -1,12 +1,7 @@
 import {
   FLAG_COLORS, loadLastFlagColor, loadWatchlistFlags, saveLastFlagColor, saveWatchlistFlags,
-  type FlagColor,
+  flagNames as colorNames, type FlagColor,
 } from "./watchlist-flags.js";
-
-const colorNames: Record<FlagColor, string> = {
-  red: "红色", blue: "蓝色", green: "绿色", orange: "橙色",
-  purple: "紫色", cyan: "青色", pink: "粉色",
-};
 
 function menuPosition(anchor: number, size: number, viewport: number): number {
   const inset = 3;

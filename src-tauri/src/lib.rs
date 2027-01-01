@@ -7,6 +7,8 @@ mod chart_window;
 mod drawing_cloud;
 mod drawing_github;
 mod drawing_snapshot;
+#[cfg(windows)]
+mod game_compat;
 mod market;
 mod monitor_window;
 mod system_metrics;
@@ -137,6 +139,10 @@ pub fn run() {
             market::history::cancel_market_history,
             autostart::get_autostart_enabled,
             autostart::set_autostart_enabled,
+            #[cfg(windows)]
+            game_compat::get_game_compatibility,
+            #[cfg(windows)]
+            game_compat::set_game_compatibility,
             get_system_metrics,
             get_temperature_status,
             drawing_cloud::get_drawing_sync_config,

@@ -1,0 +1,132 @@
+#show-chart-shortcuts {
+  border-top: 1px solid var(--chart-border);
+  margin-top: 5px;
+}
+#show-chart-shortcuts kbd { margin-left: auto; font: inherit; color: var(--chart-muted); }
+.chart-shortcuts-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+#chart-shortcuts {
+  --pad: 24px;
+  display: flex;
+  flex-direction: column;
+  width: min(660px, 100vw - 24px);
+  height: min(590px, 100vh - 24px);
+  overflow: hidden;
+  color: var(--legend-ink);
+  background: var(--popup);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+#chart-shortcuts svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#chart-shortcuts header, .chart-shortcut-search, #chart-shortcuts footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 0 var(--pad);
+}
+#chart-shortcuts header { height: 60px; }
+#chart-shortcut-heading { margin: 0; font-size: 20px; font-weight: 600; }
+#chart-shortcuts header button, .chart-shortcut-search button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+.chart-shortcut-search { height: 46px; border-block: 1px solid var(--chart-border); color: var(--chart-muted); }
+.chart-shortcut-search:focus-within { color: var(--legend-ink); }
+#chart-shortcut-search {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 15px;
+  color: var(--legend-ink);
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#chart-shortcut-search::placeholder { color: var(--chart-muted); }
+.chart-shortcut-groups {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 14px var(--pad);
+}
+.chart-shortcut-groups button { padding: 5px 12px; font-size: 13px; border-radius: 20px; background: var(--hover); }
+.chart-shortcut-groups button:enabled:hover { background: var(--active); }
+.chart-shortcut-groups button[aria-pressed="true"], .chart-shortcut-groups button[aria-pressed="true"]:hover {
+  background: var(--legend-ink);
+  color: var(--chrome);
+}
+.chart-shortcut-list {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chart-shortcut-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.chart-shortcut-list h3 {
+  margin: 0;
+  padding: 6px var(--pad);
+  background: var(--hover);
+  color: var(--chart-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.chart-shortcut-list dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px var(--pad);
+}
+.chart-shortcut-list dd { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin: 0; }
+.chart-shortcut-list kbd {
+  padding: 3px 7px;
+  min-width: 26px;
+  border: 1px solid var(--chart-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--hover);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+.chart-shortcut-list p { margin: 28px var(--pad); color: var(--chart-muted); text-align: center; }
+#chart-shortcuts footer {
+  padding: 10px var(--pad);
+  color: var(--chart-muted);
+  font-size: 12px;
+  border-top: 1px solid var(--chart-border);
+}
+#chart-shortcuts footer [role="status"] { flex: none; }
+@media (max-height: 480px), (max-width: 560px) {
+  #chart-shortcuts { --pad: 14px; }
+  #chart-shortcuts header { height: 46px; }
+  #chart-shortcut-heading { font-size: 17px; }
+  .chart-shortcut-search { height: 38px; }
+  .chart-shortcut-groups { padding-block: 8px; gap: 5px; }
+  .chart-shortcut-groups button { padding: 4px 8px; }
+  .chart-shortcut-list dl { gap: 9px; font-size: 13px; }
+}

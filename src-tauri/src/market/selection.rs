@@ -1,10 +1,13 @@
 use super::{
     forex, midnight,
     model::{Key, Row, Subscriptions, Venue},
-    Quote, MARKETS, REST_MARKETS, STALE_MS,
+    rest::eastmoney,
+    us_session, Quote, MARKETS, REST_MARKETS, STALE_MS,
 };
 use serde::Serialize;
 use std::collections::HashMap;
+
+const BITGET_FX_QUOTE_MS: i64 = 90_000;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -29,6 +32,7 @@ pub(crate) struct Snapshot {
 
 struct Stored {
     quote: Quote,
+    fresh_until: i64,
     closed: Option<std::ops::Range<i64>>,
 }
 
@@ -84,6 +88,44 @@ impl Book {
         });
     }
 
+    // Reuse the matching regular-session open in the same response. Only
+    // slow the whole batch down after every subscription confirms a close.
+    pub fn accept_cash(&mut self, items: Vec<(Quote, Option<f64>)>, now: i64) -> Option<i64> {
+        let mut breaks = Vec::new();
+        let mut accepted = 0;
+        for (quote, open) in items {
+            let id = quote.asset.clone();
+            let at = quote.exchange_at;
+            self.accept(quote, now);
+            let Some(stored) = self
+                .quotes
+                .get(&id)
+                .and_then(|q| q.get("eastmoneyRest"))
+                .filter(|s| s.quote.exchange_at == at)
+            else {
+                continue;
+            };
+            accepted += 1;
+            if let Some(pause) = &stored.closed {
+                breaks.push(pause.end);
+            }
+            if !self.chart && midnight(at) == self.day {
+                if let Some(value) = open.filter(|n| n.is_finite() && *n > 0.0) {
+                    self.opens.insert(("eastmoney", id), value);
+                }
+            }
+        }
+        self.sources.insert(
+            "eastmoneyRest".into(),
+            if accepted > 0 { "open" } else { "reconnecting" },
+        );
+        if breaks.len() == self.subs.listings.get("eastmoney")?.len() {
+            breaks.into_iter().min()
+        } else {
+            None
+        }
+    }
+
     pub fn accept(&mut self, q: Quote, now: i64) {
         let venue = q.market_source.as_str();
         let Some(wire) = self.subs.instrument(venue, &q.asset) else {
@@ -99,7 +141,7 @@ impl Book {
             return;
         }
         let entries = self.quotes.entry(q.asset.clone()).or_default();
-        if (self.chart || venue == "bitget")
+        if (self.chart || matches!(venue, "bitget" | "eastmoney"))
             && entries
                 .get(&q.source)
                 .is_some_and(|s| s.quote.exchange_at > q.exchange_at)
@@ -108,19 +150,36 @@ impl Book {
         }
         let closed = if !self.chart && venue == "bitget" {
             forex::confirmed_break(wire, q.exchange_at, now)
+        } else if venue == "eastmoney" {
+            us_session::confirmed_break(q.exchange_at, now)
+                .map(|pause| pause.start..pause.end.min(now + 150_000))
         } else {
             None
         };
-        entries.insert(q.source.clone(), Stored { quote: q, closed });
+        // Only an accepted bid for this pair renews the 12-second confirmation.
+        // Repeated snapshots never advance the original bid's timestamp.
+        let fresh_until = if q.source == "bitgetRest" {
+            (now + STALE_MS).min(q.received_at + BITGET_FX_QUOTE_MS)
+        } else if q.source == "eastmoneyRest" {
+            (now + 2 * eastmoney::POLL_MS + 5_000).min(q.exchange_at + eastmoney::QUOTE_MAX_AGE)
+        } else {
+            q.received_at + STALE_MS
+        };
+        entries.insert(
+            q.source.clone(),
+            Stored {
+                quote: q,
+                fresh_until,
+                closed,
+            },
+        );
     }
 
     pub fn fresh_socket(&self, row: &Row, now: i64) -> bool {
         self.quotes.get(&row.id).is_some_and(|quotes| {
-            row.markets.iter().any(|&v| {
-                quotes
-                    .get(v)
-                    .is_some_and(|q| now - q.quote.received_at <= STALE_MS)
-            })
+            row.markets
+                .iter()
+                .any(|&v| quotes.get(v).is_some_and(|q| now <= q.fresh_until))
         })
     }
 
@@ -139,7 +198,7 @@ impl Book {
         quotes.values().filter(allowed).max_by_key(|s| {
             let q = &s.quote;
             let ws = q.source == q.market_source;
-            let fresh = now - q.received_at <= STALE_MS;
+            let fresh = now <= s.fresh_until;
             let rank = if !fresh {
                 0
             } else if ws {
@@ -162,7 +221,7 @@ impl Book {
             let q = &self.selected(row, now)?.quote;
             let v = venue(&q.market_source)?;
             let key = (v, row.id.clone());
-            (v != "bitfinex"
+            (!matches!(v, "bitfinex" | "eastmoney")
                 && midnight(q.exchange_at) == self.day
                 && !self.opens.contains_key(&key))
             .then_some((key, q.exchange_at))
@@ -177,7 +236,7 @@ impl Book {
             let value = self.selected(row, now).map(|s| {
                 let quote = &s.quote;
                 let market_closed = s.closed.as_ref().is_some_and(|pause| pause.contains(&now));
-                let stale = !market_closed && now - quote.received_at > STALE_MS;
+                let stale = !market_closed && now > s.fresh_until;
                 count += 1;
                 closed += usize::from(market_closed);
                 fresh += usize::from(!market_closed && !stale);

@@ -5,12 +5,13 @@ use super::{
     model::{Key, Subscriptions, Venue},
     now_ms, rest,
     selection::{Book, Snapshot},
-    socket, Control, Event, Product, Quote, REST_MARKETS,
+    socket, Clients, Control, Event, Product, Quote, REST_MARKETS,
 };
 use futures_util::{stream, StreamExt};
 use reqwest::Client;
 use std::{
     collections::{HashMap, HashSet},
+    sync::Arc,
     time::Duration,
 };
 use tauri::ipc::Channel;
@@ -34,7 +35,7 @@ impl Sockets {
         let mut tasks = JoinSet::new();
         let (tx, events) = mpsc::channel(256);
         for (&v, products) in &subs.listings {
-            if v != "bitget" {
+            if !matches!(v, "bitget" | "eastmoney") {
                 tasks.spawn(socket::run(
                     client.clone(),
                     v,
@@ -60,6 +61,9 @@ struct TickResult {
 #[derive(Default)]
 struct Poller {
     tasks: JoinSet<TickResult>,
+    cash: JoinSet<rest::eastmoney::Prices>,
+    next_cash: i64,
+    cash_retry: i64,
     fx_busy: bool,
     busy: bool,
     next_fx: i64,
@@ -68,14 +72,36 @@ struct Poller {
 }
 
 impl Poller {
+    fn cancel_in_flight(&mut self) {
+        // Keep all polling deadlines, including HTTP 403/429 cooldowns.
+        self.tasks = JoinSet::new();
+        self.cash = JoinSet::new();
+        self.busy = false;
+        self.fx_busy = false;
+    }
+
     fn reset(&mut self) {
         *self = Self {
             fx_retry: self.fx_retry,
+            cash_retry: self.cash_retry,
             ..Self::default()
         };
     }
 
     fn schedule(&mut self, book: &mut Book, client: &Client, now: i64) {
+        if self.cash.is_empty() && now >= self.next_cash.max(self.cash_retry) {
+            if let Some(listings) = book.subs.listings.get("eastmoney") {
+                self.next_cash = now + rest::eastmoney::POLL_MS;
+                book.sources.insert("eastmoneyRest".into(), "connecting");
+                let products: Vec<_> = listings.values().cloned().collect();
+                let client = client.clone();
+                self.cash.spawn(async move {
+                    timeout(DEADLINE, rest::eastmoney::fetch(&client, &products))
+                        .await
+                        .unwrap_or_default()
+                });
+            }
+        }
         if !self.fx_busy && now >= self.next_fx.max(self.fx_retry) {
             if let Some(pairs) = book.subs.listings.get("bitget") {
                 self.fx_busy = true;
@@ -102,7 +128,10 @@ impl Poller {
         }
         let work = fallback_work(book, now);
         let attempted: HashSet<_> = work.iter().map(|(v, _)| *v).collect();
-        for v in REST_MARKETS.into_iter().filter(|&v| v != "bitget") {
+        for v in REST_MARKETS
+            .into_iter()
+            .filter(|&v| !matches!(v, "bitget" | "eastmoney"))
+        {
             book.sources.insert(
                 format!("{v}Rest"),
                 if attempted.contains(v) {
@@ -174,7 +203,10 @@ fn fallback_work(book: &Book, now: i64) -> Vec<(Venue, Product)> {
             continue;
         }
         for &v in &row.markets {
-            if v != "bitget" && REST_MARKETS.contains(&v) && seen.insert((v, &row.id)) {
+            if !matches!(v, "bitget" | "eastmoney")
+                && REST_MARKETS.contains(&v)
+                && seen.insert((v, &row.id))
+            {
                 work.push((v, book.subs.listings[v][&row.id].clone()));
             }
         }
@@ -199,9 +231,13 @@ struct OpenQueue {
 }
 
 impl OpenQueue {
-    fn reset(&mut self, book: &Book, subs: &Subscriptions) {
+    fn cancel_in_flight(&mut self) {
         self.tasks = JoinSet::new();
         self.busy.clear();
+    }
+
+    fn reset(&mut self, book: &Book, subs: &Subscriptions) {
+        self.cancel_in_flight();
         self.retry.retain(|(v, id), _| book.same_pair(subs, v, id));
     }
 
@@ -314,13 +350,35 @@ fn socket_event(book: &mut Book, opens: &mut OpenQueue, event: Event, now: i64) 
     }
 }
 
+/// Retire every worker using the old route, including sockets sleeping in
+/// backoff. Keep the same session, selections, quote timestamps and UTC opens.
+fn refresh_transport(
+    client: &mut Arc<Client>,
+    next: Arc<Client>,
+    sockets: &mut Sockets,
+    poll: &mut Poller,
+    opens: &mut OpenQueue,
+    book: &mut Book,
+) -> bool {
+    if Arc::ptr_eq(client, &next) {
+        return false;
+    }
+    *client = next;
+    *sockets = Sockets::start(client, &book.subs);
+    poll.cancel_in_flight();
+    opens.cancel_in_flight();
+    book.sources.values_mut().for_each(|s| *s = "idle");
+    true
+}
+
 pub(super) async fn run(
-    client: Client,
+    clients: Clients,
     products: Vec<Product>,
     chart: bool,
     mut controls: mpsc::UnboundedReceiver<Control>,
     output: Channel<Snapshot>,
 ) {
+    let mut client = clients.current();
     let mut book = Book::new(Subscriptions::new(products), chart, now_ms());
     let mut sockets = Sockets::start(&client, &book.subs);
     let mut poll = Poller::default();
@@ -335,14 +393,20 @@ pub(super) async fn run(
                 match command {
                     None | Some(Control::Stop) => break,
                     Some(Control::Reconnect) => {
-                        sockets = Sockets::start(&client, &book.subs);
-                        poll.next = 0;
-                        poll.next_fx = 0;
+                        if !refresh_transport(
+                            &mut client, clients.current(), &mut sockets, &mut poll, &mut opens, &mut book,
+                        ) {
+                            sockets = Sockets::start(&client, &book.subs);
+                            poll.next = 0;
+                            poll.next_fx = 0;
+                            poll.next_cash = 0;
+                        }
                     }
                     Some(Control::Replace { products, revision }) => {
                         let next = Subscriptions::new(products);
                         if !book.subs.same_instruments(&next) {
                             // Drop the old workers and their queue before accepting new quotes.
+                            client = clients.current();
                             sockets = Sockets::start(&client, &next);
                             poll.reset();
                             opens.reset(&book, &next);
@@ -360,6 +424,16 @@ pub(super) async fn run(
                 let Ok(result) = result else { break };
                 poll.finish(&mut book, result, now_ms());
             }
+            Some(result) = poll.cash.join_next() => {
+                let now = now_ms();
+                let prices = result.unwrap_or_default();
+                poll.cash_retry = poll.cash_retry.max(now + prices.cooldown);
+                rollover(&mut book, &mut opens, now);
+                if let Some(until) = book.accept_cash(prices.items, now) {
+                    // Check for corrections infrequently while the exchange is closed.
+                    poll.next_cash = (now + 120_000).min(until);
+                }
+            }
             Some(result) = opens.tasks.join_next() => {
                 let Ok(result) = result else { break };
                 let now = now_ms();
@@ -368,7 +442,14 @@ pub(super) async fn run(
                 }
                 opens.finish(&mut book, result, now);
             }
-            _ = clock.tick() => { poll.schedule(&mut book, &client, now_ms()); }
+            _ = clock.tick() => {
+                if !book.subs.listings.is_empty() {
+                    refresh_transport(
+                        &mut client, clients.current(), &mut sockets, &mut poll, &mut opens, &mut book,
+                    );
+                }
+                poll.schedule(&mut book, &client, now_ms());
+            }
             _ = sleep_until(frame), if dirty => {}
         }
         let now = now_ms();
@@ -400,6 +481,94 @@ mod tests {
         "bitfinexSymbol":"tBTCUSD"}),
         )
         .unwrap()
+    }
+
+    #[tokio::test]
+    async fn route_change_retires_old_queues_but_keeps_prices_opens_and_rate_limits() {
+        // A Bitget-only book exercises the polling path without opening a socket.
+        let pair: Product = serde_json::from_value(json!({
+            "id":"USD-CNH-CFD","symbol":"USD/CNH","marketType":"cfd",
+            "assetClass":"forex","quoteCurrency":"CNH","bitgetSymbol":"USDCNH","venue":"bitget"
+        }))
+        .unwrap();
+        let mut book = Book::new(Subscriptions::new(vec![pair]), false, DAY);
+        book.revision = 7;
+        let key = ("bitget", "USD-CNH-CFD".to_owned());
+        book.opens.insert(key.clone(), 7.0);
+        book.accept(
+            Quote {
+                asset: key.1.clone(),
+                price: 7.1,
+                source: "bitgetRest".into(),
+                market_source: "bitget".into(),
+                transport: "rest".into(),
+                source_label: "Bitget".into(),
+                exchange_at: DAY,
+                received_at: DAY,
+            },
+            DAY,
+        );
+        book.sources.insert("bitgetRest".into(), "open");
+        let before = book.snapshot(DAY);
+        let mut client = Clients::new().unwrap().current();
+        let (tx, events) = mpsc::channel(1);
+        let mut sockets = Sockets {
+            _tasks: JoinSet::new(),
+            events,
+        };
+        let mut poll = Poller {
+            busy: true,
+            fx_busy: true,
+            next: DAY + 60_000,
+            next_fx: DAY + 5_000,
+            fx_retry: DAY + 600_000,
+            ..Default::default()
+        };
+        let mut opens = OpenQueue {
+            busy: HashSet::from(["bitget"]),
+            retry: HashMap::from([(key.clone(), (2, DAY + 4_000))]),
+            next_fx: DAY + 1_000,
+            ..Default::default()
+        };
+        poll.tasks.spawn(std::future::pending());
+        opens.tasks.spawn(std::future::pending());
+        let same = client.clone();
+        assert!(!refresh_transport(
+            &mut client,
+            same,
+            &mut sockets,
+            &mut poll,
+            &mut opens,
+            &mut book
+        ));
+        assert!(!tx.is_closed());
+        assert!(poll.busy && poll.fx_busy && !opens.busy.is_empty());
+        assert_eq!(book.sources["bitgetRest"], "open");
+
+        let replacement = Clients::new().unwrap().current();
+        assert!(refresh_transport(
+            &mut client,
+            replacement.clone(),
+            &mut sockets,
+            &mut poll,
+            &mut opens,
+            &mut book
+        ));
+        assert!(Arc::ptr_eq(&client, &replacement));
+        assert!(tx.is_closed());
+        assert!(!poll.busy && !poll.fx_busy && opens.busy.is_empty());
+        assert!(poll.tasks.is_empty() && opens.tasks.is_empty());
+        assert_eq!(
+            (poll.next, poll.next_fx, poll.fx_retry),
+            (DAY + 60_000, DAY + 5_000, DAY + 600_000)
+        );
+        assert_eq!(opens.retry[&key], (2, DAY + 4_000));
+        assert_eq!(opens.next_fx, DAY + 1_000);
+        assert_eq!(book.sources["bitgetRest"], "idle");
+        assert_eq!(book.revision, 7);
+        assert_eq!(book.opens[&key], 7.0);
+        assert!(before.prices["bitget:USD-CNH-CFD"].is_some());
+        assert_eq!(book.snapshot(DAY).prices, before.prices);
     }
 
     #[test]

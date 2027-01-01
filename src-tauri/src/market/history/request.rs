@@ -30,6 +30,10 @@ impl Window {
         let limit = match target.source {
             Source::Bitget if target.interval == "1d" => 90,
             Source::Bitget => 100,
+            // Eastmoney returns the latest regular session for 1m, regardless
+            // of the requested count. Keep it intact for historical viewing.
+            Source::Eastmoney if target.interval == "1m" && !recent => 390,
+            Source::Eastmoney => SNAPSHOT,
             // A live swap refresh needs only one companion daily snapshot.
             _ if recent && target.okx_swap() && target.interval == "1w" => SNAPSHOT / 7,
             _ if before.is_none() => SNAPSHOT,
@@ -98,6 +102,7 @@ impl Window {
         let end = self.end;
         let exclusive = end + 1;
         match target.source {
+            Source::Eastmoney => super::eastmoney::url(target, self),
             Source::Coinbase => {
                 let mut url = parse_url(format!("{COINBASE}/{symbol}/candles"))?;
                 url.query_pairs_mut()

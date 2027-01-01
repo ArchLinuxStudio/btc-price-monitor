@@ -48,7 +48,7 @@
   width: 36px;
   height: 36px;
   border: 1px solid var(--chart-border);
-  background: var(--pane);
+  background: var(--chrome);
   border-radius: 7px;
   flex: none;
   place-items: center;
@@ -79,7 +79,7 @@
   width: 100%;
   border-radius: 6px;
   color: var(--legend-ink);
-  background: var(--pane);
+  background: var(--chrome);
   border: 1px solid var(--chart-border);
   padding: 9px;
   font: inherit;

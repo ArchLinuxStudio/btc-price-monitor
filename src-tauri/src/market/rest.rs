@@ -1,6 +1,7 @@
 //! Public tickers and UTC opening prices. The caller owns deadlines, retries
 //! and the lifetime of a subscription. Dropping a batch cancels all its work.
 
+pub(super) mod eastmoney;
 mod opening;
 #[cfg(test)]
 mod tests;

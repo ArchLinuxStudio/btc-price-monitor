@@ -1,5 +1,6 @@
 //! Chart-only network transport. The IPC surface accepts cache series keys and
 //! exclusive cursors. URLs, page sizes and exchange schemas stay in Rust.
+mod eastmoney;
 mod payload;
 mod request;
 #[cfg(test)]
@@ -29,6 +30,7 @@ enum Source {
     Gate,
     Okx,
     Bitget,
+    Eastmoney,
 }
 
 #[derive(Debug)]
@@ -64,7 +66,10 @@ impl<'a> Target<'a> {
     }
 
     fn end_only(&self) -> bool {
-        matches!(self.source, Source::Bybit | Source::Okx | Source::Bitget)
+        matches!(
+            self.source,
+            Source::Bybit | Source::Okx | Source::Bitget | Source::Eastmoney
+        )
     }
 
     fn okx_swap(&self) -> bool {
@@ -251,7 +256,7 @@ pub(crate) async fn fetch_market_history(
 ) -> Result<HistoryReply, HistoryError> {
     authorize(window.label())?;
     requests
-        .run(request.id, query(&market.client, request))
+        .run(request.id, query(&market.clients.current(), request))
         .await
 }
 

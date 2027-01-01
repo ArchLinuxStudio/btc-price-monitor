@@ -54,6 +54,17 @@
 .sidebar-rail button { width: 38px; height: 38px; }
 .sidebar-rail button svg { width: 24px; height: 24px; }
 .sidebar-rail button[aria-expanded="true"] { background: var(--active); color: var(--selected); }
+.sidebar-rail button.is-pinned { position: relative; }
+.sidebar-rail button.is-pinned::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--focus);
+}
 #chart-sidebar-panel {
   box-sizing: border-box;
   display: flex;
@@ -103,8 +114,35 @@
 .sidebar-fields dt { flex-shrink: 0; color: var(--chart-axis-text); }
 .sidebar-fields dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .sidebar-ohlc dd { font-weight: 550; }
-#sidebar-change[data-direction="up"] { color: var(--value-up); }
-#sidebar-change[data-direction="down"] { color: var(--value-down); }
+#sidebar-data dd[data-direction="up"] { color: var(--value-up); }
+#sidebar-data dd[data-direction="down"] { color: var(--value-down); }
+#sidebar-candle-analysis summary span, #sidebar-visible-range summary span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--chart-muted);
+}
+#sidebar-candle-analysis { --candle-color: var(--chart-axis-text); }
+#sidebar-candle-analysis[data-side="up"] { --candle-color: var(--value-up); }
+#sidebar-candle-analysis[data-side="down"] { --candle-color: var(--value-down); }
+#sidebar-candle-analysis summary span { color: var(--candle-color); }
+#sidebar-candle-analysis summary > i { position: relative; width: 9px; height: 20px; }
+#sidebar-candle-analysis i[data-range="span"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 4px;
+  background: var(--candle-color);
+}
+#sidebar-candle-analysis i i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 1px;
+  background: var(--candle-color);
+}
+#sidebar-visible-range p { margin: 0 15px 6px; color: var(--chart-axis-text); font-size: 12px; }
+#sidebar-visible-first, #sidebar-visible-last { font-size: 12px; }
 .sidebar-study { border-bottom: 1px solid var(--chart-border); }
 .sidebar-study summary {
   display: flex;
@@ -146,7 +184,7 @@
 #sidebar-indicator-list { list-style: none; margin: 0; padding: 0 6px 6px; }
 #sidebar-indicator-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(3, 27px);
+  grid-template-columns: minmax(0, 1fr) repeat(4, 26px);
   align-items: center;
   border-radius: 4px;
   padding: 6px 0 6px 9px;
@@ -164,6 +202,24 @@
 #sidebar-indicator-list button { display: grid; place-items: center; height: 28px; }
 #sidebar-indicator-list button svg { width: 17px; height: 17px; stroke-width: 1.7; }
 #sidebar-indicator-list button:hover { background: var(--active); }
+#sidebar-indicator-list [data-study-action="more"][aria-expanded="true"] {
+  background: var(--active);
+  color: var(--selected);
+}
+#sidebar-indicator-list .study-actions {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr 1fr 1.6fr;
+  gap: 3px;
+  margin: 5px 3px 0 0;
+  font-size: 12px;
+}
+#sidebar-indicator-list .study-actions button {
+  border: 1px solid var(--chart-border);
+  background: var(--chrome);
+  padding: 0;
+}
+#sidebar-indicator-list .study-actions button:enabled:hover { background: var(--active); }
 #sidebar-indicator-list [data-study-action="remove"]:hover { color: var(--danger); }
 .sidebar-objects-header { padding: 8px 10px 4px 15px; color: var(--chart-muted); font-size: 13px; }
 #sidebar-object-list { list-style: none; margin: 0; padding: 0 5px 5px; }
@@ -213,8 +269,9 @@
 }
 @media (max-width: 800px) {
   .chart-sidebar { position: absolute; inset: 0 0 auto auto; height: 38px; margin: 0; }
-  .sidebar-rail { flex-direction: row; align-items: center; width: auto; flex-basis: auto; padding: 0 3px; }
-  .sidebar-rail button { width: 34px; height: 32px; }
+  .sidebar-rail { flex-direction: row; align-items: center; width: auto; flex-basis: auto; padding: 0 2px; gap: 0; }
+  .sidebar-rail button { width: 29px; height: 32px; }
+  .sidebar-rail button svg { width: 21px; height: 21px; }
   #chart-sidebar-panel {
     top: 42px;
     right: 0;

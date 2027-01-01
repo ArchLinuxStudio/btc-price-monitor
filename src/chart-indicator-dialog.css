@@ -99,7 +99,7 @@
 .indicator-groups button:enabled:hover { background: var(--active); }
 .indicator-groups button[aria-pressed="true"], .indicator-groups button[aria-pressed="true"]:hover {
   background: var(--legend-ink);
-  color: var(--pane);
+  color: var(--chrome);
 }
 .indicator-columns {
   display: flex;

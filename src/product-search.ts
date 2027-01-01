@@ -5,6 +5,13 @@ export function isForexSearch(query: string): boolean {
   return /^(?:外汇|fx|forex|cfd|bitget(?:[:\s].*)?)$/i.test(query.trim());
 }
 
+/** Search aliases are local display text, never substitute instruments. */
+export function eastmoneySearchAliases(id: string): string {
+  if (id === "DJIA-INDEX") return "道指 道琼斯指数 道琼工业指数 Dow Jones Industrial Average DJIA ^DJI 100.DJIA 东方财富 东财";
+  if (id === "DIA-ETF") return "道指ETF 道琼斯ETF SPDR Dow Jones Industrial Average ETF Trust 107.DIA 东方财富 东财";
+  return "";
+}
+
 export function searchRank(product: SearchableProduct, query: string): number | null {
   if (!query) return 0;
   const symbol = product.symbol.toLowerCase();
@@ -18,6 +25,13 @@ export function searchRank(product: SearchableProduct, query: string): number | 
   const name = product.name.toLowerCase();
   const pair = productDisplaySymbol(product).toLowerCase();
   if (symbol === query || underlying === query || id === query || pair === query) return 0;
+  if (product.venue === "eastmoney") {
+    const alias = eastmoneySearchAliases(product.id).toLowerCase();
+    const compact = query.replace(/\s+/g, "");
+    if (product.id === "DJIA-INDEX" && /^(?:指数|道指|道琼斯|dow|dowjones|\^?dji)$/.test(compact)) return 0;
+    if (product.id === "DIA-ETF" && /^(?:etf|道琼斯指数etf|diaetf)$/.test(compact)) return 0;
+    if (alias.includes(query) || alias.split(" ").some(term => term.includes(compact))) return 1;
+  }
   if (symbol.startsWith(query) || underlying.startsWith(query) || pair.startsWith(query)) return 1;
   if (id.startsWith(query)) return 2;
   if (name.startsWith(query)) return 3;
@@ -52,6 +66,7 @@ export function searchProducts(
 ): SearchableProduct[] {
   if (!Array.isArray(catalog)) return [];
   let normalizedQuery = query == null ? "" : String(query).trim().toLowerCase();
+  normalizedQuery = normalizedQuery.replace(/^(?:东方财富|东财)(?=[:：\s]|$)/, "eastmoney").replace("：", ":");
   const venuePrefix = /^([a-z]+)(?::\s*|\s+|$)(.*)$/.exec(normalizedQuery);
   const venue = venuePrefix && isMarketVenue(venuePrefix[1]) ? venuePrefix[1] : null;
   if (venue && venuePrefix) normalizedQuery = venuePrefix[2].trim();

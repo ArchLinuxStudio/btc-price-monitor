@@ -1,4 +1,5 @@
 import { bindChartMenu } from "./chart-toolbar.js";
+import { bindDrawingFavorites } from "./chart-drawing-favorites.js";
 
 function bindDrawingGroup(group: HTMLElement) {
   const primary = group.querySelector<HTMLButtonElement>(".rail-primary")!;
@@ -46,8 +47,10 @@ function bindDrawingGroup(group: HTMLElement) {
 
 export function createDrawingPicker() {
   const groups = Array.from(document.querySelectorAll<HTMLElement>(".chart-tool-rail .rail-split"), bindDrawingGroup);
+  const favorites = bindDrawingFavorites();
   return {
     setEnabled(enabled: boolean): void {
+      favorites.setEnabled(enabled);
       for (const group of groups) group.setEnabled(enabled);
     },
   };

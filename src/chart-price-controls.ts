@@ -1,28 +1,38 @@
 import {
   zoomPriceRange, type ChartPriceRange, type PriceScaleMode,
 } from "./chart-price-scale.js";
+import type { RelativeMode } from "./chart-price-axis.js";
 
 const modeKey = "crypto-top.chart-price-scale.v1";
+type AxisMode = PriceScaleMode | RelativeMode;
 
-function loadMode(): PriceScaleMode {
-  try { return localStorage.getItem(modeKey) === "log" ? "log" : "linear"; }
-  catch { return "linear"; }
+function loadMode(): AxisMode {
+  try {
+    const mode = localStorage.getItem(modeKey);
+    return mode === "log" || mode === "percent" || mode === "indexed" ? mode : "linear";
+  } catch { return "linear"; }
 }
 
 export class ChartPriceControls {
   private readonly axis = document.querySelector<HTMLElement>("#price-axis-drag")!;
   private readonly auto = document.querySelector<HTMLButtonElement>("#price-scale-auto")!;
   private readonly log = document.querySelector<HTMLButtonElement>("#price-scale-log")!;
+  private readonly percent = document.querySelector<HTMLButtonElement>("#price-scale-percent")!;
   private readonly menu = document.querySelector<HTMLElement>("#price-scale-menu")!;
   private readonly menuAuto = document.querySelector<HTMLButtonElement>("#price-menu-auto")!;
   private readonly menuLinear = document.querySelector<HTMLButtonElement>("#price-menu-linear")!;
   private readonly menuLog = document.querySelector<HTMLButtonElement>("#price-menu-log")!;
-  private readonly items = [this.menuAuto, this.menuLinear, this.menuLog];
+  private readonly menuPercent = document.querySelector<HTMLButtonElement>("#price-menu-percent")!;
+  private readonly menuIndexed = document.querySelector<HTMLButtonElement>("#price-menu-indexed")!;
+  private readonly items = [this.menuAuto, this.menuLinear, this.menuPercent, this.menuIndexed, this.menuLog];
   private drag: { id: number; startY: number; height: number; top: number; range: ChartPriceRange } | null = null;
   private currentMode = loadMode();
   private lockedRange: ChartPriceRange | null = null;
 
-  get mode(): PriceScaleMode { return this.currentMode; }
+  get mode(): PriceScaleMode { return this.currentMode === "log" ? "log" : "linear"; }
+  get relativeMode(): RelativeMode | undefined {
+    return this.currentMode === "percent" || this.currentMode === "indexed" ? this.currentMode : undefined;
+  }
   get manualRange(): ChartPriceRange | null { return this.lockedRange; }
 
   constructor(getRendered: () => ChartPriceRange | null, redraw: () => void) {
@@ -30,9 +40,12 @@ export class ChartPriceControls {
     this.redraw = redraw;
     this.auto.addEventListener("click", () => this.toggleAuto());
     this.log.addEventListener("click", () => this.toggleLog());
+    this.percent.addEventListener("click", () => this.togglePercent());
     this.menuAuto.addEventListener("click", () => { this.toggleAuto(); this.closeMenu(true); });
     this.menuLinear.addEventListener("click", () => { this.setMode("linear"); this.closeMenu(true); });
     this.menuLog.addEventListener("click", () => { this.setMode("log"); this.closeMenu(true); });
+    this.menuPercent.addEventListener("click", () => { this.setMode("percent"); this.closeMenu(true); });
+    this.menuIndexed.addEventListener("click", () => { this.setMode("indexed"); this.closeMenu(true); });
     this.axis.addEventListener("pointerdown", event => {
       const range = this.range();
       if (!range || !event.isPrimary || event.button !== 0) return;
@@ -126,6 +139,7 @@ export class ChartPriceControls {
   setAvailable(enabled: boolean): void {
     this.auto.disabled = !enabled;
     this.log.disabled = !enabled;
+    this.percent.disabled = !enabled;
     this.axis.tabIndex = enabled ? 0 : -1;
     this.axis.setAttribute("aria-disabled", String(!enabled));
     if (!enabled) this.cancel();
@@ -143,7 +157,10 @@ export class ChartPriceControls {
     this.auto.setAttribute("aria-pressed", auto);
     this.log.setAttribute("aria-pressed", log);
     this.menuAuto.setAttribute("aria-checked", auto);
-    this.menuLinear.setAttribute("aria-checked", String(this.mode === "linear"));
+    this.percent.setAttribute("aria-pressed", String(this.currentMode === "percent"));
+    this.menuLinear.setAttribute("aria-checked", String(this.currentMode === "linear"));
+    this.menuPercent.setAttribute("aria-checked", String(this.currentMode === "percent"));
+    this.menuIndexed.setAttribute("aria-checked", String(this.currentMode === "indexed"));
     this.menuLog.setAttribute("aria-checked", log);
   }
 
@@ -174,13 +191,17 @@ export class ChartPriceControls {
     if (!this.log.disabled) this.setMode(this.mode === "log" ? "linear" : "log");
   }
 
-  private setMode(mode: PriceScaleMode): void {
-    if (this.mode === mode) return;
+  togglePercent(): void {
+    if (!this.percent.disabled) this.setMode(this.currentMode === "percent" ? "linear" : "percent");
+  }
+
+  private setMode(mode: AxisMode): void {
+    if (this.currentMode === mode) return;
     this.endDrag();
     this.currentMode = mode;
     if (this.lockedRange) {
       this.lockedRange = mode === "log" && this.lockedRange.low <= 0
-        ? null : { ...this.lockedRange, mode };
+        ? null : { ...this.lockedRange, mode: this.mode };
     }
     try { localStorage.setItem(modeKey, mode); } catch { /* Keep the session preference. */ }
     this.syncButtons();

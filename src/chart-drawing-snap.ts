@@ -1,11 +1,33 @@
-import type { DrawingAnchor } from "./chart-drawing-model.js";
+import { projectChartCrosshair, type ChartPoint } from "./chart-crosshair.js";
+import { isAnchor, type DrawingAnchor } from "./chart-drawing-model.js";
 import {
   drawingAnchorAt, projectDrawingAnchor, type DrawingView,
 } from "./chart-drawing-projection.js";
-import { yToPrice } from "./chart-price-scale.js";
+import { priceToY, yToPrice } from "./chart-price-scale.js";
 
 const axisSlope = Math.tan(Math.PI / 8);
 const pixelEpsilon = 1e-7;
+
+export type MagnetMode = "off" | "weak" | "strong";
+
+/** Compare displayed distances so log scales, price precision and zoom share one sensitivity. */
+export function magnetAnchor(point: ChartPoint, view: DrawingView, mode: MagnetMode): DrawingAnchor | null {
+  if (mode === "off") return null;
+  const hit = projectChartCrosshair(point, view.plot, view.viewport, view.candles.length, view);
+  if (!hit || hit.index === null) return null;
+  const bar = view.candles[hit.index];
+  let nearest: DrawingAnchor | null = null;
+  let distance = mode === "weak" ? 8 + pixelEpsilon : Infinity;
+  for (const price of [bar.open, bar.high, bar.low, bar.close]) {
+    if (price === undefined || price < view.low || price > view.high) continue;
+    const delta = Math.abs(priceToY(price, view.plot, view) - point.y);
+    if (delta < distance) {
+      distance = delta;
+      nearest = { time: bar.openTime, price };
+    }
+  }
+  return isAnchor(nearest) ? nearest : null;
+}
 
 /** Constrain an endpoint to the closest multiple of 45° on the displayed chart. */
 export function snapDrawingAnchor(fixed: DrawingAnchor, target: DrawingAnchor, view: DrawingView, exact = false): DrawingAnchor {

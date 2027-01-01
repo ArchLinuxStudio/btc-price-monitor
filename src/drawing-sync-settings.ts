@@ -5,8 +5,7 @@ import {
 
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 
-export function setupDrawingSyncSettings(invoke: Invoke): void {
-  const tabs = document.querySelectorAll<HTMLButtonElement>(".settings-pages button");
+export function setupDrawingSyncSettings(invoke: Invoke): () => void {
   const panel = document.querySelector<HTMLElement>("#drawing-sync-page")!;
   const toggle = document.querySelector<HTMLInputElement>("#drawing-sync-toggle")!;
   const status = document.querySelector<HTMLElement>("#drawing-sync-status")!;
@@ -72,14 +71,6 @@ export function setupDrawingSyncSettings(invoke: Invoke): void {
     } catch (error) { feedback = cloudError(error); }
     finally { changing = false; render(); }
   });
-  tabs.forEach(tab => tab.addEventListener("click", () => {
-    for (const button of tabs) {
-      const active = tab === button;
-      button.setAttribute("aria-pressed", String(active));
-      document.getElementById(button.getAttribute("aria-controls")!)!.hidden = !active;
-    }
-    if (!panel.hidden) { render(); void refresh(); }
-  }));
   sync.addEventListener("click", () => {
     if (!config) void refresh();
     else if (config.enabled) { notifyWorker(); render(); }
@@ -87,4 +78,5 @@ export function setupDrawingSyncSettings(invoke: Invoke): void {
   window.addEventListener("storage", e => { if (e.key === CLOUD_REPORT_KEY && !panel.hidden) render(); });
   window.addEventListener("focus", () => void refresh());
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
+  return () => { if (!panel.hidden) { render(); void refresh(); } };
 }

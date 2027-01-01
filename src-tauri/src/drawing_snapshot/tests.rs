@@ -217,6 +217,15 @@ fn text_annotations_require_one_anchor_and_canonical_multiline_text() {
 }
 
 #[test]
+fn cash_drawings_require_the_exact_provider_and_product() {
+    for id in ["DJIA-INDEX", "DIA-ETF"] {
+        assert!(valid_market("eastmoney", id, &[]));
+        assert!(!valid_market("okx", id, &[]));
+    }
+    assert!(!valid_market("eastmoney", "DIA-USD", &[]));
+}
+
+#[test]
 fn forex_drawings_use_distinct_cfd_identifiers() {
     assert!(valid_market("bitget", "USD-CNH-CFD", &[]));
     assert!(!valid_market("bitget", "EUR-USD", &[]));

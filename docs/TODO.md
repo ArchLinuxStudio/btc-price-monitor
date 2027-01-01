@@ -2,7 +2,7 @@
 
 This is an executable backlog, not authorization to start work. A future agent must still follow the user's requested scope.
 
-Standing validation preference: automated checks must not take over desktop windows, focus, mouse or keyboard or interrupt computer use. Provide local installers for user-performed interactive/native acceptance; do not install or drive the app for testing. Runtime coverage stays unverified until user feedback, rather than blocking delivery on desktop-control tests.
+Use non-disruptive automated checks. Leave installation, desktop interaction and live configuration changes to the user unless explicitly requested. Record native acceptance separately from automated results.
 
 ## P0 — Blocking
 
@@ -15,13 +15,22 @@ None. Current implementation, package delivery and verification state are record
   - CPU temperature was confirmed working by the user on 2026-11-14. Verify upload appears before download with matching typography/alignment, the installer handles PawnIO, double-click startup requests administrator access, enabled login startup retains that access, and unsupported DIMM temperature stays honest. The `44px` footer is unchanged. DIMM temperature requires actual sensor/chipset support. Automated checks are in `CURRENT_STATE.md`; no agent-driven driver installation, task registration or desktop automation. Linux/macOS runtime acceptance remains target-dependent.
 
 - [ ] Collect user-performed settings and elevated login-autostart acceptance using the same Windows build.
+  - Where the system proxy starts after the monitor, confirm that prices and UTC changes recover without restarting the app at the next normal login.
   - Verify tray “设置” opens one reusable window, closing hides it, and the switch enables/disables launch on the next user login. On Windows, reinstall to a custom path outside Program Files, enable startup, then confirm the switch still reads correctly after the next login. macOS 12/Linux acceptance requires a suitable target package. Do not launch/install or change this machine's autostart settings on the user's behalf without an explicit request.
 
-- [ ] Collect user-performed Windows acceptance of the watchlist and chart.
+- [ ] Collect user-performed Windows acceptance of monitor and game behavior.
+  - During a US regular session, check the two Eastmoney rows from a 道指 search, including their delayed labels and transition from the previous close. Allow for feed latency and the UTC daily-open convention.
+  - Check **设置 → 游戏兼容** with a running game. Confirm that inspection preserves the current profile. If the user chooses to enable layered DXGI for a compatible game, verify restart behavior and restoration after closing the game. Leave working games unchanged.
+  - In a borderless game that reorders itself above the monitor, verify that recovery preserves keyboard focus. Check that a game on a different screen leaves the monitor alone.
   - On login, verify that the saved list and footer fit the screen. Check addition, empty-list persistence, flags and separate price/change columns. After a manual resize, open the manager and search for a listing. Verify that the window keeps its height until returning to quotes.
   - Check the section menu and inline Chinese input in WebView2. Move a section title between two of its own quotes, drop a quote into a folded section and relaunch with all groups folded. Confirm window height and saved order at the display's usual scaling.
   - Search for 外汇, check Bitget pair prices and the available candle intervals on the target network, then verify that the watchlist retains the quote currency after restart. Check the transition between 休市 and active quotes with a mixed watchlist around a real reopening.
+
+- [ ] Collect user-performed Windows chart acceptance using the same build.
   - Open the chart from a secondary-screen monitor. Check its primary-screen placement, native window controls, right-side data window and object tree, interval and date-range selection, price-axis dragging and timezone clock.
+  - Use Alt+J to locate a breakout, start replay at that result and step back. Check pinned labels and the single-bar data window at the usual desktop scale.
+  - Pin a price profile and key levels, then rewind in replay. Check that no later candles contribute to either panel. In practice mode, verify protective stops, report navigation and clearing the session on exit.
+  - In WebView2, check separate dark and light appearance templates. Try Cancel and Apply, reopen the chart and compare the saved PNG and pasted image with the preview. Confirm drawing and legend switches work and the chart stays usable if clipboard access is denied.
   - Check history import under the same OS account. Reopen an older range after restarting, switch instruments while a request is pending and verify that quotes stay on the pinned venue after a network interruption.
   - Check F11 from a restored and a maximized chart. Press Escape to leave fullscreen, then close and reopen the chart. Confirm the normal maximized opening and that pressing F11 while editing preserves the draft.
   - At the display's normal scaling, check the price and time labels while zooming. Place a drawing, move it across a gap, then undo and redo the move.
@@ -35,7 +44,10 @@ None. Current implementation, package delivery and verification state are record
   - If the user opts into live GitHub sync, check that a signed GitHub CLI on the local PATH outside Program Files is detected. Verify the first download on a second upgraded device and edit or delete a drawing while one device is offline. Confirm that both devices converge on the latest edit after reconnecting. Automated acceptance uses mock GitHub responses.
 
 - [ ] Collect user-performed runtime acceptance on supported macOS and Linux environments using a build that contains the features under test.
-  - Done when macOS bundle/deployment metadata reports the 12.0 floor and startup plus the fixed ES2025 output are exercised on macOS 12.x; tray visibility/actions (including About and its scoped GitHub opener), monitor/About/chart close-to-hide, chart/main dual-window work-area maximize and always-on-top interaction, source-specific candle intervals, locally saved chart drawings, indicator templates, date navigation, replay, OKX pre-listing reference labels and wheel/trackpad/keyboard zoom, pointer-captured pan and reset, crosshair/axis markers and paced prefetch/cancellation, main-row mouse/keyboard activation/ordering and restart persistence, screen-bounded quote-height drag (fixed 211 logical pixel width, `211/208` WebView scale on all windows, expansion to the available work-area/content limit, overflow behavior, and unchanged height when switching to management and searching), Coinbase/Bybit/Gate/OKX catalog and WebSocket/REST connectivity, Bitget forex CFD quotes and history over HTTPS, distinct USD/USDT spot and crypto/TradFi perpetual search/display, UTC rollover, and packaging startup are recorded for macOS arm64/x64 as available plus a mainstream Linux desktop/Wayland setup.
+  - Record the platform and package for macOS arm64/x64 as available and a mainstream Linux desktop with Wayland. Confirm macOS 12.0 deployment metadata and exercise the ES2025 build on macOS 12.x.
+  - Check startup, tray actions, the About repository link, window visibility, close-to-hide, maximization and topmost interaction. Verify keyboard and mouse row activation, saved order, screen-bounded height, fixed 211 logical pixel width, `211/208` scale, overflow and unchanged height in management.
+  - Exercise catalog refresh, WebSocket and REST recovery, Bitget forex, delayed DJIA and DIA, distinct USD and USDT listings, pinned-source history, volume and UTC rollover.
+  - Check wheel, trackpad and keyboard zoom, drag and reset, price markers, history prefetch and cancellation, OKX reference labels, drawings, templates, date navigation, replay, PNG download and clipboard support.
 
 - [ ] Add signing/notarization before broad end-user distribution.
   - Done when Windows artifacts are signed and macOS artifacts use Developer ID plus notarization, with secrets stored only in protected CI configuration.
@@ -60,7 +72,7 @@ None. Current implementation, package delivery and verification state are record
   - This item applies only to real-USD crypto spot coverage; it is not permission to mix stock-related perpetual semantics into those providers.
   - Done when no pair is guessed, true-USD semantics and licenses are verified, CSP stays narrow, and mapping/failover/UTC tests cover aliases and missing products.
 
-- [ ] Expand exact-source chart history beyond Coinbase/Bybit/Gate/OKX/Bitget only if broader K-line coverage is requested.
+- [ ] Expand exact-source chart history beyond Coinbase, Bybit, Gate, OKX, Bitget and Eastmoney only if requested.
   - Done when each added Kraken/Bitstamp/Bitfinex route uses the exact currently displayed product/source, current official history semantics, a narrowly allowlisted native boundary, and parser/abort/CSP tests; no cross-source fallback or synthetic candle is permitted.
 
 Settings, opt-in autostart, system status and temperature collection are implemented; only the explicit acceptance items above remain. Do not add alerts, auto-update, or unrelated features merely because they are absent.

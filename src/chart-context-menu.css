@@ -1,0 +1,46 @@
+#chart-context-menu, #chart-copy-status {
+  position: fixed;
+  z-index: 22;
+  color: var(--legend-ink);
+  background: var(--popup);
+  border: 1px solid var(--chart-border);
+  box-shadow: var(--shadow);
+  border-radius: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#chart-context-menu {
+  min-width: min(236px, calc(100vw - 12px));
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 12px);
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#chart-context-menu .context-heading {
+  padding: 7px 10px;
+  color: var(--chart-muted);
+  font-size: 12px;
+}
+#chart-context-menu button {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  text-align: left;
+}
+#chart-context-menu button:focus-visible { outline: none; background: var(--active); }
+#chart-context-menu kbd { font: inherit; font-size: 12px; color: var(--chart-muted); }
+#chart-context-menu [data-action="copy-price"] kbd { color: var(--legend-ink); font-weight: 600; }
+#chart-context-menu [data-action="remove"] { color: var(--value-down); }
+#chart-context-menu [role="separator"] { margin: 4px 5px; border-top: 1px solid var(--chart-border); }
+#chart-copy-status {
+  left: 50%;
+  bottom: 60px;
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

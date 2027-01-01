@@ -1,6 +1,7 @@
 //! A WebView can supply products but never an endpoint, credential, or HTTP header.
 //! Each window owns one feed. Dropping its control sender cancels all children.
 pub(crate) mod catalog;
+mod client;
 mod engine;
 mod forex;
 pub(crate) mod history;
@@ -10,19 +11,28 @@ mod selection;
 mod socket;
 #[cfg(test)]
 mod tests;
+mod us_session;
 
+use client::Clients;
 use model::Product;
-use reqwest::{header, Client};
 use selection::Snapshot;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, sync::Mutex, time::Duration};
+use std::{collections::HashMap, sync::Mutex};
 use tauri::{ipc::Channel, State, WebviewWindow};
 use tokio::sync::mpsc;
 
-const MARKETS: [&str; 8] = [
-    "coinbase", "kraken", "bitstamp", "bitfinex", "bybit", "gate", "okx", "bitget",
+const MARKETS: [&str; 9] = [
+    "coinbase",
+    "kraken",
+    "bitstamp",
+    "bitfinex",
+    "bybit",
+    "gate",
+    "okx",
+    "bitget",
+    "eastmoney",
 ];
-const REST_MARKETS: [&str; 5] = ["coinbase", "bybit", "gate", "okx", "bitget"];
+const REST_MARKETS: [&str; 6] = ["coinbase", "bybit", "gate", "okx", "bitget", "eastmoney"];
 const STALE_MS: i64 = 12_000;
 const DAY: i64 = 86_400_000;
 
@@ -76,32 +86,14 @@ struct Session {
 }
 
 pub(crate) struct Market {
-    client: Client,
+    clients: Clients,
     sessions: Mutex<HashMap<String, Session>>,
 }
 
 impl Market {
     pub(crate) fn new() -> reqwest::Result<Self> {
-        let mut headers = header::HeaderMap::new();
-        headers.insert(
-            header::ACCEPT,
-            header::HeaderValue::from_static("application/json"),
-        );
-        headers.insert(
-            header::CACHE_CONTROL,
-            header::HeaderValue::from_static("no-store"),
-        );
-        let client = Client::builder()
-            .http1_only()
-            .https_only(true)
-            .redirect(reqwest::redirect::Policy::none())
-            .default_headers(headers)
-            .user_agent(concat!("CryptoTop/", env!("CARGO_PKG_VERSION")))
-            .connect_timeout(Duration::from_secs(8))
-            .timeout(Duration::from_secs(15))
-            .build()?;
         Ok(Self {
-            client,
+            clients: Clients::new()?,
             sessions: Mutex::default(),
         })
     }
@@ -139,7 +131,7 @@ pub(crate) async fn start_market_feed(
         .map_err(|_| "Market state unavailable")?
         .insert(window.label().to_owned(), Session { id, control });
     tokio::spawn(engine::run(
-        market.client.clone(),
+        market.clients.clone(),
         products,
         chart,
         receiver,

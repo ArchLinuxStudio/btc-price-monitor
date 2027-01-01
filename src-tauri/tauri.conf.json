@@ -99,7 +99,7 @@
       }
     ],
     "security": {
-      "capabilities": ["main-capability", "about-capability", "chart-capability", "settings-capability"],
+      "capabilities": ["main-capability", "about-capability", "chart-capability", "settings-capability", "game-compatibility"],
       "freezePrototype": true,
       "csp": {
         "default-src": ["'self'", "customprotocol:", "asset:"],

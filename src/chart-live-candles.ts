@@ -7,6 +7,7 @@ export interface ChartLiveCandlesState {
   price: number | null;
   stale: boolean;
   syncing: boolean;
+  marketClosed?: true;
 }
 
 export interface ChartLiveCandlesOptions {
@@ -77,6 +78,7 @@ export class ChartLiveCandles {
       price,
       stale: price === null || this.quoteStale,
       syncing: this.active && (this.refreshNeeded || this.request !== null),
+      ...(this.options.marketSource === "eastmoney" && this.quote?.marketClosed ? { marketClosed: true } : {}),
     };
   }
 
@@ -130,7 +132,9 @@ export class ChartLiveCandles {
     this.seenQuote = true;
     this.eventWatermark = quote.exchangeAt;
     let changed = false;
-    if (!state.stale && quote.exchangeAt >= this.snapshotStartedAt) {
+    // A delayed cash close at exactly 16:00 ET belongs to the preceding
+    // regular bar. Leave these candles entirely to the provider's snapshots.
+    if (this.options.marketSource !== "eastmoney" && !state.stale && quote.exchangeAt >= this.snapshotStartedAt) {
       const bucket = this.bucket(quote.exchangeAt);
       const request = this.request;
       if (request && quote.exchangeAt >= request.startedAt) {
@@ -177,6 +181,8 @@ export class ChartLiveCandles {
   }
 
   private missingCurrentBucket(): boolean {
+    // Wall time can be ahead of the source for the whole session and overnight.
+    if (this.options.marketSource === "eastmoney") return false;
     const last = this.options.getCandles().at(-1);
     const expected = Math.max(this.bucket(this.now()),
       this.quote && !this.quoteStale ? this.bucket(this.quote.exchangeAt) : 0);
@@ -185,7 +191,9 @@ export class ChartLiveCandles {
 
   private checkRefresh(): void {
     if (!this.active) return;
-    if (this.missingCurrentBucket() || this.now() - this.lastRefreshAt >= REFRESH_INTERVAL) {
+    const refreshInterval = this.options.marketSource === "eastmoney" && this.quote?.marketClosed
+      ? 120_000 : REFRESH_INTERVAL;
+    if (this.missingCurrentBucket() || this.now() - this.lastRefreshAt >= refreshInterval) {
       this.refreshNeeded = true;
     }
     if (this.refreshNeeded && !this.request && this.now() >= this.nextRequestAt) void this.refresh();
@@ -215,14 +223,14 @@ export class ChartLiveCandles {
     // A rollover/recovery tick can itself initiate this request. Preserve that
     // event too when it is at least as recent as the new snapshot's start.
     const quote = this.quote;
-    if (quote && !this.quoteStale && quote.exchangeAt >= request.startedAt
+    if (this.options.marketSource !== "eastmoney" && quote && !this.quoteStale && quote.exchangeAt >= request.startedAt
       && quote.exchangeAt >= this.snapshotStartedAt) {
       request.replay.set(this.bucket(quote.exchangeAt), {
         high: quote.price, low: quote.price, close: quote.price,
       });
     }
     this.request = request;
-    this.nextRequestAt = request.startedAt + MIN_REQUEST_INTERVAL;
+    this.nextRequestAt = request.startedAt + (this.options.marketSource === "eastmoney" ? 15_000 : MIN_REQUEST_INTERVAL);
     request.cancelTimeout = this.schedule(() => {
       if (!this.current(request)) return;
       this.request = null;
@@ -266,7 +274,7 @@ export class ChartLiveCandles {
     const state = this.state;
     const previous = this.previousState;
     if (!force && previous && state.price === previous.price && state.stale === previous.stale
-      && state.syncing === previous.syncing) return;
+      && state.syncing === previous.syncing && state.marketClosed === previous.marketClosed) return;
     this.previousState = state;
     this.options.onChange();
   }

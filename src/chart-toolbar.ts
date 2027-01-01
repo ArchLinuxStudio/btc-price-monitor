@@ -1,5 +1,6 @@
-import type { CandleInterval, CandleIntervalOption } from "./candle-intervals.js";
-import type { ChartStyle } from "./chart-canvas.js";
+import { chartIntervalLabel, type CandleInterval, type CandleIntervalOption } from "./candle-intervals.js";
+import { isChartStyle, type ChartStyle } from "./chart-style.js";
+import { bindIntervalFavorites, createIntervalFavorites } from "./chart-interval-favorites.js";
 
 /** Shared positioning and keyboard behavior for disclosures in the chart chrome. */
 export function bindChartMenu(toggle: HTMLButtonElement, panel: HTMLElement, side: "below" | "right") {
@@ -38,7 +39,18 @@ export function bindChartMenu(toggle: HTMLButtonElement, panel: HTMLElement, sid
     open();
   });
   panel.addEventListener("keydown", event => {
-    const items = Array.from(panel.querySelectorAll<HTMLButtonElement>("button:enabled"));
+    if (!(event.target instanceof HTMLButtonElement)) return;
+    // Up and down stay in the same column of a two-button row.
+    const row = event.target.closest(".drawing-favorite-row, .interval-favorite-row");
+    if (row && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+      event.preventDefault();
+      row.querySelector<HTMLButtonElement>(event.key === "ArrowRight" ? "button:last-child" : "button:first-child")?.focus();
+      return;
+    }
+    const star = "[data-favorite-toggle], [data-favorite-interval]";
+    const starColumn = event.target.matches(star);
+    const items = Array.from(panel.querySelectorAll<HTMLButtonElement>("button:enabled"))
+      .filter(item => item.matches(star) === starColumn);
     const index = items.findIndex(button => button === event.target);
     if (index < 0) return;
     let next: number;
@@ -98,7 +110,7 @@ export function bindChartStyle(
   try { saved = localStorage.getItem(key); } catch { /* Start with the default candles. */ }
   for (const button of buttons) {
     const style = button.dataset.chartStyle;
-    if (style !== "candles" && style !== "hollow" && style !== "bars" && style !== "line" && style !== "area") continue;
+    if (!isChartStyle(style)) continue;
     const apply = () => {
       for (const item of buttons) item.setAttribute("aria-pressed", String(item === button));
       toggle.replaceChildren(...Array.from(button.children, element => element.cloneNode(true)));
@@ -124,7 +136,7 @@ export function createChartToolbar(
   const intervalPanel = document.querySelector<HTMLElement>("#interval-options")!;
   const currentInterval = document.querySelector<HTMLElement>("#current-menu-interval")!;
   const intervalMenu = bindChartMenu(intervalToggle, intervalPanel, "below");
-  const quick = Array.from(document.querySelectorAll<HTMLButtonElement>("#interval-toolbar [data-interval]"));
+  const favoritesFor = createIntervalFavorites();
   const styleToggle = document.querySelector<HTMLButtonElement>("#chart-style-toggle")!;
   const stylePanel = document.querySelector<HTMLElement>("#chart-style-options")!;
   const styleMenu = bindChartMenu(styleToggle, stylePanel, "below");
@@ -167,6 +179,9 @@ export function createChartToolbar(
   }
   const countdown = bindVisibility("countdown", true);
   const rangeMarks = bindVisibility("range-marks", false);
+  const mean = bindVisibility("mean", false);
+  const periodBreaks = bindVisibility("period-breaks", false);
+  const watermark = bindVisibility("watermark", false);
   const reference = bindVisibility("reference-history", true);
   const ohlcToggle = document.querySelector<HTMLButtonElement>("#toggle-ohlc")!;
   const volume = bindVisibility("volume", true);
@@ -186,16 +201,18 @@ export function createChartToolbar(
     },
     get countdownVisible() { return countdown.visible; },
     get rangeMarksVisible() { return rangeMarks.visible; },
+    get meanVisible() { return mean.visible; },
+    get periodBreaksVisible() { return periodBreaks.visible; },
+    get watermarkVisible() { return watermark.visible; },
     get volumeVisible() { return volume.visible; },
     setVolumeAvailable(available: boolean): void {
       volume.toggle.hidden = !available;
       volume.toggle.disabled = !available;
     },
-    setIntervals(supported: readonly CandleIntervalOption[], selected: CandleInterval): void {
+    setIntervals(supported: readonly CandleIntervalOption[], selected: CandleInterval, quick: readonly HTMLButtonElement[]): void {
       intervalMenu.close();
       intervalToggle.disabled = supported.length === 0;
-      currentInterval.textContent = supported.length && !quick.some(button => button.dataset.interval === selected)
-        ? selected : "";
+      intervalToggle.setAttribute("aria-label", supported.length ? "选择 K 线周期，当前 " + chartIntervalLabel(selected) : "选择 K 线周期");
       const fragment = document.createDocumentFragment();
       let lastGroup = "";
       for (const { value, label } of supported) {
@@ -226,6 +243,7 @@ export function createChartToolbar(
       typeInterval.textContent = "输入周期";
       fragment.append(typeInterval);
       intervalPanel.replaceChildren(fragment);
+      bindIntervalFavorites(intervalPanel, quick, currentInterval, favoritesFor(supported), selected);
     },
   };
 }

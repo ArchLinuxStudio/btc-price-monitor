@@ -1,5 +1,9 @@
 export const FLAG_COLORS = ["red", "blue", "green", "orange", "purple", "cyan", "pink"] as const;
 export type FlagColor = typeof FLAG_COLORS[number];
+export const flagNames: Readonly<Record<FlagColor, string>> = {
+  red: "红色", blue: "蓝色", green: "绿色", orange: "橙色",
+  purple: "紫色", cyan: "青色", pink: "粉色",
+};
 
 const FLAGS_KEY = "crypto-top.watchlist-flags.v1";
 const LAST_COLOR_KEY = "crypto-top.watchlist-last-flag-color.v1";

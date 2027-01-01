@@ -5,6 +5,7 @@ import { setImmediate } from "node:timers/promises";
 import {
   BITGET_TICKERS_ENDPOINT,
   DEFAULT_PRODUCTS,
+  EASTMONEY_PRODUCTS,
   applyBackupSourceMappings,
   applyGateStockMappings,
   bitgetPriceDigits,
@@ -12,6 +13,7 @@ import {
   fetchProductCatalog,
   fetchProductCatalogSnapshot,
   getBitgetSymbol,
+  getEastmoneySymbol,
   getOkxSymbol,
   inferProduct,
   isForexSearch,
@@ -94,6 +96,68 @@ function product(
     ...overrides,
   };
 }
+
+test("the Dow and DIA have distinct local listings even while exchange directories are unavailable", () => {
+  const backups = { bitstamp: null, bitfinex: null };
+  const listings = searchableMarketListings([], backups);
+  const keys = (query: string) => searchProducts(listings, query).map(productKey);
+  const index = "eastmoney:DJIA-INDEX";
+  const fund = "eastmoney:DIA-ETF";
+  for (const term of ["道指", "道琼斯", "Dow Jones", "eastmoney:", "东财", "东方财富"]) {
+    assert.deepEqual(keys(term).sort(), [fund, index], term);
+  }
+  assert.deepEqual(keys("道指"), [index, fund]);
+  for (const term of ["DJIA", "DJI", "^DJI", "东财：道琼斯指数", "100.DJIA", "Eastmoney:DJIA"]) {
+    assert.deepEqual(keys(term), [index], term);
+  }
+  for (const term of ["DIA", "DIA ETF", "道指ETF", "道琼斯ETF", "道琼斯指数 ETF", "SPDR", "107.DIA", "东方财富 DIA"]) {
+    assert.deepEqual(keys(term), [fund], term);
+  }
+  for (const term of ["coinbase:DIA", "bitget:DJIA", "100.DIA", "107.DJIA", "DIAUSDT.P", "DJIAUSD"]) {
+    assert.deepEqual(keys(term), [], term);
+  }
+  assert.equal(searchProducts(searchableMarketListings(EASTMONEY_PRODUCTS, backups), "eastmoney").length, 2);
+  assert.deepEqual(marketListings(EASTMONEY_PRODUCTS), EASTMONEY_PRODUCTS);
+  assert.deepEqual(marketListings(EASTMONEY_PRODUCTS).map(p => venueInstrument(p, "eastmoney")), ["100.DJIA", "107.DIA"]);
+  assert.equal(inferProduct("AAPL-ETF"), null);
+  assert.equal(inferProduct("NASDAQ-INDEX"), null);
+});
+
+test("Eastmoney requires the exact pinned ID, market code, instrument type and units", () => {
+  const storage = memoryStorage();
+  const [index, fund] = EASTMONEY_PRODUCTS;
+  for (const invalid of [
+    { eastmoneySymbol: "107.DIA" }, { eastmoneySymbol: "DJIA" }, { eastmoneySymbol: null },
+    { eastmoneySymbol: undefined }, { eastmoneySymbol: "100.DJIA,107.DIA" }, { id: fund.id },
+    { venue: undefined }, { venue: "okx" }, { venueUnavailable: true }, { symbol: "DIA" },
+    { marketType: "spot" }, { quoteCurrency: "USD" }, { assetClass: "equity" },
+    { krakenSymbol: "DJIA/USD" }, { okxSymbol: "DJIA-USDT" }, { bitgetSymbol: "EURUSD" },
+  ]) {
+    const altered = { ...index, ...invalid };
+    assert.equal(getEastmoneySymbol(altered as Product), null);
+    assert.deepEqual(saveWatchlist([altered, fund], storage), [fund]);
+  }
+  assert.equal(venueInstrument(fund, "coinbase"), null);
+  assert.equal(venueInstrument(index, "bitget"), null);
+  assert.equal(venueInstrument(DEFAULT_PRODUCTS[0], "eastmoney"), null);
+  assert.deepEqual(saveWatchlist([{ ...DEFAULT_PRODUCTS[0], eastmoneySymbol: "107.DIA" }, index], storage), [index]);
+});
+
+test("Dow listings preserve order, deduplicate and stay pinned through exchange directory refresh", () => {
+  const storage = memoryStorage();
+  const [index, fund] = EASTMONEY_PRODUCTS;
+  const rows = saveWatchlist([fund, index, { ...fund, name: "fake" }], storage);
+  assert.deepEqual(rows, [fund, index]);
+  assert.deepEqual(loadWatchlist(storage), rows);
+  assert.deepEqual(reorderWatchlist(rows, productKey(index), productKey(fund), false), [index, fund]);
+  const refreshed = refreshProductsFromCatalog(rows, {
+    products: [], availability: { coinbase: true, bybit: true, gate: true, okxSpot: true, okxSwap: true, bitget: true },
+  });
+  assert.deepEqual(refreshed, rows);
+  assert.deepEqual(applyBackupSourceMappings(rows, { bitstamp: new Map([["DIA", "diausd"]]) }), rows);
+  saveWatchlist([], storage);
+  assert.deepEqual(loadWatchlist(storage), []);
+});
 
 test("defines immutable starter products with removable rows", () => {
   assert.deepEqual(DEFAULT_PRODUCTS, [

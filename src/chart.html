@@ -7,13 +7,26 @@
     <title>Crypto Top — K线</title>
     <link rel="stylesheet" href="./chart.css" />
     <link rel="stylesheet" href="./chart-toolbar.css" />
+    <link rel="stylesheet" href="./chart-interval-favorites.css" />
+    <link rel="stylesheet" href="./chart-drawing-favorites.css" />
+    <link rel="stylesheet" href="./chart-quick-measure.css" />
+    <link rel="stylesheet" href="./chart-context-menu.css" />
+    <link rel="stylesheet" href="./chart-shortcuts.css" />
+    <link rel="stylesheet" href="./chart-symbols.css" />
     <link rel="stylesheet" href="./chart-sidebar.css" />
+    <link rel="stylesheet" href="./chart-patterns.css" />
+    <link rel="stylesheet" href="./chart-profile.css" />
+    <link rel="stylesheet" href="./chart-levels.css" />
     <link rel="stylesheet" href="./chart-indicators.css" />
     <link rel="stylesheet" href="./chart-indicator-dialog.css" />
     <link rel="stylesheet" href="./chart-templates.css" />
     <link rel="stylesheet" href="./chart-jump.css" />
     <link rel="stylesheet" href="./chart-quick-interval.css" />
     <link rel="stylesheet" href="./chart-replay.css" />
+    <link rel="stylesheet" href="./chart-practice.css" />
+    <link rel="stylesheet" href="./chart-practice-report.css" />
+    <link rel="stylesheet" href="./chart-appearance.css" />
+    <link rel="stylesheet" href="./chart-snapshot.css" />
     <script type="module" src="./chart.js"></script>
   </head>
   <body>
@@ -25,6 +38,9 @@
             <span id="market-badge" class="market-badge">行情</span>
           </button>
         </h1>
+        <button type="button" id="show-chart-symbols" aria-label="搜索自选品种" aria-haspopup="dialog" aria-controls="chart-symbols" aria-keyshortcuts="Control+K Meta+K">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg>
+        </button>
         <div class="interval-toolbar" id="interval-toolbar" role="toolbar" aria-label="每根 K 线的时间长度">
           <button type="button" data-interval="1m" aria-pressed="false">1m</button>
           <button type="button" data-interval="5m" aria-pressed="false">5m</button>
@@ -51,8 +67,17 @@
             <button type="button" data-chart-style="bars" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v17M2 14h4m0-6h4M18 2v16m-4-12h4m0 7h4"/></svg><span>美国线</span>
             </button>
+            <button type="button" data-chart-style="high-low" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4v12H4zM11 8h4v13h-4zM18 5h3v9h-3z" fill="currentColor" stroke="none"/></svg><span>高低价图</span>
+            </button>
             <button type="button" data-chart-style="line" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 17 6.5-7 5 3L22 5"/></svg><span>折线图</span>
+            </button>
+            <button type="button" data-chart-style="line-markers" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18 8 9l6 5 8-10"/><circle cx="8" cy="9" r="2" fill="currentColor"/><circle cx="14" cy="14" r="2" fill="currentColor"/></svg><span>带标记折线</span>
+            </button>
+            <button type="button" data-chart-style="step-line" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18h5v-8h6v4h5V5h4"/></svg><span>阶梯线</span>
             </button>
             <button type="button" data-chart-style="area" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17 8.5 10l5 3L22 5v15H2Z" fill="currentColor" fill-opacity=".25" stroke="none"/><path d="m2 17 6.5-7 5 3L22 5"/></svg><span>面积图</span>
@@ -79,6 +104,9 @@
           </button>
         </div>
         <div class="chart-display">
+          <button id="show-chart-snapshot" type="button" aria-label="图表快照" aria-haspopup="dialog" aria-controls="chart-snapshot" aria-keyshortcuts="Alt+S">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
           <button id="chart-theme-toggle" type="button" aria-label="切换到浅色主题">
             <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="4.25"/>
@@ -93,11 +121,20 @@
           </button>
           <div id="chart-display-options" class="chart-tool-popup" role="group" aria-label="图表设置" hidden>
             <div class="tool-popup-heading">图表显示</div>
+            <button id="show-chart-appearance" class="chart-extra" type="button" aria-haspopup="dialog" aria-controls="chart-appearance" aria-keyshortcuts="Alt+O">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.3"/><circle cx="14" cy="17" r="2.3"/></svg><span>图表外观</span><kbd>Alt+O</kbd>
+            </button>
+            <button id="snapshot-menu" class="chart-extra" type="button" aria-haspopup="dialog" aria-controls="chart-snapshot" aria-keyshortcuts="Alt+S">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>图表快照</span><kbd>Alt+S</kbd>
+            </button>
             <button id="toggle-horizontal-grid" type="button" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>水平网格线</span>
             </button>
             <button id="toggle-vertical-grid" type="button" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18m6-18v18m6-18v18"/></svg><span>垂直网格线</span>
+            </button>
+            <button id="toggle-period-breaks" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4m0 4v4m0 4v4M3 12h5m8 0h5"/></svg><span>日期分隔线<small>日内分日 · 日线分月 · 周线分年</small></span>
             </button>
             <button id="toggle-ohlc" type="button" aria-label="显示开高低收数据" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v16m6-13v16m6-19v13M3 8h3m0 4h3m0 1h3m0 3h3m0-10h3m0 4h3"/></svg><span>开高低收数据</span>
@@ -111,9 +148,18 @@
             <button id="toggle-range-marks" type="button" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8m2 14h8M3 16l5-8 8 8 5-8"/></svg><span>可视区高低点</span>
             </button>
+            <button id="toggle-mean" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4m3 0h4m3 0h4M4 17l4 3 5-14 3 3 4-5"/></svg><span>可视区平均收盘线</span>
+            </button>
+            <button id="toggle-watermark" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 8h10M12 8v8M9 16h6"/></svg><span>标的与周期水印</span>
+            </button>
             <button id="toggle-reference-history" type="button" aria-pressed="true" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M3 5v6h6M12 7v5l3 2"/></svg>
               <span>补全合约上线前 K 线<small>OKX 前复权参考价 · 无成交量</small></span>
+            </button>
+            <button id="show-chart-shortcuts" type="button" aria-haspopup="dialog" aria-controls="chart-shortcuts" aria-keyshortcuts="Shift+/" aria-label="快捷键与手势">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></svg><span>快捷键与手势</span><kbd>?</kbd>
             </button>
           </div>
         </div>
@@ -142,14 +188,14 @@
               <button type="button" data-drawing-tool="extended" aria-label="延长线" aria-pressed="false" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 21 3-3m3-3 8-7m3-3 3-3"/><circle cx="6.5" cy="16.7" r="2"/><circle cx="17.5" cy="6.5" r="2"/></svg><span>延长线</span>
               </button>
-              <button type="button" data-drawing-tool="horizontal" aria-label="水平线" aria-pressed="false" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12h4m4 0h13"/><circle cx="7.5" cy="12" r="2"/></svg><span>水平线</span>
+              <button type="button" data-drawing-tool="horizontal" aria-label="水平线" aria-keyshortcuts="Alt+H" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12h4m4 0h13"/><circle cx="7.5" cy="12" r="2"/></svg><span>水平线</span><kbd aria-hidden="true">Alt+H</kbd>
               </button>
               <button type="button" data-drawing-tool="horizontal-ray" aria-label="水平射线" aria-pressed="false" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4.5" cy="13" r="2"/><path d="M6.5 13H22"/></svg><span>水平射线</span>
               </button>
-              <button type="button" data-drawing-tool="vertical" aria-label="垂直线" aria-pressed="false" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5V6m0 4v12.5"/><circle cx="12" cy="8" r="2"/></svg><span>垂直线</span>
+              <button type="button" data-drawing-tool="vertical" aria-label="垂直线" aria-keyshortcuts="Alt+V" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5V6m0 4v12.5"/><circle cx="12" cy="8" r="2"/></svg><span>垂直线</span><kbd aria-hidden="true">Alt+V</kbd>
               </button>
               <button type="button" data-drawing-tool="cross-line" aria-label="固定十字线" aria-keyshortcuts="Alt+C" aria-pressed="false" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2v10m0 4v6M2 14h5m4 0h11"/><circle cx="9" cy="14" r="2"/></svg><span>固定十字线</span><kbd aria-hidden="true">Alt+C</kbd>
@@ -268,6 +314,20 @@
           </div>
         </div>
         <div class="rail-group">
+          <button id="drawing-magnet" type="button" aria-label="磁吸已关闭" aria-pressed="false" data-mode="off">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 3.5h5v9a3.5 3.5 0 0 0 7 0v-9h5v9a8.5 8.5 0 0 1-17 0zM4 8h4m8 0h4"/>
+              <path class="magnet-strong" d="M12 2v3m0 3v3"/>
+            </svg>
+          </button>
+          <button id="stay-in-drawing" type="button" aria-label="连续绘图" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m3 17 11-11 4 4L7 21H3zM12 8l4 4M4 10V4h5M7 2l2 2-2 2M21 14v6h-6m2-2-2 2 2 2"/>
+            </svg>
+          </button>
+          <button id="toggle-drawing-favorites" type="button" aria-label="显示收藏绘图工具栏" aria-controls="drawing-favorites" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 3.1 6.2 6.8 1-4.9 4.8 1.2 6.8-6.2-3.2-6.2 3.2L7 14.5 2.1 9.7l6.8-1z"/></svg>
+          </button>
           <button id="lock-all-drawings" class="drawing-padlock" type="button" aria-label="锁定所有图形" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="5" y="10.5" width="14" height="11" rx="2"/>
@@ -298,6 +358,7 @@
           id="candle-canvas"
           role="application"
           aria-roledescription="交互式 K 线图"
+          aria-haspopup="menu" aria-controls="chart-context-menu" aria-keyshortcuts="Shift+F10 Alt+R"
           tabindex="0"
           aria-label="等待 K 线数据"
           aria-describedby="chart-summary chart-navigation-help"
@@ -346,6 +407,20 @@
             </div>
             <span class="legend-time" id="legend-time">最新 K 线</span>
             <div class="legend-volume" id="legend-volume" hidden><span id="volume-unit">成交量</span> <span id="volume-value"></span></div>
+            <div id="price-guide-values" hidden>
+              <span id="price-base" hidden></span>
+              <span id="price-mean" hidden></span>
+            </div>
+            <div id="chart-anchors" hidden>
+              <div id="anchor-compare" hidden>
+                <span></span><time></time><strong></strong><b></b>
+                <button type="button" aria-label="移除涨跌比较基准"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              </div>
+              <div id="anchor-vwap" hidden>
+                <span>锚定 VWAP</span><time></time><b></b>
+                <button type="button" aria-label="移除锚定 VWAP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              </div>
+            </div>
             <div id="indicator-legends" hidden>
               <div id="indicator-rows"></div>
               <button id="fold-indicators" type="button" aria-label="收起指标图例" aria-expanded="true" aria-controls="indicator-rows">
@@ -366,12 +441,15 @@
           aria-haspopup="menu" aria-controls="price-scale-menu" aria-expanded="false"></div>
         <div class="price-scale-controls" role="group" aria-label="价格轴模式">
           <button type="button" id="price-scale-auto" aria-label="自动缩放价格轴" aria-pressed="true">A</button>
+          <button type="button" id="price-scale-percent" aria-label="百分比刻度" aria-keyshortcuts="Alt+P" aria-pressed="false">%</button>
           <button type="button" id="price-scale-log" aria-label="对数刻度" aria-keyshortcuts="Alt+L" aria-pressed="false">L</button>
         </div>
         <div id="price-scale-menu" role="menu" aria-label="价格轴设置" hidden>
           <button type="button" id="price-menu-auto" role="menuitemcheckbox" aria-checked="true" tabindex="-1">自动缩放</button>
           <div role="separator"></div>
           <button type="button" id="price-menu-linear" role="menuitemradio" aria-checked="true" tabindex="-1">普通刻度</button>
+          <button type="button" id="price-menu-percent" role="menuitemradio" aria-checked="false" tabindex="-1">百分比<kbd>Alt+P</kbd></button>
+          <button type="button" id="price-menu-indexed" role="menuitemradio" aria-checked="false" tabindex="-1">基准 100</button>
           <button type="button" id="price-menu-log" role="menuitemradio" aria-checked="false" tabindex="-1">对数刻度</button>
         </div>
         <div class="chart-notices">
@@ -416,6 +494,157 @@
                 <div><dt>较前收涨跌</dt><dd id="sidebar-change">—</dd></div>
               </dl>
             </div>
+            <div id="sidebar-patterns" hidden>
+              <div class="pattern-toolbar">
+                <div class="pattern-scope" role="group" aria-label="形态筛选范围">
+                  <button type="button" id="patterns-visible" aria-pressed="true">可视区</button>
+                  <button type="button" id="patterns-loaded" aria-pressed="false">已加载</button>
+                </div>
+                <button type="button" id="patterns-filter" aria-expanded="false" aria-controls="pattern-options">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/><path d="M8 2v6m8 1v6m-9 1v6"/></svg>筛选
+                </button>
+              </div>
+              <div id="pattern-options" hidden>
+                <div class="pattern-presets" role="group" aria-label="快速筛选">
+                  <button type="button" data-pattern-set="all">全部</button>
+                  <button type="button" data-pattern-set="shape">形态</button>
+                  <button type="button" data-pattern-set="break">突破</button>
+                  <button type="button" data-pattern-set="none">清空</button>
+                </div>
+                <div id="pattern-kinds"></div>
+                <label id="patterns-confirm-row"><input id="patterns-confirm" type="checkbox" />须同时放量</label>
+                <label>突破与均量周期<select id="patterns-period" aria-label="突破与均量周期"><option value="10">10 根</option><option value="20" selected>20 根</option><option value="50">50 根</option></select></label>
+                <label id="patterns-volume-row">放量倍数<select id="patterns-multiple" aria-label="放量倍数"><option value="1.5">1.5 倍</option><option value="2" selected>2 倍</option><option value="3">3 倍</option></select></label>
+                <details><summary>识别规则</summary><dl id="pattern-rules"></dl></details>
+              </div>
+              <label class="pattern-pin"><input id="patterns-pin" type="checkbox" />收起侧栏后保留标记</label>
+              <div id="pattern-inspection"></div>
+              <div class="pattern-heading">
+                <strong id="pattern-count">匹配 0 根</strong>
+                <button type="button" id="pattern-copy" disabled>复制结果</button>
+              </div>
+              <p id="pattern-note" role="status"></p>
+              <div class="pattern-pages" hidden>
+                <button type="button" id="patterns-newer">较新</button>
+                <span id="patterns-page"></span>
+                <button type="button" id="patterns-older">较早</button>
+              </div>
+              <ul id="pattern-list" aria-label="形态和量价匹配结果"></ul>
+            </div>
+            <div id="sidebar-profile" hidden>
+              <div class="profile-controls">
+                <div class="profile-tabs" role="group" aria-label="价格分布统计方式">
+                  <button type="button" id="profile-volume" aria-pressed="true">成交量分布</button>
+                  <button type="button" id="profile-tpo" aria-pressed="false">时间分布</button>
+                </div>
+                <div class="profile-tabs" role="group" aria-label="价格分布范围">
+                  <button type="button" id="profile-visible" aria-pressed="true">可视区</button>
+                  <button type="button" id="profile-fixed" aria-pressed="false">固定区间</button>
+                  <button type="button" id="profile-anchored" aria-pressed="false">延伸至最新</button>
+                </div>
+                <div class="profile-between"><strong id="profile-count"></strong><button type="button" id="profile-copy" disabled>复制分档</button></div>
+                <div id="profile-dates"></div>
+                <p id="profile-tip"></p>
+                <label><input type="checkbox" id="profile-pin" />收起侧栏后保留分布</label>
+              </div>
+              <p id="profile-error" role="status" hidden></p>
+              <div id="profile-summary" hidden>
+                <dl class="sidebar-fields">
+                  <div><dt>价值区上沿 VAH</dt><dd id="profile-vah"></dd></div>
+                  <div><dt>控制点 POC</dt><dd id="profile-poc"></dd></div>
+                  <div><dt>价值区下沿 VAL</dt><dd id="profile-val"></dd></div>
+                  <div><dt>价值区占比</dt><dd id="profile-share"></dd></div>
+                  <div><dt id="profile-total-label">总量</dt><dd id="profile-total"></dd></div>
+                </dl>
+                <div class="profile-readout">
+                  <div class="profile-between"><strong id="profile-row-name"></strong><span id="profile-row-share"></span></div>
+                  <div id="profile-row-range"></div>
+                  <div class="profile-meter" aria-hidden="true"><i></i><i></i></div>
+                  <div class="profile-between"><span id="profile-row-up"></span><span id="profile-row-down"></span></div>
+                </div>
+              </div>
+              <details class="sidebar-study" id="profile-options">
+                <summary>分档与显示</summary>
+                <div class="profile-options-body">
+                  <label>价格档数<select id="profile-rows"><option>12</option><option>24</option><option>36</option><option>48</option><option>72</option><option>100</option></select></label>
+                  <label>价值区目标<select id="profile-target"><option value="50">50%</option><option value="60">60%</option><option value="68">68%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option></select></label>
+                  <label>分布位置<select id="profile-side"><option value="right">靠右</option><option value="left">靠左</option></select></label>
+                  <label>最大宽度<select id="profile-width"><option value="10">10%</option><option value="20">20%</option><option value="30">30%</option><option value="40">40%</option></select></label>
+                  <label id="profile-split-option"><input type="checkbox" id="profile-split" />按 K 线涨跌分色</label>
+                  <label><input type="checkbox" id="profile-lines" />显示 POC、VAH 和 VAL</label>
+                </div>
+              </details>
+              <p id="profile-method"></p>
+            </div>
+            <div id="sidebar-levels" hidden></div>
+            <div id="sidebar-practice" hidden>
+              <div class="practice-tabs" role="group" aria-label="模拟练习视图">
+                <button id="practice-ticket-tab" type="button" aria-pressed="true" aria-controls="practice-ticket">练习</button>
+                <button id="practice-report-tab" type="button" aria-pressed="false" aria-controls="practice-report">战绩 <span id="practice-count">0</span></button>
+              </div>
+              <div id="practice-ticket">
+                <div class="practice-line practice-price"><span>回放收盘</span><strong id="practice-price"></strong></div>
+                <div class="practice-line practice-stamp"><span id="practice-time"></span><span id="practice-interval"></span></div>
+                <div class="practice-side" role="group" aria-label="模拟方向">
+                  <button id="practice-long" type="button" aria-pressed="true">做多</button>
+                  <button id="practice-short" type="button" aria-pressed="false">做空</button>
+                </div>
+                <div id="practice-size" class="practice-pair">
+                  <label><span id="practice-unit">数量</span><input id="practice-quantity" type="text" inputmode="decimal" maxlength="24" autocomplete="off" value="1" /></label>
+                  <label>单边费率 (%)<input id="practice-fee" type="text" inputmode="decimal" maxlength="16" autocomplete="off" value="0" /></label>
+                </div>
+                <div id="practice-position" hidden>
+                  <div class="practice-line"><strong id="practice-direction"></strong><span id="practice-entry"></span></div>
+                  <div class="practice-line"><span>浮动盈亏</span><strong id="practice-floating"></strong></div>
+                  <div class="practice-line"><span>单边费率</span><span id="practice-fee-value"></span></div>
+                  <div class="practice-line"><span>生效止损 / 止盈</span><span id="practice-active"></span></div>
+                </div>
+                <div class="practice-line practice-protection">
+                  <strong>止损与止盈</strong>
+                  <select id="practice-mode" aria-label="止损止盈输入方式">
+                    <option value="price">指定价格</option>
+                    <option value="percent">距收盘 %</option>
+                  </select>
+                </div>
+                <div class="practice-pair">
+                  <label><span id="practice-stop-label">止损价</span><input id="practice-stop" type="text" inputmode="decimal" maxlength="26" autocomplete="off" placeholder="可选" /></label>
+                  <label><span id="practice-target-label">止盈价</span><input id="practice-target" type="text" inputmode="decimal" maxlength="26" autocomplete="off" placeholder="可选" /></label>
+                </div>
+                <div id="practice-preview" hidden>
+                  <div class="practice-line"><span>止损时净盈亏</span><span id="practice-risk"></span></div>
+                  <div class="practice-line"><span>止盈时净盈亏</span><span id="practice-reward"></span></div>
+                  <div class="practice-line"><span>预估盈亏比</span><span id="practice-ratio"></span></div>
+                </div>
+                <p id="practice-note" role="status"></p>
+                <button type="button" id="practice-enter">模拟开多</button>
+                <div id="practice-manage" hidden>
+                  <div class="practice-buttons">
+                    <button type="button" id="practice-apply">更新止损止盈</button>
+                    <button type="button" id="practice-cancel">撤销保护</button>
+                  </div>
+                  <div class="practice-buttons">
+                    <button type="button" id="practice-close">模拟平仓</button>
+                    <button type="button" id="practice-reverse">反手</button>
+                  </div>
+                </div>
+                <div class="practice-line practice-realized"><span>已平仓净盈亏</span><strong id="practice-realized"></strong></div>
+                <div class="practice-buttons practice-history">
+                  <button type="button" id="practice-undo">撤销上一步</button>
+                  <button type="button" id="practice-clear">清空练习</button>
+                </div>
+                <label class="practice-marks"><input type="checkbox" id="practice-marks" checked />显示入场、离场及保护线</label>
+                <label class="practice-marks"><input type="checkbox" id="practice-pause" checked />触发止损或止盈时暂停播放</label>
+                <details class="practice-rules">
+                  <summary>模拟成交规则</summary>
+                  <p>按回放收盘价操作。反手会先平仓，再用原数量和费率反向开仓，原保护线取消。参考价不可交易。</p>
+                  <p>止损和止盈从下一根生效。跳空越过触发价按开盘价计算，盘中触及按触发价计算。同一根先后不明时先算止损。</p>
+                  <p>按标的单位计算线性价差，进出各扣一次费用。浮动盈亏已扣入场费。预估值按指定价格计算，未计跳空、点差、滑点、合约乘数和资金费。</p>
+                  <p>回退后可前进重现记录。重新操作或撤销会替换后面的记录。退出回放将清空练习。</p>
+                </details>
+              </div>
+              <div id="practice-report" hidden></div>
+              <p class="practice-disclaimer">仅本地模拟，不会真实下单。退出回放前可在「战绩」复制已平仓记录。</p>
+            </div>
             <div id="sidebar-objects" hidden>
               <div class="sidebar-objects-header">
                 <span id="sidebar-object-count">绘图</span>
@@ -434,6 +663,15 @@
           </button>
           <button id="sidebar-objects-toggle" type="button" aria-label="对象树" aria-controls="chart-sidebar-panel" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
+          </button>
+          <button id="sidebar-patterns-toggle" type="button" aria-label="K 线形态筛选" aria-keyshortcuts="Alt+J" aria-controls="chart-sidebar-panel" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v4m0 9v3m7-18v3m0 5v2m7-8v4M3 8h4v9H3zm7-3h4v5h-4z"/><circle cx="15.5" cy="15.5" r="4.5"/><path d="m19 19 3.5 3.5"/></svg>
+          </button>
+          <button id="sidebar-profile-toggle" type="button" aria-label="价格分布，成交量与时间" aria-keyshortcuts="Alt+B" aria-controls="chart-sidebar-panel" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20M4 4h8v4H4m0 0h15v4H4m0 0h11v4H4m0 0h6v4H4M21 11v2"/></svg>
+          </button>
+          <button id="sidebar-levels-toggle" type="button" aria-label="关键价位与枢轴点" aria-keyshortcuts="Alt+K" aria-controls="chart-sidebar-panel" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11m4 0h3M3 12h3m4 0h11M3 19h10m4 0h4"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="19" r="2"/></svg>
           </button>
         </nav>
       </aside>
@@ -461,8 +699,11 @@
         <span id="view-caption">显示 0 / 0 根</span>
         <div id="replay-controls" role="group" aria-label="回放控制" hidden>
           <span id="replay-prompt" role="status">点击已收盘 K 线选择起点</span>
-          <button id="replay-recent" type="button">最近 100 根</button>
+          <button id="replay-first" class="replay-preset" type="button" aria-label="从最早已加载的 K 线开始回放">最早一根</button>
+          <button id="replay-random" class="replay-preset" type="button">随机起点</button>
+          <button id="replay-recent" class="replay-preset" type="button">最近 100 根</button>
           <div class="replay-transport">
+            <button id="replay-restart" type="button" aria-label="返回本次回放起点">回起点</button>
             <button id="replay-back" type="button" aria-label="回退一根" aria-keyshortcuts="Shift+ArrowLeft">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 8 12l10 7z"/></svg>
             </button>
@@ -472,12 +713,23 @@
             <button id="replay-forward" type="button" aria-label="前进一根" aria-keyshortcuts="Shift+ArrowRight">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l10 7-10 7z"/></svg>
             </button>
+            <label class="replay-step-label" for="replay-step">步长</label>
+            <select id="replay-step" aria-label="手动回退和前进的步长">
+              <optgroup label="按根数">
+                <option value="1" selected>1 根</option><option value="5">5 根</option>
+                <option value="10">10 根</option><option value="50">50 根</option><option value="100">100 根</option>
+              </optgroup>
+              <optgroup label="跳至相邻时段首根">
+                <option value="day">按日</option><option value="week">按周</option><option value="month">按月</option>
+              </optgroup>
+            </select>
             <select id="replay-speed" aria-label="播放速度，单位为根每秒">
               <option value="0.5">0.5×</option><option value="1" selected>1×</option>
               <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
             </select>
             <input id="replay-position" type="range" aria-label="回放进度" min="1" step="1" />
             <time id="replay-time"></time>
+            <button id="sidebar-practice-toggle" type="button" aria-label="回放模拟练习" aria-keyshortcuts="Alt+T" aria-controls="chart-sidebar-panel" aria-expanded="false">模拟练习</button>
           </div>
           <button id="replay-exit" type="button">退出回放</button>
         </div>
@@ -489,11 +741,15 @@
       </footer>
       <p class="sr-only" id="chart-summary">尚未加载 K 线数据</p>
       <p class="sr-only" id="price-axis-help">
+        按 Alt+P 切换百分比，或在右键菜单选择基准 100。以可视区第一根 K 线的收盘价为基准。
         在价格轴上向上拖动或按上方向键可纵向放大，向下拖动或按下方向键可缩小。双击价格轴或按 Home 恢复自动缩放。右键或按 Shift 加 F10 选择价格刻度。
       </p>
       <p class="sr-only" id="chart-navigation-help">
+        在底部时间轴上向左拖动放大，向右拖动缩小。按住 Shift 滚动或在触控板上横向滑动可平移图表。周期菜单的星标可自定义顶部快捷周期。
+        右击绘图区或按 Shift 加 F10 打开菜单。按 Alt+H 或 Alt+V 在指针位置添加水平线或垂直线，按 Alt+R 重置视图。
+        在空白处按住 Shift 拖动可临时测量。按住 Ctrl 或 Command 调整端点可临时切换磁吸，拖动图形主体可复制。
         按 Alt+G 按图表时区跳转到日期。输入数字切换分钟周期，也可输入 4H、D 或 W，按回车确认。按 Ctrl+Alt+H 切换绘图显隐。
-        点击顶部回放，选择已收盘的 K 线或最近 100 根。图表获得焦点后按空格播放或暂停，按 Shift 加左右方向键逐根回退或前进。
+        点击顶部回放，选择已收盘的 K 线、最早一根、随机起点或最近 100 根。图表获得焦点后按空格播放或暂停，按 Shift 加左右方向键按所选步长回退或前进。
         点击顶部指标或按 / 打开指标列表。可从图例设置、隐藏或移除指标。拖动副图分隔线可调整高度。
         按 F11 进入或退出全屏。按 Esc 先取消当前操作，再退出全屏，窗口模式下可关闭图表。
         移动指针显示十字线及价格、时间标记。右下角时钟可切换图表时区。在图表上滚轮或使用加减键缩放，缩小显示更多历史，放大查看细节。按住拖动或使用左右方向键平移，允许两端留白，直到只保留一根完整 K 线。确认已到达历史起点后，日期轴才会显示起点旗标。按 Home 查看最早已加载数据，按 End 查看最新数据，按 0 或双击时间轴重置视图到最近 120 根 K 线。画线或拖动端点时按住 Shift 可按 45 度吸附。双击绘图区添加文字注释，双击已有注释可修改。
@@ -503,6 +759,32 @@
       </p>
     </main>
     <div id="chart-tool-hint" role="tooltip" hidden></div>
+    <div id="chart-symbol-overlay" hidden>
+      <section id="chart-symbols" role="dialog" aria-modal="true" aria-labelledby="symbol-search-heading">
+        <header>
+          <h2 id="symbol-search-heading">切换自选品种</h2>
+          <span id="symbol-search-count" role="status"></span>
+          <button type="button" id="close-chart-symbols" aria-label="关闭自选搜索">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+        </header>
+        <div class="symbol-search-field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg>
+          <input id="chart-symbol-query" type="text" role="combobox" aria-label="搜索自选品种" aria-autocomplete="list"
+            aria-controls="chart-symbol-results" aria-expanded="true" autocomplete="off" spellcheck="false" maxlength="100"
+            placeholder="搜索代码、名称、交易所或板块" />
+          <button type="button" id="clear-symbol-query" aria-label="清空搜索" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+          </button>
+        </div>
+        <div id="chart-symbol-filters" role="group" aria-label="筛选自选品种"></div>
+        <div id="chart-symbol-results" role="listbox" aria-label="自选品种"></div>
+        <p id="chart-symbol-empty" hidden></p>
+        <footer><span id="symbol-search-note" role="status"></span><span>↑ ↓ 选择　Enter 切换</span></footer>
+      </section>
+    </div>
+    <div id="chart-context-menu" role="menu" aria-label="图表操作" hidden></div>
+    <div id="chart-copy-status" role="status" hidden></div>
     <div id="locked-delete-overlay" hidden>
       <section class="locked-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="locked-delete-heading" aria-describedby="locked-delete-details">
         <h2 id="locked-delete-heading">删除已锁定的图形？</h2>

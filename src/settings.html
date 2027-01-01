@@ -14,6 +14,7 @@
         <h1 id="settings-heading">设置</h1>
         <nav class="settings-pages" aria-label="设置分类">
           <button type="button" aria-pressed="true" aria-controls="general-page">常规</button>
+          <button type="button" aria-pressed="false" aria-controls="game-page" hidden>游戏兼容</button>
           <button type="button" aria-pressed="false" aria-controls="drawing-sync-page">画线云同步</button>
         </nav>
       </header>
@@ -46,6 +47,33 @@
         <p id="temperature-description">正在检测 CPU 和内存温度传感器…</p>
       </section>
       </div>
+      <section id="game-page" aria-labelledby="game-heading" hidden>
+        <div class="game-header">
+          <h2 id="game-heading">游戏兼容模式</h2>
+          <button type="button" id="game-refresh">重新检测</button>
+        </div>
+        <div id="game-empty" hidden>
+          <strong>暂未检测到游戏</strong>
+          <p>请先启动游戏，再点「重新检测」。已通过本程序开启兼容模式的游戏，退出后仍可恢复原设置。</p>
+        </div>
+        <div id="game-info" hidden>
+          <select id="game-list" aria-label="选择 NVIDIA 游戏配置"></select>
+          <div class="game-line">
+            <span id="game-mode"></span>
+            <span id="game-running"></span>
+          </div>
+        </div>
+        <p id="game-status" role="status" aria-live="polite"></p>
+        <div id="game-confirm" hidden>
+          <p id="game-question"></p>
+          <p id="game-scope"></p>
+        </div>
+        <div class="game-controls">
+          <span id="game-hint">已有置顶功能始终保留</span>
+          <button type="button" id="game-cancel" hidden>取消</button>
+          <button type="button" id="game-action" hidden></button>
+        </div>
+      </section>
       <section id="drawing-sync-page" aria-label="画线云同步" hidden>
         <label class="setting-row" for="drawing-sync-toggle">
           <span class="setting-copy">

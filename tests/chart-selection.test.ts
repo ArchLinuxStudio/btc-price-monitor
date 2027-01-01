@@ -8,6 +8,24 @@ import {
 } from "../src/chart-selection.ts";
 import { DEFAULT_PRODUCTS, parseBitgetForexCatalog, type Product } from "./reference/watchlist.ts";
 import { chartWindowTitle, createChartTitleUpdater } from "../src/chart-window.ts";
+import { EASTMONEY_PRODUCTS } from "../src/product-model.ts";
+import { rangeInterval } from "../src/chart-date-range.ts";
+
+test("cash index and ETF chart selections require the exact listing, class and units", () => {
+  for (const listing of EASTMONEY_PRODUCTS) {
+    const selected = createChartSelection(listing, "eastmoney");
+    assert.deepEqual(parseChartSelection(serializeChartSelection(selected)), selected);
+    assert.match(chartWindowTitle(selected, { price: 123, stale: false, syncing: false }), /东财·延时/);
+    assert.equal(parseChartSelection({ ...selected, marketSource: "okx" }), null);
+    for (const change of [{ eastmoneySymbol: "107.AAPL" }, { venue: "coinbase" },
+      { quoteCurrency: "USDT" }, { marketType: "perpetual" }, { okxSymbol: "DIA-USDT-SWAP" }]) {
+      assert.equal(parseChartSelection({ ...selected, product: { ...listing, ...change } }), null);
+    }
+  }
+  assert.equal(rangeInterval("5D", "eastmoney"), "30m");
+  assert.equal(rangeInterval("1M", "eastmoney"), "1d");
+  assert.equal(rangeInterval("1Y", "eastmoney"), "1w");
+});
 
 const bitcoin: Product = {
   id: "BTC-USD",

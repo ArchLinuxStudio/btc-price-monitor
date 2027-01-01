@@ -47,6 +47,57 @@ h1 {
 .settings-pages { display: flex; gap: 4px; }
 .settings-pages button { padding: 3px 8px; color: #a8b0bf; border-radius: 6px; }
 .settings-pages button[aria-pressed="true"] { color: #edeaff; background: #37334f; }
+#game-page {
+  height: calc(100vh - 68px);
+  overflow-y: auto;
+  padding: 2px 4px 5px;
+  margin: 0 -4px;
+  font-size: 12px;
+  scrollbar-width: thin;
+}
+.game-header, .game-line, .game-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+#game-heading { color: #f3f4ff; font-size: 14px; margin: 0; }
+#game-refresh, #game-cancel { padding: 2px 5px; font-size: 12px; }
+#game-info, #game-confirm, #game-empty {
+  background: #202431;
+  border: 1px solid #333949;
+  border-radius: 10px;
+  padding: 9px 11px;
+  margin-top: 6px;
+}
+#game-list {
+  font: inherit;
+  font-weight: 600;
+  width: 100%;
+  color: #f2f4ff;
+  background: #202431;
+  border: 0;
+  cursor: pointer;
+}
+.game-line { margin-top: 6px; font-size: 11px; color: #bdc3d6; }
+#game-running.is-running { color: #74ddbb; }
+#game-page p { line-height: 1.55; margin: 0; overflow-wrap: anywhere; }
+#game-status:not(:empty) { color: #b9c1d3; margin: 8px 0; }
+#game-status.is-error:not(:empty) { color: #ffb4b4; }
+#game-page #game-scope, #game-page #game-empty p { font-size: 11px; color: #b7bed0; margin-top: 4px; }
+#game-empty strong { color: #ebeafb; font-weight: 600; }
+.game-controls { margin-top: 9px; }
+#game-hint { flex: 1; font-size: 11px; color: #a8b0bf; }
+#game-action {
+  font-size: 12px;
+  padding: 5px 12px;
+  color: white;
+  background: #6252c9;
+  border-radius: 7px;
+}
+#game-action:hover { background: #7666db; }
+#game-page button:disabled { opacity: .55; cursor: wait; }
+#game-page :focus-visible { outline: 2px solid #b0a6ff; outline-offset: 1px; }
 #drawing-sync-status { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: #a8b0bf; }
 #drawing-sync-status.is-error { color: #ffb4b4; }
 .drawing-auth-help { margin-top: 8px; font-size: 11px; color: #b7bed0; }

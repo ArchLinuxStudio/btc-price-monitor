@@ -22,31 +22,23 @@ export function createInstrumentHeader(
   chartToolbar: Pick<ReturnType<typeof createChartToolbar>, "setVolumeAvailable" | "setIntervals">,
   drawingController: Pick<ChartDrawingController, "setMarket">,
 ) {
-  const defaultQuickIntervals = elements.intervalButtons.map(button => button.dataset.interval!);
-
+  let cash = false;
+  let interval: CandleInterval = "1d";
+  function cashSource(): string {
+    return marketSourceNames.eastmoney + (interval === "1m" ? " · 仅最近交易日" : "");
+  }
   function setIntervals(supported: readonly CandleIntervalOption[], selectedInterval: CandleInterval): void {
-    const label = chartIntervalLabel(selectedInterval);
-    elements.legendInterval.textContent = label;
-    for (const [index, button] of elements.intervalButtons.entries()) {
-      // Bitget has exactly five resolutions. Show all of them without a disabled 5m shortcut.
-      const interval = supported.length === elements.intervalButtons.length
-        ? supported[index].value : defaultQuickIntervals[index];
-      button.dataset.interval = interval;
-      button.textContent = interval;
-      button.disabled = !supported.some(({ value }) => value === interval);
-      const selected = interval === selectedInterval;
-      button.setAttribute("aria-pressed", String(selected));
-      if (isCandleInterval(interval)) {
-        button.setAttribute("aria-label", `每根 K 线 ${chartIntervalLabel(interval)}`);
-      }
-    }
-    chartToolbar.setIntervals(supported, selectedInterval);
+    interval = selectedInterval;
+    if (cash) elements.sourceName.textContent = cashSource();
+    elements.legendInterval.textContent = chartIntervalLabel(selectedInterval);
+    chartToolbar.setIntervals(supported, selectedInterval, elements.intervalButtons);
   }
 
   function setInstrument(nextSelection: ChartSelection | null): void {
     elements.axisCurrency.hidden = !nextSelection;
     const source = nextSelection?.marketSource;
-    chartToolbar.setVolumeAvailable(source !== "bitget");
+    cash = source === "eastmoney";
+    chartToolbar.setVolumeAvailable(source !== "bitget" && nextSelection?.product.marketType !== "index");
     if (nextSelection && source && candleSourceLabel(source)) {
       drawingController.setMarket(nextSelection.product.id, source);
     } else {
@@ -67,7 +59,7 @@ export function createInstrumentHeader(
     const unit = candleVolumeUnit(product, marketSource);
     elements.volumeUnit.textContent = unit ? "成交量 · " + unit : "成交量";
     elements.legendProductIcon.replaceChildren(createProductIcon(product));
-    elements.symbol.textContent = productDisplaySymbol(product, marketSource ?? product.venue);
+    elements.symbol.textContent = cash ? product.symbol : productDisplaySymbol(product, marketSource ?? product.venue);
     elements.toolbarProductIcon.replaceChildren(createProductIcon(product));
     elements.productName.textContent = product.marketType !== "cfd" && productQuoteCurrency(product) === "USD"
       ? product.name + " / USD" : product.name;
@@ -77,7 +69,7 @@ export function createInstrumentHeader(
     const supportedSource = candleSourceLabel(marketSource);
     const venue = marketSource ?? product.venue;
     elements.sourceName.textContent = supportedSource && venue === "bitget" ? `${supportedSource} · 实时买一价`
-      : supportedSource ?? (venue ? `${marketSourceNames[venue]} · 暂无K线` : "等待行情源");
+      : cash ? cashSource() : supportedSource ?? (venue ? `${marketSourceNames[venue]} · 暂无K线` : "等待行情源");
   }
 
   return { setIntervals, setInstrument };
@@ -88,7 +80,7 @@ export function bindIntervalToolbar(elements: ChartElements, selectInterval: (in
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest<HTMLButtonElement>("button[data-interval]");
     const interval = button?.dataset.interval;
-    if (button && elements.intervalToolbar.contains(button) && isCandleInterval(interval)) {
+    if (button && !button.disabled && !button.hidden && elements.intervalToolbar.contains(button) && isCandleInterval(interval)) {
       selectInterval(interval);
     }
   });

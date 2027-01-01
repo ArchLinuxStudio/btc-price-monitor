@@ -1,6 +1,8 @@
 //! Compact monitor window operations and layout commands.
 
 mod layout;
+#[cfg(windows)]
+mod topmost;
 
 use std::sync::Mutex;
 
@@ -9,6 +11,26 @@ use tauri::{AppHandle, Manager, PhysicalPosition, State, WebviewWindow};
 use crate::MAIN_WINDOW_LABEL;
 use layout::{logical_available_height, monitor_size, quote_height};
 pub(crate) use layout::{MonitorLayoutState, UI_SCALE};
+
+/// Setup runs on the HWND's owner thread. The monitor is hidden and reused for
+/// the lifetime of the process, so never replace a successfully installed timer.
+#[cfg(windows)]
+fn ensure_topmost_watch(window: &WebviewWindow) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static STARTED: AtomicBool = AtomicBool::new(false);
+    if STARTED.load(Ordering::Relaxed) || window.label() != MAIN_WINDOW_LABEL {
+        return;
+    }
+    if let Ok(hwnd) = window.hwnd() {
+        if topmost::start(hwnd) {
+            STARTED.store(true, Ordering::Relaxed);
+        } else {
+            // Fall back to the existing maintenance tick and retry registration.
+            topmost::maintain(hwnd);
+        }
+    }
+}
 
 fn set_monitor_size(window: &WebviewWindow, height: u32) -> Result<(), String> {
     window
@@ -43,6 +65,9 @@ pub(crate) fn apply_window_behavior(window: &WebviewWindow) -> Result<(), String
     window
         .set_always_on_top(true)
         .map_err(|error| error.to_string())?;
+
+    #[cfg(windows)]
+    ensure_topmost_watch(window);
 
     #[cfg(any(target_os = "windows", target_os = "linux"))]
     window

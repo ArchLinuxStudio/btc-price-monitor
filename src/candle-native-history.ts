@@ -1,5 +1,5 @@
 import type { MarketSource } from "./price-feed-types.js";
-import { getBitgetSymbol, getOkxSymbol, type Product } from "./product-model.js";
+import { getBitgetSymbol, getEastmoneySymbol, getOkxSymbol, type Product } from "./product-model.js";
 import { CandleHistoryError, isCandleSource, type CandleSource } from "./candle-intervals.js";
 import type { CandleHistoryPage, HistoryTransport } from "./candle-history.js";
 import { tauriApi } from "./chart-window.js";
@@ -17,6 +17,12 @@ export function resolveTarget(product: Product, marketSource: MarketSource | nul
         ? `当前数据源 ${marketSource} 暂不支持 K 线`
         : "当前报价数据源尚不可用",
     );
+  }
+
+  if (marketSource === "eastmoney") {
+    const symbol = getEastmoneySymbol(product);
+    if (!symbol) throw new CandleHistoryError("missing-symbol", "缺少已验证的东方财富指数或 ETF 映射");
+    return { source: "eastmoney", symbol };
   }
 
   if (marketSource === "bitget") {

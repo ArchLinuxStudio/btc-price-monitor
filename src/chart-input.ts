@@ -6,11 +6,18 @@ import type { createChartRenderer } from "./chart-renderer.js";
 import type { CandleViewport } from "./chart-viewport.js";
 
 interface PanState {
+  readonly kind: "pan";
   readonly pointerId: number;
   readonly startClientX: number;
   readonly startClientY: number;
   readonly startPriceRange: ChartPriceRange | null;
   readonly startViewport: CandleViewport;
+}
+
+interface TimeScaleDrag {
+  readonly kind: "time";
+  readonly pointerId: number;
+  lastClientX: number;
 }
 
 interface NavigationState {
@@ -41,11 +48,27 @@ export function bindChartInput(
   state: NavigationState,
 ): ChartInput {
   const { trackCrosshair, clearCrosshair, scheduleDraw } = renderer;
-  let panState: PanState | null = null;
+  let panState: PanState | TimeScaleDrag | null = null;
+  let axisCursor = false;
+
+  function showAxisCursor(show: boolean): void {
+    if (axisCursor === show) return;
+    axisCursor = show;
+    elements.canvas.style.cursor = show ? "ew-resize" : "";
+  }
+
+  function updateCursor(event: PointerEvent): void {
+    const scale = renderer.scale;
+    if (!scale) return showAxisCursor(false);
+    const { plot } = scale;
+    showAxisCursor(event.offsetX >= plot.left && event.offsetX <= plot.left + plot.width
+      && event.offsetY > (scale.timeAxisTop ?? plot.top + plot.height));
+  }
 
   function cancelPan(releaseCapture = true): void {
     const activePan = panState;
     panState = null;
+    if (activePan?.kind === "time") showAxisCursor(false);
     if (!activePan || !releaseCapture || !elements.canvas.hasPointerCapture(activePan.pointerId)) {
       return;
     }
@@ -58,7 +81,7 @@ export function bindChartInput(
 
   // Older bars change indices, including the origin of an in-progress drag.
   function prependHistory(prepended: number): void {
-    if (panState && prepended !== 0) {
+    if (panState?.kind === "pan" && prepended !== 0) {
       panState = {
         ...panState,
         startViewport: {
@@ -93,24 +116,35 @@ export function bindChartInput(
     state.navigation?.setViewport({ start: 0, count: state.viewport.count });
   }
 
-  function wheelDeltaPixels(event: WheelEvent, pageHeight: number): number {
-    if (event.deltaMode === 1) return event.deltaY * 16;
-    if (event.deltaMode === 2) return event.deltaY * Math.max(1, pageHeight);
-    return event.deltaY;
+  function wheelDeltaPixels(delta: number, mode: number, pageSize: number): number {
+    if (mode === 1) return delta * 16;
+    if (mode === 2) return delta * Math.max(1, pageSize);
+    return delta;
   }
 
   function handleCanvasWheel(event: WheelEvent): void {
     const crosshairScale = renderer.scale;
-    if (!crosshairScale || event.deltaY === 0) return;
-    const canvasBounds = elements.canvas.getBoundingClientRect();
+    if (!crosshairScale || event.defaultPrevented || state.candleCount === 0) return;
     const { plot } = crosshairScale;
+    // Some WebViews already translate Shift + wheel into deltaX. Use only
+    // the dominant axis so a diagonal swipe never both pans and zooms.
+    const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    if (!event.ctrlKey && !event.metaKey && (horizontal || event.shiftKey)) {
+      const delta = horizontal ? event.deltaX : event.deltaY;
+      if (!delta || plot.width <= 0) return;
+      event.preventDefault();
+      panViewport(wheelDeltaPixels(delta, event.deltaMode, plot.width) * state.viewport.count / plot.width);
+      return;
+    }
+    if (!event.deltaY) return;
+    const canvasBounds = elements.canvas.getBoundingClientRect();
     const anchor = Math.min(
       1,
       Math.max(0, (event.clientX - canvasBounds.left - plot.left) / plot.width),
     );
     const deltaPixels = Math.min(
       240,
-      Math.max(-240, wheelDeltaPixels(event, canvasBounds.height)),
+      Math.max(-240, wheelDeltaPixels(event.deltaY, event.deltaMode, canvasBounds.height)),
     );
     event.preventDefault();
     zoomViewport(Math.exp(-deltaPixels * 0.002), anchor);
@@ -121,6 +155,8 @@ export function bindChartInput(
     const crosshairScale = renderer.scale;
     if (
       !crosshairScale
+      || state.candleCount === 0
+      || event.defaultPrevented
       || !event.isPrimary
       || event.button !== 0
     ) {
@@ -134,7 +170,7 @@ export function bindChartInput(
       localX < plot.left
       || localX > plot.left + plot.width
       || localY < plot.top
-      || localY > (crosshairScale.timeAxisTop ?? plot.top + plot.height)
+      || localY > canvasBounds.height
     ) {
       return;
     }
@@ -145,14 +181,20 @@ export function bindChartInput(
     } catch {
       return;
     }
-    state.navigation?.setViewport(state.viewport);
-    panState = {
-      pointerId: event.pointerId,
-      startClientX: event.clientX,
-      startClientY: event.clientY,
-      startPriceRange: localY <= plot.top + plot.height ? priceControls.manualRange : null,
-      startViewport: state.viewport,
-    };
+    if (localY > (crosshairScale.timeAxisTop ?? plot.top + plot.height)) {
+      panState = { kind: "time", pointerId: event.pointerId, lastClientX: event.clientX };
+      showAxisCursor(true);
+    } else {
+      state.navigation?.setViewport(state.viewport);
+      panState = {
+        kind: "pan",
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        startPriceRange: localY <= plot.top + plot.height ? priceControls.manualRange : null,
+        startViewport: state.viewport,
+      };
+    }
     elements.canvas.focus({ preventScroll: true });
     event.preventDefault();
   }
@@ -160,8 +202,22 @@ export function bindChartInput(
   function handlePointerMove(event: PointerEvent): void {
     trackCrosshair(event);
     const crosshairScale = renderer.scale;
-    if (!panState || !crosshairScale || event.pointerId !== panState.pointerId) return;
+    if (!crosshairScale || !event.isPrimary) return;
     const { plot } = crosshairScale;
+    if (!panState) return updateCursor(event);
+    if (event.pointerId !== panState.pointerId) return;
+    if (panState.kind === "time") {
+      // Zoom the displayed range incrementally, including when a history
+      // page arrives or the user reverses direction at a spacing limit.
+      const dx = panState.lastClientX - event.clientX;
+      panState.lastClientX = event.clientX;
+      event.preventDefault();
+      if (dx !== 0) {
+        state.clearDateRange();
+        state.navigation?.zoom(Math.exp(dx / Math.max(120, plot.width / 3)));
+      }
+      return;
+    }
     const delta = (
       (panState.startClientX - event.clientX) * panState.startViewport.count / plot.width
     );
@@ -185,6 +241,7 @@ export function bindChartInput(
     if (!panState || event.pointerId !== panState.pointerId) return;
     event.preventDefault();
     cancelPan();
+    if (event.type === "pointerup") updateCursor(event);
     scheduleDraw();
   }
 
@@ -228,7 +285,10 @@ export function bindChartInput(
   elements.canvas.addEventListener("pointerdown", handlePointerDown);
   elements.canvas.addEventListener("pointermove", handlePointerMove);
   elements.canvas.addEventListener("pointerup", finishPointerPan);
-  elements.canvas.addEventListener("pointerleave", clearCrosshair);
+  elements.canvas.addEventListener("pointerleave", () => {
+    if (panState?.kind !== "time") showAxisCursor(false);
+    clearCrosshair();
+  });
   elements.canvas.addEventListener("pointercancel", (event) => {
     finishPointerPan(event);
     clearCrosshair();

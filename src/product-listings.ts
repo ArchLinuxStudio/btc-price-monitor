@@ -1,7 +1,7 @@
 import { MARKET_NAMES } from "./market-names.js";
 import {
-  cleanText, cloneProduct, DEFAULT_PRODUCTS, inferProduct, isMarketVenue, isRecord, MARKET_VENUES,
-  normalizeBitgetForexProduct, productKey, storedBitfinexSymbol, storedBitstampSymbol, storedBybitSymbol,
+  cleanText, cloneProduct, DEFAULT_PRODUCTS, EASTMONEY_PRODUCTS, inferProduct, isMarketVenue, isRecord, MARKET_VENUES,
+  normalizeBitgetForexProduct, normalizeEastmoneyProduct, productKey, storedBitfinexSymbol, storedBitstampSymbol, storedBybitSymbol,
   storedGateSymbol, storedOkxSymbol, venueInstrument, venueSupportsProduct,
   type BackupSourceMappings, type MarketVenue, type Product, type ProductCatalogSnapshot,
 } from "./product-model.js";
@@ -21,6 +21,7 @@ export function venueListing(product: Product, venue: MarketVenue, available: bo
   if ("gateSymbol" in listing && (!available || venue !== "gate")) listing.gateSymbol = null;
   if ("okxSymbol" in listing && (!available || venue !== "okx")) listing.okxSymbol = null;
   if ("bitgetSymbol" in listing && (!available || venue !== "bitget")) listing.bitgetSymbol = null;
+  if ("eastmoneySymbol" in listing && (!available || venue !== "eastmoney")) listing.eastmoneySymbol = null;
   return listing;
 }
 
@@ -34,18 +35,22 @@ export function marketListings(products: readonly Product[]): Product[] {
   return listings;
 }
 
-/** Extend the already-mapped online catalog with independently verified BTC/USD and ETH/USD backups. */
+/** Keep local listings and verified BTC/USD and ETH/USD backups searchable while catalogs load. */
 export function searchableMarketListings(mappedCatalog: readonly Product[], backups: BackupSourceMappings): Product[] {
   const missingDefaults = DEFAULT_PRODUCTS.filter((base) => !mappedCatalog.some((product) => product.id === base.id));
   const independent = marketListings(applyBackupSourceMappings(missingDefaults, backups))
     .filter((listing) => listing.venue !== "coinbase");
-  return marketListings(mappedCatalog).concat(independent);
+  const exchangeProducts = mappedCatalog.filter(product => product.venue !== "eastmoney");
+  return marketListings(exchangeProducts).concat(independent, EASTMONEY_PRODUCTS.map(cloneProduct));
 }
 
 function normalizeInstrument(value: unknown): Product | null {
   if (!isRecord(value)) return null;
   const inferred = inferProduct(value.id);
   if (!inferred) return null;
+  if (inferred.venue === "eastmoney" || value.venue === "eastmoney" || value.eastmoneySymbol != null
+    || value.marketType === "index" || value.marketType === "etf" || value.quoteCurrency === "POINTS"
+    || value.assetClass === "index" || value.assetClass === "etf") return normalizeEastmoneyProduct(value);
   if (inferred.marketType === "cfd" || value.venue === "bitget" || value.bitgetSymbol != null
     || value.marketType === "cfd") return normalizeBitgetForexProduct(value);
   if (DEFAULT_PRODUCTS.some((product) => product.id === inferred.id)) return inferred;
@@ -100,6 +105,7 @@ export function refreshProductsFromCatalog(
       ? snapshot.availability.okxSwap : snapshot.availability.okxSpot;
     if (product.venue) {
       const venue = product.venue;
+      if (venue === "eastmoney") return cloneProduct(product);
       // USD backup directories refresh independently of the Coinbase snapshot.
       if (venue === "bitstamp" || venue === "bitfinex" || venue === "kraken") return cloneProduct(product);
       if (current && venueInstrument(current, venue)) return venueListing(current, venue, true);

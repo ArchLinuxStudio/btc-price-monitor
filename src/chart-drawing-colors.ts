@@ -19,12 +19,13 @@ export interface DrawingColors {
 }
 
 const blue = "#2962ff";
+const purple = "#a02bb4";
 const levelGray = "#808080";
 const dark: DrawingColors = {
   tools: {
     trend: blue, ray: blue, extended: blue, arrow: blue,
     horizontal: blue, "horizontal-ray": blue, vertical: blue, "cross-line": blue,
-    channel: blue, pitchfork: blue, triangle: "#089981", rectangle: "#9c27b0",
+    channel: blue, pitchfork: blue, triangle: "#089981", rectangle: purple,
     circle: "#ff9800", ellipse: "#f23645", curve: blue, brush: "#00bcd4", highlighter: "#f23645",
     "arrow-marker": "#1e53e5", "arrow-up": "#089981", "arrow-down": "#cc2f3c", "rotated-rectangle": "#4caf50",
     path: blue, polyline: "#00bcd4", arc: "#e91e63", "double-curve": "#7e57c2",
@@ -84,7 +85,7 @@ const priceLevels: Readonly<Record<string, string>> = {
   "78.6%": "#00bcd4", "161.8%": blue, "261.8%": "#f23645",
 };
 const timeLevels: Readonly<Record<string, string>> = {
-  "0.382": "#f23645", "0.618": "#4caf50", "1": "#089981", "2": blue, "2.618": "#9c27b0",
+  "0.382": "#f23645", "0.618": "#4caf50", "1": "#089981", "2": blue, "2.618": purple,
 };
 
 export function fibLevelColor(colors: DrawingColors, tool: DrawingTool, label: string, text = false): string {
@@ -92,5 +93,5 @@ export function fibLevelColor(colors: DrawingColors, tool: DrawingTool, label: s
   const color = tool === "fib-time-zone" ? (label === "0" ? levelGray : blue)
     : tool === "trend-fib-time" ? timeLevels[label] : priceLevels[label.split(" ", 1)[0]];
   // Keep small labels at 4.5:1 on black even where the stroke itself is darker.
-  return text && (color === blue || color === "#9c27b0") ? levelGray : color ?? levelGray;
+  return text && (color === blue || color === purple) ? levelGray : color ?? levelGray;
 }

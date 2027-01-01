@@ -116,6 +116,10 @@ pub(crate) fn valid_instrument(source: &str, symbol: &str, product: &str) -> boo
         }),
         "okx" => valid_okx(symbol, product),
         "bitget" => valid_forex(symbol, product),
+        "eastmoney" => matches!(
+            (symbol, product),
+            ("100.DJIA", "DJIA-INDEX") | ("107.DIA", "DIA-ETF")
+        ),
         _ => false,
     }
 }
@@ -137,9 +141,9 @@ pub(crate) fn series_period(series: &str) -> Option<i64> {
         "5m" if source != "bitget" => 5,
         "15m" => 15,
         "30m" if source != "bitget" => 30,
-        "1h" => 60,
+        "1h" if source != "eastmoney" => 60,
         "2h" if matches!(source, "bybit" | "okx") => 120,
-        "4h" => 240,
+        "4h" if source != "eastmoney" => 240,
         "6h" if matches!(source, "coinbase" | "bybit" | "okx") => 360,
         "8h" if source == "gate" => 480,
         "12h" if matches!(source, "bybit" | "okx") => 720,
@@ -250,6 +254,8 @@ mod tests {
                 "1m 3m 5m 15m 30m 1h 2h 4h 6h 12h 1d 1w",
             ),
             ("bitget", "USDCNH", "USD-CNH-CFD", "1m 15m 1h 4h 1d"),
+            ("eastmoney", "100.DJIA", "DJIA-INDEX", "1m 5m 15m 30m 1d 1w"),
+            ("eastmoney", "107.DIA", "DIA-ETF", "1m 5m 15m 30m 1d 1w"),
         ];
         let monday = 4 * DAY + 2_000 * WEEK;
         for (source, symbol, product, supported) in markets {

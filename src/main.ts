@@ -7,6 +7,7 @@ import {
 } from "./watchlist-sections.js";
 import { editSectionName } from "./watchlist-section-view.js";
 import { createChartSelection, serializeChartSelection } from "./chart-selection.js";
+import { serveChartWatchlist } from "./chart-watch-source.js";
 import { SYSTEM_METRICS_INTERVAL_MS } from "./system-metrics.js";
 import { loadWatchlist, productKey, saveWatchlist, type Product } from "./watchlist.js";
 import { clearElement, getMonitorElements, listingLabel } from "./monitor-elements.js";
@@ -357,6 +358,7 @@ elements.close.addEventListener("click", () => {
 
 rebuildQuoteRows();
 const feed = new PriceFeed({ products: selectedProducts });
+serveChartWatchlist(getSelectedProducts, () => feed.getState());
 feed.subscribe(queueRender);
 feed.start();
 if (selectedProducts.length) void ensureBackupSourceMappings(false);

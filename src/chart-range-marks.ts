@@ -4,19 +4,15 @@ import { formatAxisPrice } from "./chart-price-axis.js";
 import { priceToY } from "./chart-price-scale.js";
 import { candleBarGeometry, candleViewportBounds, type CandleViewport } from "./chart-viewport.js";
 
-/** Mark the visible wicks, independent of close-only styles, indicator ranges and future slots. */
-export function paintRangeMarks(
-  context: CanvasRenderingContext2D, scale: ChartScale, viewport: CandleViewport,
-  candles: readonly Candle[], legend: readonly { right: number; bottom: number }[], digits?: number, volumeVisible = true,
-): void {
-  const { plot } = scale;
-  if (plot.width < 180 || plot.height < 110 || !candles.length || viewport.count <= 0) return;
+/** The latest visible wick wins a tie even when older bars are only partially clipped. */
+export function visibleWickExtrema(
+  plot: ChartScale["plot"], viewport: CandleViewport, candles: readonly Candle[], ratio: number, volumeVisible: boolean,
+) {
+  if (plot.width < 180 || plot.height < 110 || !candles.length || viewport.count <= 0) return null;
   const { startIndex, endIndex } = candleViewportBounds(viewport, candles.length);
   const { spacing } = candleBarGeometry(plot.width, viewport.count);
-  const { a, d } = context.getTransform();
-  const center = (index: number) => (Math.floor((plot.left + (index + 0.5 - viewport.start) * spacing) * a) + 0.5) / a;
+  const center = (index: number) => (Math.floor((plot.left + (index + 0.5 - viewport.start) * spacing) * ratio) + 0.5) / ratio;
   const right = plot.left + plot.width;
-  const bottom = plot.top + plot.height;
   let high = -Infinity, low = Infinity, peak = -1, trough = -1, hasVolume = false;
   for (let i = startIndex; i < endIndex; i++) {
     const candle = candles[i];
@@ -26,8 +22,22 @@ export function paintRangeMarks(
     if (candle.high >= high) { high = candle.high; peak = i; }
     if (candle.low <= low) { low = candle.low; trough = i; }
   }
+  return high > low ? { high, low, peak, trough, center, hasVolume } : null;
+}
+
+/** Mark the visible wicks, independent of close-only styles, indicator ranges and future slots. */
+export function paintRangeMarks(
+  context: CanvasRenderingContext2D, scale: ChartScale, viewport: CandleViewport,
+  candles: readonly Candle[], legend: readonly { right: number; bottom: number }[], digits?: number, volumeVisible = true,
+): void {
+  const { plot } = scale;
+  const { a, d } = context.getTransform();
+  const extrema = visibleWickExtrema(plot, viewport, candles, a, volumeVisible);
+  if (!extrema) return;
+  const { high, low, peak, trough, center, hasVolume } = extrema;
+  const right = plot.left + plot.width;
+  const bottom = plot.top + plot.height;
   const bottomLimit = bottom - (hasVolume ? plot.height * 0.16 : 0) - 11;
-  if (high <= low) return;
 
   const style = getComputedStyle(context.canvas);
   const color = (name: string) => style.getPropertyValue(name).trim();

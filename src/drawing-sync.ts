@@ -46,11 +46,13 @@ function record(value: unknown, fields: readonly string[]): value is Record<stri
 }
 
 function validSource(value: unknown): value is MarketSource {
-  return value === "coinbase" || value === "bybit" || value === "gate" || value === "okx" || value === "bitget";
+  return value === "coinbase" || value === "bybit" || value === "gate" || value === "okx" || value === "bitget" || value === "eastmoney";
 }
 
 function validProduct(source: MarketSource, value: unknown): value is string {
   if (typeof value !== "string") return false;
+  const cash = value === "DJIA-INDEX" || value === "DIA-ETF";
+  if (source === "eastmoney" || cash) return source === "eastmoney" && cash;
   if (source === "bitget") return /^[A-Z]{3}-[A-Z]{3}-CFD$/.test(value) && value.slice(0, 3) !== value.slice(4, 7);
   return !value.endsWith("-CFD") && /^[A-Z0-9][A-Z0-9._-]{0,127}$/.test(value);
 }

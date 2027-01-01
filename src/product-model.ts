@@ -16,10 +16,10 @@ const FOREX_CURRENCIES = {
 } as const;
 
 export type ForexCurrency = keyof typeof FOREX_CURRENCIES;
-export type ProductQuoteCurrency = ForexCurrency | "USDT";
+export type ProductQuoteCurrency = ForexCurrency | "USDT" | "POINTS";
 
-export type ProductAssetClass = "crypto" | "equity" | "commodity" | "forex" | "bond";
-export const MARKET_VENUES = ["coinbase", "kraken", "bitstamp", "bitfinex", "bybit", "gate", "okx", "bitget"] as const;
+export type ProductAssetClass = "crypto" | "equity" | "commodity" | "forex" | "bond" | "index" | "etf";
+export const MARKET_VENUES = ["coinbase", "kraken", "bitstamp", "bitfinex", "bybit", "gate", "okx", "bitget", "eastmoney"] as const;
 export type MarketVenue = typeof MARKET_VENUES[number];
 
 export interface Product {
@@ -33,8 +33,9 @@ export interface Product {
   gateSymbol?: string | null;
   okxSymbol?: string | null;
   bitgetSymbol?: string | null;
+  eastmoneySymbol?: string | null;
   quoteCurrency?: ProductQuoteCurrency;
-  marketType?: "spot" | "perpetual" | "cfd";
+  marketType?: "spot" | "perpetual" | "cfd" | "index" | "etf";
   assetClass?: ProductAssetClass;
   fixed: boolean;
   venue?: MarketVenue;
@@ -96,6 +97,23 @@ export const DEFAULT_PRODUCTS: readonly Readonly<Product>[] = Object.freeze([
   }),
 ]);
 
+// The market number is part of each verified security ID. Neither listing
+// participates in crypto fallback selection or exchange directory discovery.
+export const EASTMONEY_PRODUCTS: readonly Readonly<Product>[] = Object.freeze([
+  Object.freeze({
+    id: "DJIA-INDEX", symbol: "DJIA", name: "道琼斯工业平均指数",
+    venue: "eastmoney", eastmoneySymbol: "100.DJIA",
+    marketType: "index", assetClass: "index", quoteCurrency: "POINTS",
+    krakenSymbol: null, bitstampSymbol: null, bitfinexSymbol: null, fixed: false,
+  }),
+  Object.freeze({
+    id: "DIA-ETF", symbol: "DIA", name: "道琼斯工业平均指数 ETF（SPDR）",
+    venue: "eastmoney", eastmoneySymbol: "107.DIA",
+    marketType: "etf", assetClass: "etf", quoteCurrency: "USD",
+    krakenSymbol: null, bitstampSymbol: null, bitfinexSymbol: null, fixed: false,
+  }),
+]);
+
 export function isRecord(value: unknown): value is UnknownRecord {
   return value !== null && typeof value === "object";
 }
@@ -148,6 +166,8 @@ export function bitgetPriceDigits(symbol: string): number {
 export function inferProduct(productId: unknown): Product | null {
   if (typeof productId !== "string") return null;
   const id = productId.trim().toUpperCase();
+  const eastmoney = EASTMONEY_PRODUCTS.find(product => product.id === id);
+  if (eastmoney) return cloneProduct(eastmoney);
   const forex = /^([A-Z]{3})-([A-Z]{3})-CFD$/.exec(id);
   if (forex) return forexProduct(forex[1], forex[2], null);
   const usdtSpotMatch = USDT_SPOT_PRODUCT_ID_PATTERN.exec(id);
@@ -285,7 +305,7 @@ export function normalizeBitgetForexProduct(value: unknown): Product | null {
   if (!isRecord(value) || value.venue !== "bitget" || value.assetClass !== "forex"
     || value.marketType !== "cfd" || value.fixed !== false || typeof value.name !== "string"
     || value.krakenSymbol !== null || value.bitstampSymbol !== null || value.bitfinexSymbol !== null
-    || value.bybitSymbol != null || value.gateSymbol != null || value.okxSymbol != null
+    || value.bybitSymbol != null || value.gateSymbol != null || value.okxSymbol != null || value.eastmoneySymbol != null
     || (value.venueUnavailable !== undefined && typeof value.venueUnavailable !== "boolean")) return null;
   const product = inferProduct(value.id);
   if (product?.marketType !== "cfd" || product.id !== value.id
@@ -304,6 +324,22 @@ export function getBitgetSymbol(product: Readonly<Product>): string | null {
   return normalizeBitgetForexProduct(product)?.bitgetSymbol ?? null;
 }
 
+export function normalizeEastmoneyProduct(value: unknown): Product | null {
+  if (!isRecord(value) || value.venue !== "eastmoney" || value.fixed !== false
+    || typeof value.name !== "string" || (value.venueUnavailable !== undefined && value.venueUnavailable !== false)
+    || value.krakenSymbol !== null || value.bitstampSymbol !== null || value.bitfinexSymbol !== null
+    || value.bybitSymbol != null || value.gateSymbol != null || value.okxSymbol != null || value.bitgetSymbol != null) return null;
+  const listing = EASTMONEY_PRODUCTS.find(product => product.id === value.id);
+  if (!listing || listing.symbol !== value.symbol || listing.eastmoneySymbol !== value.eastmoneySymbol
+    || listing.assetClass !== value.assetClass || listing.marketType !== value.marketType
+    || listing.quoteCurrency !== value.quoteCurrency) return null;
+  return cloneProduct(listing);
+}
+
+export function getEastmoneySymbol(product: Readonly<Product>): string | null {
+  return normalizeEastmoneyProduct(product)?.eastmoneySymbol ?? null;
+}
+
 export function isMarketVenue(value: unknown): value is MarketVenue {
   return MARKET_VENUES.some((venue) => venue === value);
 }
@@ -313,6 +349,8 @@ export function productKey(product: Pick<Product, "id" | "venue">): string {
 }
 
 export function venueSupportsProduct(product: Product, venue: MarketVenue): boolean {
+  if (venue === "eastmoney") return !!getEastmoneySymbol(product);
+  if (product.marketType === "index" || product.marketType === "etf" || product.eastmoneySymbol != null) return false;
   if (venue === "bitget") return product.marketType === "cfd" && product.assetClass === "forex";
   if (product.marketType === "cfd") return false;
   if (venue === "okx") return product.quoteCurrency === "USDT";
@@ -331,6 +369,7 @@ export function venueInstrument(product: Product, venue: MarketVenue): string | 
     case "gate": return storedGateSymbol(product.gateSymbol, product.symbol.replace(/\.P$/, ""));
     case "okx": return getOkxSymbol(product);
     case "bitget": return getBitgetSymbol(product);
+    case "eastmoney": return product.eastmoneySymbol ?? null;
   }
 }
 

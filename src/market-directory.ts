@@ -15,7 +15,7 @@ export async function fetchProductCatalogSnapshot(api: MarketApi = marketApi()):
   const products: Product[] = [];
   for (const listing of snapshot.products) {
     const product = inferProduct(listing.id);
-    if (product) products.push({ ...product, ...listing });
+    if (product && product.venue !== "eastmoney") products.push({ ...product, ...listing });
   }
   return { products: products.sort(compareProducts), availability: snapshot.availability };
 }

@@ -1,12 +1,14 @@
 import type { Candle, CandleInterval } from "./candle-intervals.js";
 import type { ChartScale } from "./chart-canvas.js";
 import type { CandleViewport } from "./chart-viewport.js";
-import { closedBarCount, ReplaySeries } from "./chart-replay-model.js";
+import { closedBarCount, randomReplayIndex, ReplaySeries } from "./chart-replay-model.js";
 
 interface ReplayOptions {
   canvas: HTMLCanvasElement;
   getCandles(): readonly Candle[];
+  analysisTime(): number;
   getInterval(): CandleInterval;
+  getZone(): string;
   getViewport(): CandleViewport;
   getScale(): ChartScale | null;
   formatTime(time: number): string;
@@ -22,6 +24,10 @@ export function createChartReplay(options: ReplayOptions) {
   const cursor = document.querySelector<HTMLElement>("#replay-cursor")!;
   const prompt = document.querySelector<HTMLElement>("#replay-prompt")!;
   const recent = document.querySelector<HTMLButtonElement>("#replay-recent")!;
+  const first = document.querySelector<HTMLButtonElement>("#replay-first")!;
+  const random = document.querySelector<HTMLButtonElement>("#replay-random")!;
+  const restart = document.querySelector<HTMLButtonElement>("#replay-restart")!;
+  const increment = document.querySelector<HTMLSelectElement>("#replay-step")!;
   const play = document.querySelector<HTMLButtonElement>("#replay-play")!;
   const back = document.querySelector<HTMLButtonElement>("#replay-back")!;
   const forward = document.querySelector<HTMLButtonElement>("#replay-forward")!;
@@ -33,7 +39,7 @@ export function createChartReplay(options: ReplayOptions) {
   let timer: number | undefined;
 
   function closedCount() {
-    return closedBarCount(options.getCandles(), options.getInterval(), Date.now());
+    return closedBarCount(options.getCandles(), options.getInterval(), options.analysisTime());
   }
 
   function renderControls(): void {
@@ -48,6 +54,7 @@ export function createChartReplay(options: ReplayOptions) {
     position.value = String(series.position);
     position.setAttribute("aria-valuetext", label + "，第 " + series.position + " 根，共 " + series.length + " 根");
     stamp.textContent = (series.position === series.length ? "已结束 · " : "") + label;
+    restart.disabled = series.position === series.startPosition;
     back.disabled = series.position <= 1;
     play.disabled = forward.disabled = series.position >= series.length;
   }
@@ -59,7 +66,8 @@ export function createChartReplay(options: ReplayOptions) {
       timer = window.setTimeout(() => {
         if (!series) return;
         series.move(series.position + 1);
-        playing(true);
+        // A simulated protective exit can pause during the synchronous move.
+        if (timer !== undefined) playing(true);
       }, 1000 / Number(speed.value));
     }
     play.setAttribute("aria-label", timer === undefined ? "播放" : "暂停");
@@ -93,18 +101,18 @@ export function createChartReplay(options: ReplayOptions) {
   }
 
   function start(index: number) {
-    if (!selecting || index < 0 || index >= closedCount()) return;
-    series = new ReplaySeries(options.getCandles(), options.getInterval(), Date.now(), index,
+    if (series || index < 0 || index >= closedCount()) return;
+    series = new ReplaySeries(options.getCandles(), options.getInterval(), options.analysisTime(), index,
       options.getViewport().count, options.onViewChange);
     selecting = false;
     changeMode();
     canvas.focus({ preventScroll: true });
   }
 
-  function step(delta: number) {
+  function step(direction: -1 | 1) {
     if (!series) return;
     playing(false);
-    series.move(series.position + delta);
+    series.step(direction, increment.value, options.getZone());
   }
 
   function pick(event: PointerEvent): number {
@@ -131,7 +139,25 @@ export function createChartReplay(options: ReplayOptions) {
     changeMode();
     canvas.focus({ preventScroll: true });
   });
-  recent.addEventListener("click", () => start(Math.max(0, closedCount() - 100)));
+  first.addEventListener("click", () => start(0));
+  random.addEventListener("click", () => start(randomReplayIndex(closedCount())));
+  function startRecent() {
+    const count = closedCount();
+    if (count >= 2) start(Math.max(0, count - 100));
+  }
+  recent.addEventListener("click", startRecent);
+  restart.addEventListener("click", () => {
+    if (!series) return;
+    playing(false);
+    series.move(series.startPosition);
+    canvas.focus({ preventScroll: true });
+  });
+  increment.addEventListener("change", () => {
+    playing(false);
+    const unit = increment.selectedOptions[0].textContent;
+    back.setAttribute("aria-label", "回退一步，" + unit);
+    forward.setAttribute("aria-label", "前进一步，" + unit);
+  });
   controls.querySelector("#replay-exit")!.addEventListener("click", () => {
     stop();
     canvas.focus({ preventScroll: true });
@@ -170,7 +196,7 @@ export function createChartReplay(options: ReplayOptions) {
     event.stopImmediatePropagation();
   }, true);
   document.addEventListener("focusin", event => {
-    if (timer !== undefined && event.target instanceof Element && event.target.closest('[role="dialog"],[role="alertdialog"]')) {
+    if (timer !== undefined && event.target instanceof Element && event.target.closest('[role="dialog"],[role="alertdialog"],#chart-context-menu')) {
       playing(false);
     }
   });
@@ -178,6 +204,14 @@ export function createChartReplay(options: ReplayOptions) {
   return {
     get navigation() { return series?.navigation ?? null; },
     get selecting() { return selecting; },
+    get ended() { return !!series && series.position === series.length; },
+    pause() { if (timer !== undefined) playing(false); },
+    startRecent, step,
+    startAt(time: number) {
+      if (series || selecting || closedCount() < 2) return;
+      // Earlier pages may have arrived since the menu opened.
+      start(options.getCandles().findIndex(candle => candle.openTime === time));
+    },
     stop, renderControls,
   };
 }

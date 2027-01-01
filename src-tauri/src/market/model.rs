@@ -15,6 +15,7 @@ pub(crate) struct Product {
     pub gate_symbol: Option<String>,
     pub okx_symbol: Option<String>,
     pub bitget_symbol: Option<String>,
+    pub eastmoney_symbol: Option<String>,
     pub venue: Option<String>,
     #[serde(default)]
     pub venue_unavailable: bool,
@@ -40,6 +41,21 @@ impl Product {
         let kind = self.market_type.as_deref();
         let quote = self.quote_currency.as_deref();
         let class = self.asset_class.as_deref();
+        if source == "eastmoney" {
+            let wire = self.eastmoney_symbol.as_deref()?;
+            let (symbol, asset, currency) = match id {
+                "DJIA-INDEX" => ("DJIA", "index", "POINTS"),
+                "DIA-ETF" => ("DIA", "etf", "USD"),
+                _ => return None,
+            };
+            return (self.venue.as_deref() == Some(source)
+                && valid_instrument(source, wire, id)
+                && self.symbol == symbol
+                && kind == Some(asset)
+                && class == Some(asset)
+                && quote == Some(currency))
+            .then_some(wire);
+        }
         if valid_instrument("coinbase", id, id) {
             if !matches!(kind, None | Some("spot"))
                 || !matches!(quote, None | Some("USD"))

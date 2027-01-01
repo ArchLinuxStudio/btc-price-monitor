@@ -1,4 +1,5 @@
 import type { Candle } from "./candle-intervals.js";
+import type { RelativeAxis } from "./chart-price-axis.js";
 import { projectChartCrosshair } from "./chart-crosshair.js";
 import { slotOpen } from "./chart-time-axis.js";
 import { priceToY, yToPrice } from "./chart-price-scale.js";
@@ -9,12 +10,13 @@ import {
 } from "./chart-drawing-model.js";
 
 export interface DrawingView extends ChartPriceRange {
+  readonly relative?: RelativeAxis;
   readonly quoteDigits?: number;
   readonly timeAxisTop?: number;
   readonly plot: ChartPlot;
   readonly viewport: CandleViewport;
   /** Exchange candles in ascending open-time order. */
-  readonly candles: readonly Pick<Candle, "openTime">[];
+  readonly candles: readonly (Pick<Candle, "openTime"> & Partial<Candle>)[];
   readonly intervalMs: number;
 }
 

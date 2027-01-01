@@ -38,6 +38,44 @@ test("simple and linear weighted means wait for a full window while EMA starts a
   check(calculate("EMA", [3], bars), [[2, 3, 3, 6, 6]]);
 });
 
+test("Hull uses floor half-length, rounded root-length and a second complete weighted window", () => {
+  const bars = Array.from({ length: 10 }, (_, i) => candle(1, 1, i + 1));
+  const item = { ...defaultIndicator("HMA", "h"), params: [7], source: "high" as const };
+  // With linearly rising highs, the 7- and 3-period means lag by 2 and 2/3 respectively.
+  check(new IndicatorCalculation().update(bars, item), [[NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN, 9, 10]]);
+  check(calculate("HMA", [1], prices(6, 9, 1)), [[6, 9, 1]]);
+  check(calculate("HMA", [4], prices(1, 2, 3, 4, 8)), [[NaN, NaN, NaN, NaN, 5 + 28 / 15]]);
+});
+
+test("directional movement uses complete bar pairs, then Wilder smooths DX on its own schedule", () => {
+  check(calculate("DMI", [2, 2], prices(10, 12, 11, 9, 13)), [
+    [NaN, NaN, NaN, 800 / 21, (800 / 21 + 1300 / 23) / 2],
+    [NaN, NaN, 200 / 3, 200 / 7, 1800 / 23],
+    [NaN, NaN, 100 / 3, 500 / 7, 500 / 23],
+  ]);
+  const gap = [candle(10), candle(13, 12, 14), candle(6, 5, 7), candle(8, 4, 8)];
+  check(calculate("DMI", [1, 1], gap), [[NaN, 100, 100, 0], [NaN, 100, 0, 0], [NaN, 0, 87.5, 0]]);
+  check(calculate("DMI", [2, 3], prices(5, 5, 5, 5, 5, 6)), [
+    [NaN, NaN, NaN, NaN, 0, 100 / 3],
+    [NaN, NaN, 0, 0, 0, 100],
+    [NaN, NaN, 0, 0, 0, 0],
+  ]);
+});
+
+test("Williams %R uses rolling wick extremes, omits flat ranges and supports a selected source", () => {
+  const bars = [candle(6, 4, 8), candle(9, 7, 12), candle(7), candle(7), candle(9)];
+  check(calculate("WR", [2], bars), [[NaN, -37.5, -100, NaN, 0]]);
+  const item = { ...defaultIndicator("WR", "w"), params: [2], source: "high" as const };
+  check(new IndicatorCalculation().update(bars, item), [[NaN, 0, -100, NaN, 0]]);
+});
+
+test("ROC compares the selected price with exactly n bars earlier, excluding zero bases", () => {
+  check(calculate("ROC", [2], prices(8, 10, 12, 8, 12)), [[NaN, NaN, 50, -20, 0]]);
+  const bars = [candle(3, 0, 5, 0), candle(3, 1, 5, 2), candle(3, 2, 7, 5)];
+  const item = { ...defaultIndicator("ROC", "r"), params: [1], source: "open" as const };
+  check(new IndicatorCalculation().update(bars, item), [[NaN, NaN, 150]]);
+});
+
 test("switching price sources recalculates even with an unchanged candle range", () => {
   const calc = new IndicatorCalculation();
   const bars = [candle(5, 1, 10, 2)];

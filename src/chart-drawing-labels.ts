@@ -4,7 +4,7 @@ import { fibLevelColor, type DrawingColors } from "./chart-drawing-colors.js";
 import type { LabelBox } from "./chart-drawing-text.js";
 import type { DrawingSegment } from "./chart-drawing-geometry.js";
 import { projectDrawingAnchor, type DrawingView } from "./chart-drawing-projection.js";
-import { formatAxisPrice } from "./chart-price-axis.js";
+import { formatScaleLabel } from "./chart-price-axis.js";
 
 /** The last object painted (selection or preview) gets first choice of axis space. */
 export function paintCrossLineMarkers(
@@ -35,7 +35,7 @@ export function paintCrossLineMarkers(
     const anchor = anchors[i];
     const { x, y } = projectDrawingAnchor(anchor, view);
     if (y >= plot.top && y <= bottom && plot.height >= height) {
-      const price = formatAxisPrice(anchor.price, view, plot.height, view.quoteDigits);
+      const price = formatScaleLabel(anchor.price, view, plot.height, view.quoteDigits);
       marker(price, right, Math.max(plot.top, Math.min(bottom - height, y - height / 2)), bounds.width - right);
     }
     if (x >= plot.left && x <= right && bounds.height - axisTop >= height) {

@@ -5,11 +5,88 @@ import {
   INDICATOR_KINDS, INDICATORS, defaultIndicator, indicatorCaption, parseIndicatorPreferences,
 } from "../src/chart-indicator-model.ts";
 import { IndicatorSeriesCache, indicatorLayout } from "../src/chart-indicator-series.ts";
+import { duplicateIndicator, focusedIndicators, moveIndicator, nextIndicatorId } from "../src/chart-indicator-order.ts";
+import { parseTemplates } from "../src/chart-indicator-templates.ts";
 import { ChartNavigation } from "../src/chart-navigation.ts";
 
 function candle(openTime: number, close = openTime + 10) {
   return { openTime, open: close, high: close + 1, low: close - 1, close };
 }
+
+test("duplicate keeps parameters, filter and visibility independent, including after saving a template", () => {
+  const source = { ...defaultIndicator("VEGAS", "i2"), source: "hlc3" as const, hidden: true, filterHidden: true,
+    colors: ["#ff0000", "#11aa22", "#bb5500", "#00dd22", "#ee11ff"], width: 3 };
+  const items = [defaultIndicator("SMA", "i1"), source, defaultIndicator("MACD", "i4")];
+  const heights = new Map<string, number>();
+  const before = items.slice();
+  assert.equal(nextIndicatorId(items), "i3");
+  const copy = duplicateIndicator(items, source, heights)!;
+  assert.deepEqual(copy, { ...source, id: "i3" });
+  assert.notEqual(copy.colors, source.colors);
+  assert.notEqual(copy.params, source.params);
+  assert.deepEqual(items, [before[0], source, copy, before[2]]);
+  assert.equal(heights.size, 0);
+  items[2] = { ...copy, hidden: false, width: 1, filterHidden: false };
+  assert.equal(source.hidden, true);
+  assert.equal(source.width, 3);
+  const [restored] = parseTemplates(JSON.stringify([{ name: "副本", items }]));
+  // The template reader omits the optional filterHidden flag when it is false.
+  const normalized = ({ filterHidden = false, ...item }: typeof items[number]) => ({ ...item, filterHidden });
+  assert.deepEqual(restored.items.map(normalized), items.map(normalized));
+  assert.equal(nextIndicatorId(restored.items), "i5");
+  assert.deepEqual(before.map(i => i.id), ["i1", "i2", "i4"]);
+});
+
+test("moving and copying a pane preserves manual sizes, order and cached calculations by id", () => {
+  const first = defaultIndicator("MACD", "i1");
+  const second = defaultIndicator("DMI", "i2");
+  const items = [first, second];
+  const heights = new Map([[first.id, 88], [second.id, 114]]);
+  const copy = duplicateIndicator(items, second, heights)!;
+  assert.equal(heights.get(copy.id), 114);
+  heights.set(copy.id, 100);
+  const cache = new IndicatorSeriesCache();
+  const bars = Array.from({ length: 40 }, (_, i) => candle(i + 1));
+  const initial = cache.read(bars, items);
+  assert.notEqual(initial[1].values, initial[2].values);
+  assert.equal(moveIndicator(items, copy, -1), true);
+  assert.equal(moveIndicator(items, first, 1), true);
+  const series = cache.read(bars, items);
+  assert.equal(series[2].values, initial[1].values);
+  assert.deepEqual(indicatorLayout(series, 800, heights).panes.map(p => [p.series.item.id, p.height]),
+    [[copy.id, 100], [first.id, 88], [second.id, 114]]);
+  assert.deepEqual(parseIndicatorPreferences(JSON.stringify({ items })).items, items);
+});
+
+test("list edges and stale study buttons cannot reorder or resurrect removed studies", () => {
+  const first = defaultIndicator("EMA", "i1");
+  const last = defaultIndicator("SMA", "i2");
+  const items = [first, last];
+  assert.equal(moveIndicator(items, first, -1), false);
+  assert.equal(moveIndicator(items, last, 1), false);
+  assert.equal(moveIndicator(items, { ...first }, 1), false);
+  assert.equal(duplicateIndicator(items, { ...last }, new Map()), undefined);
+  assert.deepEqual(items, [first, last]);
+});
+
+test("single-study view can reveal a crowded pane without rewriting visibility, order or sizes", () => {
+  const first = defaultIndicator("RSI", "r");
+  const hidden = { ...defaultIndicator("EMA", "e"), hidden: true };
+  const items = [first, hidden, defaultIndicator("KDJ", "k"), defaultIndicator("DMI", "d")];
+  const initial = JSON.stringify(items);
+  const cache = new IndicatorSeriesCache();
+  const heights = new Map([[first.id, 202]]);
+  const bars = [candle(1)];
+  const panes = (id: string | null) => indicatorLayout(cache.read(bars, focusedIndicators(items, id)), 184, heights)
+    .panes.map(p => p.series.item.id);
+  assert.deepEqual(panes(null), ["d"]);
+  assert.deepEqual(panes(first.id), ["r"]);
+  assert.deepEqual(panes(null), ["d"]);
+  assert.equal(focusedIndicators(items, hidden.id), items);
+  assert.equal(focusedIndicators(items, "unknown"), items);
+  assert.equal(JSON.stringify(items), initial);
+  assert.equal(heights.get(first.id), 202);
+});
 
 test("indicator preferences keep repeated studies and favorites and discard malformed rows independently", () => {
   const items = INDICATOR_KINDS.map((kind, i) => defaultIndicator(kind, String(i)));
@@ -52,7 +129,7 @@ test("price overlays use separate instances and chart resizing never pushes a pa
   const resized = panesOnly.at(-2)!.id;
   const small = indicatorLayout(series, 290, new Map([[resized, 250]]));
   assert.deepEqual(small.overlays.map(s => s.item.kind),
-    Array(2).fill(["VEGAS", "SMA", "EMA", "WMA", "VWMA", "BB", "DC", "KC"]).flat());
+    Array(2).fill(["VEGAS", "SMA", "EMA", "WMA", "HMA", "VWMA", "BB", "DC", "KC"]).flat());
   assert.equal(small.panes.length, 3);
   assert.deepEqual(small.panes.map(p => p.series.item), panesOnly.slice(-3));
   assert.ok(small.paneHeight <= 174);

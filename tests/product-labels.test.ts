@@ -6,6 +6,22 @@ import {
 } from "../src/product-labels.js";
 import { DEFAULT_PRODUCTS, inferProduct, type Product } from "../src/watchlist.js";
 
+test("Eastmoney labels distinguish delayed index points from the USD fund and share volume", () => {
+  const index = inferProduct("DJIA-INDEX")!;
+  const fund = inferProduct("DIA-ETF")!;
+  assert.equal(marketSourceNames.eastmoney, "东财·延时");
+  assert.equal(productDisplaySymbol(index), "DJIA指数");
+  assert.equal(productQuoteCurrency(index), "点");
+  assert.equal(productMarketBadge(index), "指数");
+  assert.equal(productMarketDescription(index), "指数");
+  assert.equal(candleVolumeUnit(index, "eastmoney"), "");
+  assert.equal(productDisplaySymbol(fund), "DIA ETF");
+  assert.equal(productQuoteCurrency(fund), "USD");
+  assert.equal(productMarketBadge(fund), "USD ETF");
+  assert.equal(productMarketDescription(fund), "交易所交易基金");
+  assert.equal(candleVolumeUnit(fund, "eastmoney"), "股");
+});
+
 test("Bitget FX pairs show their own counter currency and never acquire spot or perpetual suffixes", () => {
   assert.equal(marketSourceNames.bitget, "Bitget");
   for (const pair of ["EUR/USD", "USD/JPY", "EUR/GBP", "USD/CNH"]) {

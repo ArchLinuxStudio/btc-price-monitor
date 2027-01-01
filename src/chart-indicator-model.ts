@@ -1,6 +1,7 @@
 export const INDICATOR_KINDS = [
-  "VEGAS", "SMA", "EMA", "WMA", "VWMA", "BB", "DC", "KC",
+  "VEGAS", "SMA", "EMA", "WMA", "HMA", "VWMA", "BB", "DC", "KC",
   "RSI", "MACD", "KDJ", "STOCH", "STOCHRSI", "CCI", "ATR", "OBV",
+  "DMI", "WR", "ROC",
 ] as const;
 export type IndicatorKind = typeof INDICATOR_KINDS[number];
 
@@ -61,6 +62,10 @@ export const INDICATORS: Readonly<Record<IndicatorKind, IndicatorDefinition>> = 
   SMA: { ...average, name: "简单移动平均线", english: "Simple Moving Average", lines: [line("SMA", "#2962ff")] },
   EMA: { ...average, name: "指数移动平均线", english: "Exponential Moving Average", lines: [line("EMA", "#ff9800")] },
   WMA: { ...average, name: "加权移动平均线", english: "Weighted Moving Average", lines: [line("WMA", "#00bcd4")] },
+  HMA: {
+    ...average, name: "赫尔移动平均线", english: "Hull Moving Average", aliases: "霍尔均线 赫尔平均线",
+    lines: [line("HMA", "#ef8c23")],
+  },
   VWMA: {
     name: "成交量加权移动平均线", english: "Volume Weighted Moving Average", group: "成交量", pane: false, source: true,
     params: [length(20)], lines: [line("VWMA", "#00bfa5")],
@@ -116,6 +121,19 @@ export const INDICATORS: Readonly<Record<IndicatorKind, IndicatorDefinition>> = 
   OBV: {
     name: "能量潮", english: "On Balance Volume", aliases: "累积能量线 平衡成交量", group: "成交量", pane: true,
     source: false, params: [], lines: [line("OBV", "#26a69a")],
+  },
+  DMI: {
+    name: "趋向指标", english: "Directional Movement Index", aliases: "动向指数 平均趋向指数 ADX +DI -DI",
+    group: "趋势", pane: true, source: false, params: [length(14, "DI 长度"), length(14, "ADX 平滑")],
+    lines: [line("ADX", "#e040fb"), line("+DI", "#089981"), line("−DI", "#f23645")],
+  },
+  WR: {
+    name: "威廉指标", english: "Williams %R", aliases: "W%R 威廉指数 威廉百分比 WILLR",
+    group: "动量", pane: true, source: true, params: [length(14)], lines: [line("%R", "#7e57c2")],
+  },
+  ROC: {
+    name: "变动率", english: "Rate of Change", aliases: "变化率 价格变动率",
+    group: "动量", pane: true, source: true, params: [length(9)], lines: [line("ROC", "#2962ff")],
   },
 };
 

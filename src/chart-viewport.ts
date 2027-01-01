@@ -10,6 +10,12 @@ export interface CandleViewportBounds {
 
 export const MIN_VISIBLE_CANDLES = 12;
 export const DEFAULT_VISIBLE_CANDLES = 120;
+const MIN_BAR_SPACING_PX = 0.5;
+
+/** CSS pixels between candle centers. Blank timeline slots use the same space. */
+export function plotSlotCapacity(plotWidth: number): number {
+  return Math.max(MIN_VISIBLE_CANDLES, Math.floor(plotWidth / MIN_BAR_SPACING_PX));
+}
 
 function normalizedTotal(total: number): number {
   if (!Number.isFinite(total) || total <= 0) return 0;

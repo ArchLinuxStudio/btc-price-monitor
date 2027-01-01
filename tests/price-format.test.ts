@@ -4,6 +4,14 @@ import assert from "node:assert/strict";
 import { formatPriceDifference, formatQuotePrice, formatUsdPrice, productPriceDigits } from "../src/price-format.ts";
 import { inferProduct } from "../src/watchlist.ts";
 
+test("Eastmoney preserves index hundredths and the three-decimal DIA OHLC feed", () => {
+  const index = productPriceDigits(inferProduct("DJIA-INDEX")!);
+  const fund = productPriceDigits(inferProduct("DIA-ETF")!);
+  assert.equal(formatQuotePrice(50455.94, index), "50455.94");
+  assert.equal(formatQuotePrice(503.8, fund), "503.800");
+  assert.equal(formatPriceDifference(-0.005, fund), "0.005");
+});
+
 test("forex bids, OHLC and changes keep the venue precision, including trailing zeroes", () => {
   const euro = productPriceDigits({ ...inferProduct("EUR-USD-CFD")!, bitgetSymbol: "EURUSD" });
   const yen = productPriceDigits({ ...inferProduct("USD-JPY-CFD")!, bitgetSymbol: "USDJPY" });

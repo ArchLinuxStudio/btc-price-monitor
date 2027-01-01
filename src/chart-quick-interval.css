@@ -50,7 +50,7 @@
   font-size: 16px;
   font-variant-numeric: tabular-nums;
   color: inherit;
-  background: var(--pane);
+  background: var(--chrome);
   border: 1px solid var(--chart-border);
   border-radius: 6px;
   user-select: text;

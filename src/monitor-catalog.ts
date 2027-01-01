@@ -33,6 +33,7 @@ function sourceCoverageSignature(products: readonly Product[]): string {
     `${productKey(product)}\u0000${product.venueUnavailable === true}\u0000${product.krakenSymbol || ""}\u0000${product.bitstampSymbol || ""}`
       + `\u0000${product.bitfinexSymbol || ""}\u0000${product.bybitSymbol || ""}`
       + `\u0000${product.gateSymbol || ""}\u0000${product.okxSymbol || ""}\u0000${product.bitgetSymbol || ""}`
+      + `\u0000${product.eastmoneySymbol || ""}`
   )).join("\u0001");
 }
 

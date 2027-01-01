@@ -148,6 +148,17 @@ test("Fibonacci time labels reserve space below the legend, prioritise 0 and 1, 
   assert.deepEqual(paintFibTimeLabels(ctx, lines, plot, colors, "fib-time-zone", 285), []);
 });
 
+test("fixed crosses display the relative scale while stored anchors remain ordinary prices", () => {
+  const { ctx, labels } = painter();
+  const anchor = { time: 3, price: 250 };
+  for (const kind of ["percent", "indexed"] as const) {
+    paintCrossLineMarkers(ctx, [anchor], { ...view, relative: { kind, base: 200, digits: 2 } },
+      { width: 572, height: 328 }, String, drawingColors("dark"), []);
+  }
+  assert.deepEqual(labels, ["+25.00%", "3", "125.00", "3"]);
+  assert.deepEqual(anchor, { time: 3, price: 250 });
+});
+
 test("theme switches repaint fixed markers, extension levels and both states of a note", () => {
   const { ctx, fills } = painter();
   const anchor = { time: 3, price: 250 };
@@ -182,7 +193,7 @@ function contrast(a: string, b: string): number {
 test("both palettes keep drawing strokes, handles and price labels distinguishable", () => {
   for (const theme of ["dark", "light"]) {
     const colors = drawingColors(theme);
-    const plot = theme === "light" ? "#ffffff" : "#000000";
+    const plot = theme === "light" ? "#ffffff" : "#131313";
     for (const color of [...Object.values(colors.tools), colors.rangeDown, colors.selection]) {
       assert.ok(contrast(color, plot) >= 3, theme + " " + color);
     }
@@ -225,7 +236,7 @@ test("dark drawing levels keep the same color when clipped or shown with a price
     ["fibonacci", "38.2%", "#ff9800"], ["fib-extension", "38.2% 112.00", "#ff9800"],
     ["fib-extension", "161.8% 336.00", "#2962ff"], ["fib-time-zone", "0", "#808080"],
     ["fib-time-zone", "5", "#2962ff"], ["trend-fib-time", "0.382", "#f23645"],
-    ["trend-fib-time", "2.618", "#9c27b0"],
+    ["trend-fib-time", "2.618", "#a02bb4"],
   ] as const) {
     assert.equal(fibLevelColor(dark, tool, label), stroke);
     assert.ok(contrast(fibLevelColor(dark, tool, label, true), dark.label) >= 4.5);

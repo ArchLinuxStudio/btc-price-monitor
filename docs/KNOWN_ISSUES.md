@@ -58,11 +58,11 @@ The settings switch manages the current user's startup registration, not a servi
 
 The optional [OKX TradFi pre-listing series](MARKET_DATA.md#okx-tradfi-reference-history) depends on an unsigned web chart request. OKX can change its availability, schema or depth independently of the documented trading API. If it fails, the existing traded bars remain usable. Retry the older request or turn off the reference switch in chart settings. A successful empty result simply ends that series.
 
-The chart loads history for Coinbase, Bybit, Gate, OKX and Bitget. A bound row can open these charts before its first quote. A row pinned to Kraken, Bitstamp or Bitfinex displays the selected exchange and an unavailable-history message.
+The chart supports Coinbase, Bybit, Gate, OKX, Bitget and [Eastmoney](MARKET_DATA.md#eastmoney-dow-index-and-dia). A pinned listing can open a chart before the first quote arrives. Eastmoney supplies delayed DJIA and DIA data. Its one-minute endpoint covers only the latest regular session. A row pinned to Kraken, Bitstamp or Bitfinex displays the selected exchange and an unavailable-history message.
 
 **Impact:** BTC/ETH can temporarily have no chart while a backup USD exchange is the active displayed source, even though the main live price remains available.
 
-The current native candle transport covers the five approved exchange families only. A cross-exchange substitution would make the chart describe a different product or provider.
+The [candle coverage table](MARKET_DATA.md#historical-candlestick-viewer) lists supported intervals and sources. Substituting another exchange would make the chart describe a different product or provider.
 
 **Next direction:** Add a provider only with a product request, current official exact-symbol/history semantics, narrowly scoped native requests, and parser/security tests. Never “solve” this limitation with cross-source substitution, a guessed symbol, or wildcard CSP.
 
@@ -70,7 +70,7 @@ The current native candle transport covers the five approved exchange families o
 
 **Resolved regression:** The first current-price implementation streamed a separate quote line while candles remained at the initial history snapshot. It diverged from the newest candle close, visibly on 1m charts. Earlier axis-geometry tests missed this equality. The source correction is complete; do not treat it as an open implementation task or restore the old split. Its regression-prevention contract is in `DECISIONS.md`.
 
-**Current behavior:** Real matching-bucket quotes and source OHLC reconciliation keep the latest candle and guide aligned. Missing new buckets retain the last actual close with “同步 K 线…”. Current verification and the distinction between source and packaged acceptance belong in `CURRENT_STATE.md`.
+Real matching-bucket quotes and source OHLC reconciliation keep the latest candle and guide aligned. Missing new buckets retain the last actual close with “同步 K 线…”. For DJIA and DIA, the guide follows the last reported candle. The delayed ticker never changes that candle or triggers a rollover based on local time.
 
 **Remaining boundary:** Quote updates only contain observed last prices, so the source's recent OHLC refresh repairs missed extrema and closed buckets. After a prolonged outage the bounded recent page may leave a real history gap; never interpolate it. No valid quote means no guide, and stale values say “报价滞后”. Packaged and macOS/Linux live-provider acceptance remains incomplete.
 
@@ -80,7 +80,7 @@ Zooming out or panning toward older history reads eligible local data or loads o
 
 Historical candles remain cached until replaced or removed outside the app. Exchange corrections to older candles may therefore remain unseen. The chart always requests a fresh snapshot for the latest page and falls back to network requests if a cache lookup fails. A full disk or removal of application data can interrupt persistence. The one-time import only sees legacy ranges that are still accessible in this app's WebView under the same OS account. The old store remains intact and may occupy extra disk space. The cache does not enable offline market data startup.
 
-**Sparse history:** An empty Coinbase/Gate bounded window advances the scanned range without fabricating candles or alone proving the instrument exhausted. A valid Bybit/OKX/Bitget end-only older-history empty result confirms the start of the requested series. When [OKX TradFi history completion](MARKET_DATA.md#okx-tradfi-reference-history) is on, the first empty trade page starts a separate search for pre-listing reference prices. If a four-page batch contains sparse/empty pages and remains insufficient with unconfirmed origin, the user can continue loading. Network failures retain the chart and allow retry. Provider proof rules are authoritative in `MARKET_DATA.md`.
+**Sparse history:** An empty Coinbase/Gate bounded window advances the scanned range without fabricating candles or alone proving the instrument exhausted. A valid Bybit/OKX/Bitget end-only older-history empty result confirms the start of the requested series. On Eastmoney, exhaustion marks the end of available coverage for that interval. It cannot establish the listing date. When [OKX TradFi history completion](MARKET_DATA.md#okx-tradfi-reference-history) is on, the first empty trade page starts a separate search for pre-listing reference prices. If a four-page batch contains sparse/empty pages and remains insufficient with unconfirmed origin, the user can continue loading. Network failures retain the chart and allow retry. Provider proof rules are authoritative in `MARKET_DATA.md`.
 
 **Pan/start semantics:** Both edges permit blank space until one complete end-candle slot remains. The 2026-09-08 cache-first “已加载起点” marker was rejected by the user and corrected on 2026-09-09: only the confirmed earliest retained candle gets “历史起点”. Confirmed completion removes the continue action and stops both demand and prefetch. Both margins stay free of candles. The right margin displays projected times at the selected interval, while the left margin omits time labels. A failed/nonadvancing demand page or unfinished batch containing sparse/empty pages pauses automatic continuation until explicit retry or loaded-range/reset recovery; retain the held-pointer retry regression. Fully productive batches use the paced automatic continuation above.
 
@@ -88,7 +88,7 @@ Historical candles remain cached until replaced or removed outside the app. Exch
 
 **Advance buffer:** The selected chart targets two viewport widths of older candles (`ceil(viewport.count × 2)`, clamped to 480–1,920), refilling by whole pages with a 250ms interval between speculative network starts. Local hits can continue immediately. Empty/nonadvancing/error responses or four insufficient sparse pages pause prefetch. Full productive pages do not consume that sparse budget, and successful demand can resume it. HTTP 429/403 pause older requests for 60 seconds/10 minutes in the current navigation instance. This is not a provider-wide limiter across deliberate chart reloads, main feeds, or other applications. Slow provider responses, sparse history and fast navigation beyond the adaptive buffer can still require a visible load; the chart does not promise an offline copy of all exchange history.
 
-Once older history is exhausted, the chart can still zoom out to show blank space beside the available candles. The visual reserve is relative to the loaded series size. See the zoom-reserve decision in `DECISIONS.md`.
+Zoom-out stops at the [minimum bar spacing](DECISIONS.md#minimum-bar-spacing-2026-12-29). Pan or jump to a date to inspect earlier history. A short series may leave blank space beside the available candles.
 
 ## Stock-related products are exchange derivatives, not shares
 
@@ -109,6 +109,16 @@ Once older history is exhausted, the chart can still zoom out to show blank spac
 **Reason:** The refresh path preserves user selection and distinguishes failed source directories from authoritative mapping removal. A transient OKX spot/swap directory failure retains its last exact mapping; it must not be treated as successful delisting evidence. Regional availability may differ.
 
 **Next direction:** Add explicit unavailable-product UI only with a product request and provider-specific delisting evidence; do not guess a replacement symbol.
+
+## Windows games covering the monitor
+
+An overlapping topmost game can move ahead of an already topmost desktop window. The [native monitor timer](DECISIONS.md#windows-monitor-order-over-borderless-games-2026-12-30) checks for this in the Windows build. In borderless or windowed mode, allow a check interval after switching to the game. A game that repeatedly reorders itself can cover the monitor again. True exclusive fullscreen can exclude ordinary desktop windows entirely. Keep the monitor visible on another display if the game requires exclusive fullscreen.
+
+**Project Zomboid on NVIDIA OpenGL.** The game can cover the monitor even with borderless mode selected and the monitor already above the game in Windows. Window order and mouse hit tests cannot establish which pixels reach the display. For comparison, try a regular window smaller than the display. If that restores the monitor, one workaround to test in NVIDIA Control Panel is **Manage 3D settings → Program Settings → ProjectZomboid64.exe → Vulkan/OpenGL present method → Prefer layered on DXGI Swapchain**. Record the original selection, apply the change and restart the game. Restore the original selection if performance suffers or the monitor is still missing. Leave global settings alone. A [Project Zomboid report](https://www.reddit.com/r/projectzomboid/comments/1yj0nc9/need_help_with_borderless_problem/) describes an Alt+Tab issue and a [separate OpenGL report](https://github.com/libsdl-org/SDL/issues/12791) describes missing overlays.
+
+In a Project Zomboid test, layered DXGI restored visibility but introduced flicker and tearing. Hiding the monitor did not resolve the stutter. Returning to Auto left the monitor obscured in that game. World of Tanks displayed the monitor on Auto. Leave working profiles unchanged.
+
+The Windows **设置 → 游戏兼容** tab can try the same per-game setting for detected games with an existing NVIDIA profile. Select **恢复原设置** to undo changes made through the app. Restart the game after a change. A shared profile affects every executable listed in the confirmation. If the user changes the setting externally, **清除记录** removes only the local backup. Recognition is heuristic and exclusive fullscreen remains unsupported.
 
 ## Linux and hidden-window OS limitations
 
@@ -144,7 +154,9 @@ Linux also reads [hwmon](https://docs.kernel.org/hwmon/sysfs-interface.html) fan
 
 ## Exchange network diagnostics
 
-Both REST and WebSocket upgrades use the Rust client. Native TLS trust and proxy behavior may differ from the browser, especially with PAC, WPAD, protocol-specific settings or private CA certificates. The client uses bundled public roots. It builds its proxy configuration at startup. Never hardcode proxy addresses or disable certificate verification.
+Both REST and WebSocket upgrades use the Rust client. Native TLS trust and proxy behavior may differ from the browser, especially with PAC, WPAD, protocol-specific settings or private CA certificates. The client uses bundled public roots. Never hardcode proxy addresses or disable certificate verification.
+
+**Windows login recovery · 2026-12-30** Earlier builds could keep retrying the initial direct connection after the system proxy started. Windows now checks the current user's static proxy settings and replaces the shared client on change. Existing environment overrides retain reqwest's precedence. To exercise recovery, run `cargo test --locked --manifest-path src-tauri/Cargo.toml live_login_route_recovery -- --ignored --nocapture`. This test stalls initial connections locally, then uses the actual Windows route for Coinbase in both sessions. It never changes the registry or runs the login task.
 
 For a deliberate read-only check against public exchanges, run `cargo test --locked --manifest-path src-tauri/Cargo.toml live_market_smoke -- --ignored --nocapture`. It prints availability, counts and connection results. Check each provider separately since quiet markets may not send a trade during the observation period. The test does not start a WebView or read stored watchlists.
 

@@ -1,0 +1,55 @@
+#interval-options {
+  min-width: 204px;
+  padding-top: 0;
+  scroll-padding-top: 58px;
+}
+.interval-favorites-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 4px 8px 7px 14px;
+  background: var(--popup);
+  border-bottom: 1px solid var(--chart-border);
+  font-size: 13px;
+  font-weight: 500;
+}
+#reset-interval-favorites {
+  padding: 3px 7px;
+  min-height: 28px;
+  font-size: 12px;
+  color: var(--focus);
+  border-radius: 5px;
+}
+:root[data-theme="dark"] #reset-interval-favorites { color: #90b5ff; }
+#interval-favorites-help {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--chart-muted);
+  font-weight: 400;
+}
+.interval-favorite-row { display: grid; grid-template-columns: 1fr 38px; }
+.interval-favorite-row [data-favorite-interval] {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--chart-muted);
+}
+.interval-favorite-row [data-favorite-interval] svg { width: 17px; height: 17px; }
+.interval-favorite-row [aria-disabled="true"] { cursor: default; opacity: .45; }
+.interval-favorite-row [aria-disabled="true"]:hover { background: transparent; }
+.interval-favorite-row [aria-checked="true"],
+.interval-favorite-row [aria-disabled="false"]:hover { color: #fbc02d; }
+:root[data-theme="light"] .interval-favorite-row [aria-checked="true"],
+:root[data-theme="light"] .interval-favorite-row [aria-disabled="false"]:hover { color: #a86b00; }
+.interval-favorite-row [aria-checked="true"] svg { fill: currentColor; }
+#type-interval { border-top: 1px solid var(--chart-border); margin-top: 5px; }
+/* Leave room for a long symbol and the current non-favorite interval. */
+@media (max-width: 800px) {
+  #interval-toolbar > [data-interval] { padding-inline: 2px; font-size: 13px; }
+}
+@media (max-width: 705px) {
+  #interval-toolbar > [data-interval]:not([aria-pressed="true"]) { display: none; }
+}

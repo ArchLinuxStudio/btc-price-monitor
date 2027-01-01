@@ -1,6 +1,7 @@
 import type { ChartPoint } from "./chart-crosshair.js";
 import { yToPrice } from "./chart-price-scale.js";
-import { snapDrawingAnchor } from "./chart-drawing-snap.js";
+import { magnetAnchor, snapDrawingAnchor } from "./chart-drawing-snap.js";
+import { DrawingModes } from "./chart-drawing-modes.js";
 import { DrawingTextEditor, type LabelBox } from "./chart-drawing-text.js";
 import { DrawingLocks, LockedDrawingRemoval } from "./chart-drawing-locks.js";
 import { StrokeDraft } from "./chart-drawing-path.js";
@@ -27,6 +28,7 @@ interface Gesture {
   origin: ChartPoint;
   anchor: DrawingAnchor | null;
   handle: Handle;
+  clone: boolean;
   stroke?: StrokeDraft;
 }
 
@@ -99,6 +101,8 @@ export class ChartDrawingController {
   private readonly textEditor: DrawingTextEditor;
   private pointer: ChartPoint | null = null;
   private shiftHeld = false;
+  private snapped = false;
+  private readonly modes = new DrawingModes(() => this.render());
   private hover: DrawingAnchor | null = null;
   private edit: ChartDrawing | null = null;
   private placingOnPress = false;
@@ -131,6 +135,10 @@ export class ChartDrawingController {
         this.selected = index < 0 ? next.length : index;
         next[this.selected] = note;
         this.commit(next);
+      }
+      if (this.tool === "text") {
+        if (text && this.modes.stay) this.selected = -1;
+        else this.tool = null;
       }
       this.render();
       if (focus) canvas.focus({ preventScroll: true });
@@ -168,7 +176,11 @@ export class ChartDrawingController {
     canvas.addEventListener("pointermove", event => this.pointerMove(event), true);
     canvas.addEventListener("pointerup", event => this.pointerUp(event), true);
     canvas.addEventListener("pointerleave", () => {
-      if (this.tool && !this.gesture) { this.pointer = this.hover = null; this.render(); }
+      if (this.tool && !this.gesture) {
+        this.pointer = this.hover = null;
+        this.modes.invert(false);
+        this.render();
+      }
     });
     const cancelPointer = (event: PointerEvent) => {
       if (this.gesture?.pointerId === event.pointerId) this.cancelInteraction();
@@ -214,13 +226,20 @@ export class ChartDrawingController {
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="textbox"]')) return true;
       return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]')).some(panel => panel.getClientRects().length);
     };
-    const refreshAngle = (event: KeyboardEvent) => {
-      if (event.key !== "Shift" || event.repeat || !this.pointer || keysBlocked(event)) return;
-      this.shiftHeld = event.type === "keydown";
+    const refreshModifiers = (event: KeyboardEvent) => {
+      if (event.repeat || !this.pointer || keysBlocked(event)) return;
+      if (event.key === "Shift") this.shiftHeld = event.type === "keydown";
+      else if (event.key === "Control" || event.key === "Meta") this.updateMagnet(event);
+      else return;
       this.render();
     };
-    document.addEventListener("keydown", refreshAngle);
-    document.addEventListener("keyup", refreshAngle);
+    document.addEventListener("keydown", refreshModifiers);
+    document.addEventListener("keyup", refreshModifiers);
+    window.addEventListener("blur", () => {
+      this.shiftHeld = false;
+      this.modes.invert(false);
+      if (this.pointer) this.render();
+    });
     document.addEventListener("keydown", event => {
       if (keysBlocked(event)) return;
       if (event.code === "KeyH" && event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey) {
@@ -243,7 +262,7 @@ export class ChartDrawingController {
       const selected = this.drawings[this.selected];
       if (isMultiPoint(this.tool) && (event.key === "Escape"
         || (event.key === "Enter" && (event.target === canvas || event.target === document)))) {
-        this.finishPath();
+        this.finishPath(event.key === "Escape");
       } else if (isMultiPoint(this.tool) && event.key === "Backspace" && !this.gesture) {
         this.placed.pop();
         this.render();
@@ -281,6 +300,10 @@ export class ChartDrawingController {
 
   get drawingsHidden(): boolean { return this.hidden; }
 
+  get canMeasure(): boolean {
+    return !this.tool && !this.gesture && this.selected < 0 && this.textEditor.index === undefined;
+  }
+
   /** Only the current chart session changes. Leave objects, locks and history intact. */
   setDrawingsHidden(hidden: boolean): void {
     if (this.hidden === hidden) return;
@@ -290,18 +313,43 @@ export class ChartDrawingController {
     this.cancelInteraction();
   }
 
-  /** Alt+C marks the current pointer without replacing a draft or interrupting a drag. */
-  markCrossLine(point: ChartPoint): boolean {
+  /** Pin quick actions to the original time and price, even if the live scale moves. */
+  markAt(anchor: DrawingAnchor, tool: "horizontal" | "vertical" | "cross-line" | "horizontal-ray" | "text"): boolean {
     if (!this.productId || !this.source || this.gesture || this.textEditor.index !== undefined
-      || (this.tool && this.tool !== "cross-line")) return false;
+      || (this.tool && this.tool !== tool)) return false;
     const view = this.getView();
-    const anchor = view && drawingAnchorAt(point, view);
-    if (!view || !anchor) return false;
+    if (!view) return false;
     this.hidden = false;
-    this.place("cross-line", anchor, view);
+    if (tool === "text") {
+      this.openText(anchor, -1, view);
+      return true;
+    }
+    this.endGesture();
+    this.hover = null;
+    this.place(tool, anchor, view);
     this.canvas.focus({ preventScroll: true });
     this.render();
     return true;
+  }
+
+  markLine(point: ChartPoint, tool: "horizontal" | "vertical" | "cross-line"): boolean {
+    const view = this.getView();
+    const anchor = view && drawingAnchorAt(point, view);
+    return !!anchor && this.markAt(anchor, tool);
+  }
+
+  /** An active tool owns right-click. Never discard its draft to open a menu. */
+  contextAt(point: ChartPoint) {
+    const view = this.getView();
+    if (!view || this.tool || this.gesture || this.textEditor.index !== undefined) return null;
+    const hit = this.hidden ? null : this.painter.hit(point, view, this.drawings, this.selected);
+    const drawing = hit ? this.drawings[hit.index] : null;
+    this.selectObject(drawing);
+    return {
+      drawing, allLocked: this.locks.allLocked,
+      // A sync or a market switch can replace the drawing while the menu is open.
+      remove: () => { if (drawing && this.drawings[this.selected] === drawing) this.removeSelected(); },
+    };
   }
 
   /** Render alongside price ticks so their text never shows through an axis marker. */
@@ -310,10 +358,18 @@ export class ChartDrawingController {
     return this.painter.paintAxisMarkers(ctx, bounds, reserved, this.getView(), this.formatTime);
   }
 
+  /** Paint committed objects without the active gesture, selection or edit handles. */
+  renderSnapshot(includeDrawings: boolean): void {
+    const view = includeDrawings && !this.hidden ? this.getView() : null;
+    this.painter.render(this.canvas.getBoundingClientRect(), view, {
+      drawings: this.drawings, selected: -1, edit: null,
+    });
+  }
+
   private openText(start: DrawingAnchor, index: number, view: DrawingView): void {
     if (index >= 0 && this.locks.isLocked(this.drawings[index])) return;
     this.endGesture();
-    this.tool = null;
+    if (!this.modes.stay || this.tool !== "text" || index >= 0) this.tool = null;
     this.placed = [];
     this.hover = null;
     this.edit = null;
@@ -355,6 +411,7 @@ export class ChartDrawingController {
 
   private endGesture(): void {
     this.pointer = null;
+    this.modes.invert(false);
     const id = this.gesture?.pointerId;
     this.gesture = null;
     if (id === undefined || !this.canvas.hasPointerCapture(id)) return;
@@ -372,13 +429,18 @@ export class ChartDrawingController {
     this.save(drawings);
   }
 
+  private get canRestore(): boolean {
+    return !this.hidden && !this.gesture && this.textEditor.index === undefined && !this.placed.length
+      && (!this.tool || isFreehand(this.tool) || this.modes.stay);
+  }
+
   private restoreHistory(redo: boolean): boolean {
-    if (this.hidden || !this.getView() || (this.tool && !isFreehand(this.tool)) || this.gesture) return false;
+    if (!this.canRestore || !this.getView()) return false;
     const previous = (redo ? this.redoStack : this.undoStack).pop();
     if (!previous) return false;
     (redo ? this.undoStack : this.redoStack).push(this.drawings);
     this.save(previous);
-    if (isFreehand(this.tool)) this.render();
+    if (this.tool) this.render();
     else this.cancelInteraction();
     this.canvas.focus({ preventScroll: true });
     return true;
@@ -419,6 +481,12 @@ export class ChartDrawingController {
     return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
   }
 
+  private updateMagnet(event: MouseEvent | KeyboardEvent): void {
+    // Ctrl/Command on an object's body starts a copy drag, never a change to its geometry.
+    const eligible = this.tool ? !isFreehand(this.tool) : this.gesture?.handle !== "body";
+    this.modes.invert(eligible && !!(event.ctrlKey || event.metaKey));
+  }
+
   private pointerDown(event: PointerEvent): void {
     if (this.hidden || !event.isPrimary || event.button !== 0) return;
     this.finishTextEdit();
@@ -445,12 +513,17 @@ export class ChartDrawingController {
       }
       return;
     }
+    if (hit?.handle !== "body") this.updateMagnet(event);
     const anchor = this.pointerAnchor(point, view, hit, event.shiftKey);
     // Leave the margin before loaded history available for panning.
-    if (this.tool && !anchor) return;
+    if (this.tool && !anchor) {
+      this.modes.invert(false);
+      return;
+    }
     try {
       this.canvas.setPointerCapture(event.pointerId);
     } catch {
+      this.modes.invert(false);
       return;
     }
     this.selected = hit?.index ?? -1;
@@ -461,7 +534,8 @@ export class ChartDrawingController {
     this.pointer = point;
     this.hover = anchor;
     this.canvas.focus({ preventScroll: true });
-    this.gesture = { pointerId: event.pointerId, origin: point, anchor, handle: hit?.handle ?? "body" };
+    const clone = hit?.handle === "body" && !!(event.ctrlKey || event.metaKey);
+    this.gesture = { pointerId: event.pointerId, origin: point, anchor, handle: hit?.handle ?? "body", clone };
     if (anchor && isFreehand(this.tool)) this.gesture.stroke = new StrokeDraft(this.tool, point, anchor);
     this.render();
   }
@@ -469,6 +543,7 @@ export class ChartDrawingController {
   private pointerAnchor(
     point: ChartPoint, view: DrawingView, hit: { index: number; handle: Handle } | null, shift: boolean,
   ): DrawingAnchor | null {
+    this.snapped = false;
     const drawing = hit && this.drawings[hit.index];
     // The horizontal line spans the blank margins too. Moving its body changes only price.
     if (drawing?.tool === "horizontal" && hit?.handle === "body") {
@@ -483,7 +558,7 @@ export class ChartDrawingController {
       const start = projectToolAnchor(this.tool, this.placed[0], view);
       if (Math.hypot(point.x - start.x, point.y - start.y) <= 8) return this.placed[0];
     }
-    if (!anchor || !shift) return anchor;
+    if (!anchor || isFreehand(tool) || (!this.tool && hit?.handle === "body")) return anchor;
     let fixed: DrawingAnchor | undefined;
     if (this.tool && (isMultiPoint(this.tool) || (angleTools.has(this.tool) && this.placed.length < 2))) {
       fixed = this.placed.at(-1) ?? (this.moved(point) ? this.gesture?.anchor ?? undefined : undefined);
@@ -494,7 +569,10 @@ export class ChartDrawingController {
       if (hit?.handle === "start") fixed = drawing.end;
       if (hit?.handle === "end") fixed = drawing.start;
     }
-    return fixed ? snapDrawingAnchor(fixed, anchor, view, exact) : anchor;
+    if (shift && fixed) return snapDrawingAnchor(fixed, anchor, view, exact);
+    const snapped = magnetAnchor(point, view, this.modes.magnet);
+    this.snapped = !!snapped;
+    return snapped ?? anchor;
   }
 
   private editedDrawing(anchor: DrawingAnchor, view: DrawingView): ChartDrawing | null {
@@ -519,6 +597,7 @@ export class ChartDrawingController {
     if (this.gesture && event.pointerId !== this.gesture.pointerId) return;
     this.pointer = this.point(event);
     this.shiftHeld = event.shiftKey;
+    this.updateMagnet(event);
     if (this.gesture?.stroke) {
       const view = this.getView();
       const anchor = view && drawingAnchorAt(this.pointer, view, true);
@@ -542,10 +621,11 @@ export class ChartDrawingController {
     this.addDrawing({ tool, start, points });
   }
 
-  private finishPath(): void {
+  private finishPath(exit = false): void {
     if (!isMultiPoint(this.tool)) return;
     if (this.placed.length < 2) return this.cancelInteraction();
     this.commitPath(this.tool);
+    if (exit) this.tool = null;
     this.endGesture();
     this.hover = null;
     this.render();
@@ -579,13 +659,14 @@ export class ChartDrawingController {
 
   private addDrawing(drawing: ChartDrawing): void {
     this.commit([...this.drawings, drawing]);
-    this.selected = this.drawings.length - 1;
-    this.tool = null;
+    if (!this.modes.stay || this.tool !== drawing.tool) this.tool = null;
+    this.selected = this.tool ? -1 : this.drawings.length - 1;
     this.placed = [];
   }
 
   private pointerUp(event: PointerEvent): void {
     if (this.gesture?.pointerId !== event.pointerId) return;
+    this.updateMagnet(event);
     const view = this.getView();
     const point = this.point(event);
     const end = view && this.pointerAnchor(point, view, { index: this.selected, handle: this.gesture.handle }, event.shiftKey);
@@ -604,7 +685,8 @@ export class ChartDrawingController {
       this.place(this.tool, end, view);
     } else if (view && !this.tool && end && this.moved(point)) {
       const edit = this.editedDrawing(end, view);
-      if (edit) this.commit(this.drawings.map((drawing, i) => i === this.selected ? edit : drawing));
+      if (edit && this.gesture.clone) this.addDrawing(edit);
+      else if (edit) this.commit(this.drawings.map((drawing, i) => i === this.selected ? edit : drawing));
     }
     this.endGesture();
     this.edit = null;
@@ -643,7 +725,7 @@ export class ChartDrawingController {
     this.hideButton.setAttribute("aria-pressed", String(this.hidden));
     this.hideButton.setAttribute("aria-label", this.hidden ? "显示所有图形" : "隐藏所有图形");
     this.removeButton.disabled = !view || this.selected < 0;
-    const canRestore = !this.hidden && !!view && (!this.tool || isFreehand(this.tool)) && !this.gesture;
+    const canRestore = !!view && this.canRestore;
     this.undoButton.disabled = !canRestore || !this.undoStack.length;
     this.redoButton.disabled = !canRestore || !this.redoStack.length;
     let message = "";
@@ -652,7 +734,7 @@ export class ChartDrawingController {
     } else if (isFreehand(this.tool)) {
       message = toolNames[this.tool] + " · 按住拖动，松开后可继续画 · Esc 退出";
     } else if (this.tool) {
-      message = placementHint(this.tool, this.placed.length);
+      message = (this.modes.stay ? "连续绘图 · " : "") + placementHint(this.tool, this.placed.length);
     } else if (this.selected >= 0) {
       const drawing = this.edit ?? this.drawings[this.selected];
       message = "已选中" + toolNames[drawing.tool] + (this.locks.isLocked(drawing) ? " · 已锁定 · 拖动平移图表"
@@ -667,14 +749,22 @@ export class ChartDrawingController {
         message = toolNames[drawing.tool] + " · " + this.formatTime(drawing.start.time) + " · " + price;
       }
     }
+    if (this.gesture?.clone) {
+      message = "复制" + toolNames[this.drawings[this.selected].tool] + " · 松开鼠标放置副本 · Esc 取消";
+    }
+    if (this.snapped && this.hover && view) {
+      message += " · 吸附 " + formatAxisPrice(this.hover.price, view, view.plot.height, view.quoteDigits);
+    }
     if (!this.saved) message += (message ? " · " : "") + "绘图仅在本次运行中保留";
     if (this.status.textContent !== message) this.status.textContent = message;
     this.status.hidden = !message;
     if (view) this.textEditor.position(view);
     const bounds = this.canvas.getBoundingClientRect();
     // An empty projection also clears cached hit boxes and repaints any fixed axis labels.
+    const clone = this.gesture?.clone && this.edit;
     const refresh = this.painter.render(bounds, this.hidden ? null : view, {
-      drawings: this.drawings, selected: this.selected, edit: this.edit, preview: this.draft(view),
+      drawings: clone ? [...this.drawings, clone] : this.drawings, selected: clone ? this.drawings.length : this.selected,
+      edit: this.edit, preview: this.draft(view),
       cursor: isFreehand(this.tool) && this.hover && this.pointer ? { tool: this.tool, point: this.pointer } : undefined,
     });
     if (refresh) this.refreshAxes();

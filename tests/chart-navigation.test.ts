@@ -406,6 +406,87 @@ test("initial zoom-out reveals more loaded history and keeps the latest edge", (
   assert.deepEqual(navigation.viewport, { start: 146.25, count: 93.75 });
 });
 
+test("repeated zoom-out stops at half a CSS pixel per slot and reverses immediately", () => {
+  const nav = new ChartNavigation(page(10_000, 10_000), {
+    loadPage: async () => assert.fail("unexpected fetch"), onChange() {},
+  });
+  nav.setPlotWidth(600.75);
+  for (let i = 0; i < 12; i++) nav.zoom(0.5);
+  assert.equal(nav.maximumViewportCount, 1_201);
+  assert.deepEqual(nav.viewport, { start: 8_799, count: 1_201 });
+  assert.equal(nav.needsOlder, false);
+  nav.zoom(2);
+  assert.deepEqual(nav.viewport, { start: 9_399.5, count: 600.5 });
+});
+
+test("a narrower plot keeps the latest margin or the inspected historical center", () => {
+  const nav = new ChartNavigation(page(0, 2_000), {
+    futureRatio: 1 / 8, loadPage: async () => assert.fail("unexpected fetch"), onChange() {},
+  });
+  nav.setPlotWidth(540);
+  nav.zoom(0.125);
+  nav.setPlotWidth(270);
+  assert.deepEqual(nav.viewport, { start: 1_520, count: 540 });
+  nav.pan(-500);
+  const center = nav.viewport.start + nav.viewport.count / 2;
+  nav.setPlotWidth(180);
+  assert.deepEqual(nav.viewport, { start: center - 180, count: 360 });
+});
+
+test("a complete short series fits with blank space bounded by both history and plot width", () => {
+  const nav = new ChartNavigation(page(0), {
+    loadPage: async () => assert.fail("unexpected fetch"), onChange() {},
+  });
+  for (const [width, count] of [[600, 480], [180, 360]]) {
+    nav.setPlotWidth(width);
+    nav.zoom(0.01);
+    assert.equal(nav.maximumViewportCount, count);
+    assert.deepEqual(nav.viewport, { start: 240 - count, count });
+    assert.deepEqual(candleViewportBounds(nav.viewport, 240), { startIndex: 0, endIndex: 240 });
+  }
+});
+
+test("date presets fit the latest edge and widening does not replay discarded zoom", () => {
+  const nav = new ChartNavigation(page(0, 1_000), {
+    futureRatio: 1 / 8, loadPage: async () => assert.fail("unexpected fetch"), onChange() {},
+  });
+  nav.setPlotWidth(135);
+  const range = nav.fitLatest({ start: 635, count: 365 });
+  assert.deepEqual(range, { start: 760, count: 270 });
+  nav.setViewport(range);
+  assert.deepEqual(nav.viewport, range);
+  nav.zoom(0.01, 0.2);
+  nav.setPlotWidth(500);
+  assert.deepEqual(nav.viewport, range);
+  nav.zoom(0.5);
+  assert.deepEqual(nav.viewport, { start: 520, count: 540 });
+});
+
+test("narrowing a pending zoom bounds late history while panning can still load older bars", async () => {
+  const pending = deferred<CandleHistoryPage>();
+  const cursors: number[] = [];
+  const nav = new ChartNavigation(page(10_000), {
+    loadPage: async before => {
+      cursors.push(before);
+      return cursors.length === 1 ? pending.promise : page(before - 240);
+    },
+    onChange() {},
+  });
+  nav.setPlotWidth(600);
+  nav.zoom(0.01);
+  assert.equal(nav.loadingOlder, true);
+  nav.setPlotWidth(180);
+  pending.resolve(page(9_760));
+  await settle();
+  assert.deepEqual(cursors, [10_000]);
+  assert.deepEqual(nav.viewport, { start: 120, count: 360 });
+  assert.equal(nav.needsOlder, false);
+  nav.pan(-121);
+  await settle();
+  assert.deepEqual(cursors, [10_000, 9_760]);
+  assert.deepEqual(nav.viewport, { start: 239, count: 360 });
+});
+
 test("zooming beyond loaded candles prepends history and preserves a pointer anchor", async () => {
   const pending = deferred<CandleHistoryPage>();
   const changes: number[] = [];

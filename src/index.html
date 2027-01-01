@@ -9,7 +9,7 @@
     <script type="module" src="./main.js"></script>
   </head>
   <body>
-    <main class="monitor" aria-label="加密货币、永续合约和外汇 CFD 实时行情监视器">
+    <main class="monitor" aria-label="加密货币、永续合约、外汇 CFD、指数和 ETF 行情监视器">
       <header class="titlebar">
         <div class="drag-zone" data-tauri-drag-region="deep">
           <div class="connection" data-tauri-drag-region="deep">
@@ -41,7 +41,7 @@
         </div>
       </header>
 
-      <section class="quotes" id="quotes" role="list" aria-label="自选品种实时价格">
+      <section class="quotes" id="quotes" role="list" aria-label="自选品种价格">
         <button id="empty-watchlist" type="button" aria-controls="watchlist-manager" hidden>＋ 添加自选</button>
       </section>
       <div id="quote-flag-menu" role="menu" aria-label="自选列表操作" hidden>
@@ -95,8 +95,8 @@
             autocomplete="off"
             spellcheck="false"
             maxlength="100"
-            placeholder="搜索交易对、外汇或交易所"
-            aria-label="搜索交易对、外汇、名称或交易所，例如 EUR/USD、Bitget 或 OKX:ETHUSDT.P"
+            placeholder="搜索交易对、外汇、指数或 ETF"
+            aria-label="搜索交易对、外汇、指数、ETF、名称或交易所，例如 EUR/USD、Bitget、道指、DIA 或 OKX:ETHUSDT.P"
           />
           <button id="clear-watchlist" type="button" aria-label="清空全部自选" hidden>清空</button>
         </div>

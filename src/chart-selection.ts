@@ -1,6 +1,7 @@
 import type { MarketSource } from "./price-feed-types.js";
 import {
-  inferProduct, getOkxSymbol, isMarketVenue, normalizeBitgetForexProduct, venueInstrument, venueSupportsProduct, type Product,
+  inferProduct, getOkxSymbol, isMarketVenue, normalizeBitgetForexProduct, normalizeEastmoneyProduct,
+  venueInstrument, venueSupportsProduct, type Product,
 } from "./product-model.js";
 
 const SPOT_PRODUCT_ID_PATTERN = /^([A-Z0-9][A-Z0-9._-]{0,63})-USD$/;
@@ -16,6 +17,7 @@ const PRODUCT_KEYS = new Set([
   "gateSymbol",
   "okxSymbol",
   "bitgetSymbol",
+  "eastmoneySymbol",
   "quoteCurrency",
   "marketType",
   "assetClass",
@@ -147,6 +149,8 @@ function normalizePerpetualProduct(value: UnknownRecord, id: string, ticker: str
 }
 
 function normalizeInstrument(value: UnknownRecord & { id: string }): Product | null {
+  if (value.venue === "eastmoney" || value.marketType === "index" || value.marketType === "etf"
+    || value.eastmoneySymbol !== undefined) return normalizeEastmoneyProduct(value);
   if (value.venue === "bitget" || value.marketType === "cfd" || value.bitgetSymbol !== undefined) {
     return normalizeBitgetForexProduct(value);
   }
@@ -204,7 +208,7 @@ export function createChartSelection(
   const normalizedProduct = normalizeProduct(product);
   if (!normalizedProduct) throw new TypeError("Invalid chart product");
   if (marketSource !== null && (!isMarketVenue(marketSource)
-    || (marketSource === "bitget" && normalizedProduct.venue !== "bitget")
+    || ((marketSource === "bitget" || marketSource === "eastmoney") && normalizedProduct.venue !== marketSource)
     || (normalizedProduct.venue && normalizedProduct.venue !== marketSource))) {
     throw new TypeError("Invalid chart market source");
   }
@@ -230,7 +234,7 @@ export function parseChartSelection(value: unknown): ChartSelection | null {
   const product = normalizeProduct(parsed.product);
   const marketSource = parsed.marketSource;
   if (!product || (marketSource !== null && !isMarketVenue(marketSource))) return null;
-  if (marketSource === "bitget" && product.venue !== "bitget") return null;
+  if ((marketSource === "bitget" || marketSource === "eastmoney") && product.venue !== marketSource) return null;
   if (product.venue && marketSource !== (product.venueUnavailable ? null : product.venue)) return null;
   return { version: 1, product, marketSource };
 }

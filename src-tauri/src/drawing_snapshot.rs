@@ -190,6 +190,11 @@ pub(crate) enum Transfer {
 }
 
 fn valid_market(source: &str, product: &str, drawings: &[Drawing]) -> bool {
+    if source == "eastmoney" || matches!(product, "DJIA-INDEX" | "DIA-ETF") {
+        return source == "eastmoney"
+            && matches!(product, "DJIA-INDEX" | "DIA-ETF")
+            && drawings.iter().all(Drawing::valid);
+    }
     if source == "bitget" {
         let currency = |code: &str| code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase());
         return product

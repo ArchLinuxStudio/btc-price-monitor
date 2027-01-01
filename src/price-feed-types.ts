@@ -1,7 +1,7 @@
 import type { MarketVenue } from "./product-model.js";
 
 export type MarketSource = MarketVenue;
-export type RestQuoteSource = "coinbaseRest" | "bybitRest" | "gateRest" | "okxRest" | "bitgetRest";
+export type RestQuoteSource = "coinbaseRest" | "bybitRest" | "gateRest" | "okxRest" | "bitgetRest" | "eastmoneyRest";
 export type QuoteSource = MarketSource | RestQuoteSource;
 export type QuoteTransport = "ws" | "rest";
 export type SourceConnectionStatus = "idle" | "connecting" | "reconnecting" | "open";
@@ -17,11 +17,11 @@ export interface Quote {
   sourceLabel: string;
   exchangeAt: number;
   receivedAt: number;
+  marketClosed?: true;
 }
 
 export interface DisplayQuote extends Quote {
   stale: boolean;
-  marketClosed?: true;
   changeUtc: number | null;
 }
 

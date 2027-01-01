@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { snapDrawingAnchor } from "../src/chart-drawing-snap.ts";
+import { magnetAnchor, snapDrawingAnchor } from "../src/chart-drawing-snap.ts";
 import { projectDrawingAnchor, type DrawingView } from "../src/chart-drawings.ts";
 
 const hour = 3_600_000;
@@ -11,6 +11,35 @@ const view: DrawingView = {
   intervalMs: hour, viewport: { start: 0, count: 12 },
   plot: { left: 15, top: 20, width: 240, height: 200 }, low: 100, high: 300,
 };
+
+test("magnet attaches to each observed OHLC value with an eight CSS pixel weak radius", () => {
+  const bar = { openTime: start, open: 200, high: 270, low: 118, close: 242.123456 };
+  const series = { ...view, candles: [bar] };
+  for (const price of [bar.open, bar.high, bar.low, bar.close]) {
+    const point = projectDrawingAnchor(at(0, price), series);
+    const near = { ...point, y: point.y + 8 };
+    const far = { ...point, y: point.y + 9 };
+    assert.equal(magnetAnchor(point, series, "off"), null);
+    assert.deepEqual(magnetAnchor(near, series, "weak"), at(0, price));
+    assert.equal(magnetAnchor(far, series, "weak"), null);
+    assert.deepEqual(magnetAnchor(far, series, "strong"), at(0, price));
+  }
+  assert.deepEqual(magnetAnchor({ x: 25, y: 60 }, view, "strong"), null);
+});
+
+test("strong magnet uses visible log distances across market gaps, never blank or future columns", () => {
+  const bar = { openTime: start, open: 100, high: 1000, low: 0, close: 2500 };
+  const series: DrawingView = {
+    ...view, mode: "log", low: 10, high: 1100, viewport: { start: -1, count: 12 },
+    candles: [bar, { ...bar, openTime: at(58, 0).time }],
+  };
+  // 400 is closer to 100 arithmetically but closer to 1000 on this log scale.
+  const p = projectDrawingAnchor(at(58, 400), series);
+  assert.deepEqual(magnetAnchor(p, series, "strong"), at(58, 1000));
+  assert.equal(magnetAnchor({ ...p, x: p.x - 40 }, series, "strong"), null);
+  assert.equal(magnetAnchor({ ...p, x: p.x + 20 }, series, "strong"), null);
+  assert.equal(magnetAnchor(p, { ...series, low: 200, high: 800 }, "strong"), null);
+});
 
 test("axis snapping uses the 22.5 degree boundaries and keeps exact prices and timestamps", () => {
   const fixed = at(5.25, 200.0000001);

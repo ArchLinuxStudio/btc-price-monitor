@@ -1,0 +1,50 @@
+#quick-measure {
+  --measure-color: #467fff;
+  --measure-fill: rgb(41 98 255 / 17%);
+  --measure-tag: #2257db;
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+#quick-measure[data-direction="down"] {
+  --measure-color: #f23645;
+  --measure-fill: rgb(242 54 69 / 16%);
+  --measure-tag: #be2b3c;
+}
+.measure-area {
+  position: absolute;
+  min-width: 1px;
+  min-height: 1px;
+  background: var(--measure-fill);
+  box-shadow: inset 0 0 0 1px var(--measure-color);
+}
+.measure-area::before, .measure-area::after {
+  content: "";
+  position: absolute;
+  opacity: 0.85;
+}
+.measure-area::before {
+  inset: 50% 0 auto;
+  border-top: 1px dashed var(--measure-color);
+}
+.measure-area::after {
+  inset: 0 auto 0 50%;
+  border-left: 1px dashed var(--measure-color);
+}
+.measure-label {
+  position: absolute;
+  width: max-content;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 5px;
+  color: #fff;
+  background: var(--measure-tag);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

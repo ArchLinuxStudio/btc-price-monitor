@@ -14,10 +14,11 @@ export interface PaintedPane extends IndicatorPane {
 const volumeFormat = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 5 });
 const referenceLevels: Partial<Record<IndicatorKind, readonly number[]>> = {
   RSI: [30, 50, 70], STOCH: [20, 80], STOCHRSI: [20, 80], KDJ: [20, 80], CCI: [-100, 0, 100], MACD: [0],
+  WR: [-80, -20], DMI: [25], ROC: [0],
 };
 
 function bounded(kind: IndicatorKind): boolean {
-  return kind === "RSI" || kind === "STOCH" || kind === "STOCHRSI";
+  return kind === "RSI" || kind === "STOCH" || kind === "STOCHRSI" || kind === "WR" || kind === "DMI";
 }
 
 export function formatIndicatorValue(value: number, kind: IndicatorKind, digits?: number): string {
@@ -25,6 +26,11 @@ export function formatIndicatorValue(value: number, kind: IndicatorKind, digits?
   const sign = value < 0 ? "−" : "";
   const absolute = Math.abs(value);
   if (bounded(kind) || kind === "KDJ" || kind === "CCI") return sign + absolute.toFixed(2);
+  if (kind === "ROC") {
+    if (absolute === 0) return "0.00%";
+    if (absolute < 1e-5 || absolute >= 1e6) return sign + absolute.toExponential(2) + "%";
+    return sign + absolute.toFixed(Math.max(2, 2 - Math.floor(Math.log10(absolute)))) + "%";
+  }
   if (kind === "OBV") {
     if (absolute > 0 && absolute < 0.0001) return sign + absolute.toExponential(2);
     return sign + volumeFormat.format(absolute);
@@ -129,11 +135,11 @@ function drawHistogram(context: CanvasRenderingContext2D, samples: readonly numb
 function paneScale(pane: IndicatorPane, bounds: CandleViewportBounds): PaintedPane {
   const { series, top, height } = pane;
   const { kind } = series.item;
-  let low = 0, high = 100;
+  let low = kind === "WR" ? -100 : 0, high = low + 100;
   if (!bounded(kind)) {
     // KDJ can overshoot both ends of its reference range. CCI can exceed ±100.
     if (kind === "CCI") low = -100;
-    else if (kind === "MACD") high = 0;
+    else if (kind === "MACD" || kind === "ROC") high = 0;
     else if (kind !== "KDJ") { low = Infinity; high = -Infinity; }
     for (const samples of series.values) {
       for (let i = bounds.startIndex; i < bounds.endIndex; i++) {
@@ -159,6 +165,8 @@ function paneScale(pane: IndicatorPane, bounds: CandleViewportBounds): PaintedPa
 function paneTicks(pane: PaintedPane): number[] {
   const { low, high, height, series: { item: { kind } } } = pane;
   if (kind === "RSI") return [70, 30, 50, 100, 0];
+  if (kind === "WR") return [-20, -80, -50, 0, -100];
+  if (kind === "DMI") return [25, 50, 75, 100, 0];
   if (kind === "STOCH" || kind === "STOCHRSI") return [80, 20, 50, 100, 0];
   // chartPriceTicks generates positive ticks. Mirror only the visible negative interval.
   const ticks = new Set(kind === "KDJ" ? [80, 20, 50, 100, 0] : referenceLevels[kind]);
@@ -257,7 +265,7 @@ export function paintIndicators(context: CanvasRenderingContext2D, scale: ChartS
     context.save();
     clipPlot(context, { ...plot, top: top + 1, height: height - 1 });
     if (horizontalGrid) {
-      strokeAxisLines(context, "horizontal", ticks.filter(t => !references.includes(t)).map(y), plot.left, right, "dotted");
+      strokeAxisLines(context, "horizontal", ticks.filter(t => !references.includes(t)).map(y), plot.left, right, colors.appearance.gridStyle);
     }
     if (references.length > 1) {
       const upper = y(references[references.length - 1]);

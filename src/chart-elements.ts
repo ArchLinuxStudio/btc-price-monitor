@@ -1,6 +1,7 @@
 export function getChartElements() {
   return {
     stage: document.querySelector<HTMLElement>("#chart-stage")!,
+    sidebarPanel: document.querySelector<HTMLElement>("#chart-sidebar-panel")!,
     canvas: document.querySelector<HTMLCanvasElement>("#candle-canvas")!,
     historyStart: document.querySelector<HTMLElement>("#history-start-marker")!,
     historyStartLabel: document.querySelector<HTMLElement>("#history-start-label")!,
@@ -46,6 +47,9 @@ export function getChartElements() {
     legendVolume: document.querySelector<HTMLElement>("#legend-volume")!,
     volumeUnit: document.querySelector<HTMLElement>("#volume-unit")!,
     volumeValue: document.querySelector<HTMLElement>("#volume-value")!,
+    guideValues: document.querySelector<HTMLElement>("#price-guide-values")!,
+    priceBase: document.querySelector<HTMLElement>("#price-base")!,
+    priceMean: document.querySelector<HTMLElement>("#price-mean")!,
     axisCurrency: document.querySelector<HTMLElement>("#axis-currency")!,
     toggleCrosshair: document.querySelector<HTMLButtonElement>("#toggle-crosshair")!,
     goToStart: document.querySelector<HTMLButtonElement>("#go-to-start")!,

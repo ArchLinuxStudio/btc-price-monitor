@@ -5,7 +5,7 @@ import { drawingJournalPrefix, drawingStorageKey, STROKE_POINT_LIMIT, type Chart
 
 // Dispatch the controller's actual DOM event handlers. Canvas painting is covered separately.
 class Control extends EventTarget {
-  dataset: { drawingTool?: string } = {};
+  dataset: { drawingTool?: string; mode?: string } = {};
   textContent = "";
   value = "";
   hidden = true;
@@ -29,17 +29,19 @@ class Control extends EventTarget {
   releasePointerCapture(id: number) { this.captured.delete(id); }
 }
 
-async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2D>, intervalMs = 1) {
+async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2D>, intervalMs = 1, storage = new Map<string, string>()) {
   const win = new EventTarget();
   const canvas = new Control();
   const status = new Control();
   const undo = new Control(), redo = new Control();
   const hideAll = new Control();
+  const magnet = new Control(), stay = new Control();
   const lockAll = new Control(), lockOne = new Control(), remove = new Control();
   const dialog = new Control(), confirm = new Control(), dismiss = new Control();
   const modal = new Control();
   const editor = new Control(), input = new Control(), save = new Control(), cancel = new Control();
   const controls = new Map([["#drawing-status", status], ["#undo-drawing", undo], ["#redo-drawing", redo],
+    ["#drawing-magnet", magnet], ["#stay-in-drawing", stay],
     ["#hide-all-drawings", hideAll], ["#lock-all-drawings", lockAll], ["#lock-selected-drawing", lockOne], ["#delete-drawing", remove],
     ["#locked-delete-overlay", dialog], ["#locked-delete-confirm", confirm], ["#locked-delete-cancel", dismiss],
     ["#drawing-text-editor", editor], ["#drawing-text-input", input], ["#drawing-text-save", save], ["#drawing-text-cancel", cancel]]);
@@ -60,7 +62,6 @@ async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2
     querySelector: (selector: string) => controls.get(selector) ?? new Control(),
     querySelectorAll: (selector: string) => selector === "[data-drawing-tool]" ? tools : [dialog, modal],
   });
-  const storage = new Map<string, string>();
   let writeCount = 0;
   for (const [name, value] of Object.entries({
     getComputedStyle: () => ({ getPropertyValue: () => "" }),
@@ -86,16 +87,24 @@ async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2
   const controller = new ChartDrawingController(canvas as unknown as HTMLCanvasElement, () => view, String, () => { axisRefreshes++; });
   const key = drawingStorageKey("BTC-USD", "coinbase");
   controller.setMarket("BTC-USD", "coinbase");
-  function press(type: string, x: number, y: number, pointerId = 1, shiftKey = false) {
-    const event = Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, pointerId, isPrimary: true, button: 0, shiftKey });
+  function press(type: string, x: number, y: number, pointerId = 1, shiftKey = false, modifiers: Partial<PointerEvent> = {}) {
+    const event = Object.assign(new Event(type, { cancelable: true }), {
+      clientX: x, clientY: y, pointerId, isPrimary: true, button: 0, shiftKey, ...modifiers,
+    });
     canvas.dispatchEvent(event);
     return event;
   }
   return {
     choose: (name: string) => tools.find(button => button.dataset.drawingTool === name)!.dispatchEvent(new Event("click")),
-    mark: (x: number, y: number) => controller.markCrossLine({ x, y }),
+    mark: (x: number, y: number) => controller.markLine({ x, y }, "cross-line"),
     click: (x: number, y: number) => { press("pointerdown", x, y); press("pointerup", x, y); },
     press, canvas, status, editor, input, writes: () => writeCount,
+    view, magnet, stay,
+    cycleMagnet: () => magnet.dispatchEvent(new Event("click")),
+    toggleStay: () => stay.dispatchEvent(new Event("click")),
+    temporaryMagnet: (held: boolean) => doc.dispatchEvent(Object.assign(
+      new Event(held ? "keydown" : "keyup"), { key: "Control", ctrlKey: held },
+    )),
     controller, hideAll, modal, undoButton: undo, redoButton: redo, removeButton: remove,
     axisRefreshes: () => axisRefreshes,
     toggleHidden: () => hideAll.dispatchEvent(new Event("click")),
@@ -121,6 +130,183 @@ async function fixture(t: TestContext, painter?: Partial<CanvasRenderingContext2
     saved: (): ChartDrawing[] => JSON.parse(storage.get(key) ?? '{"drawings":[]}').drawings,
   };
 }
+
+test("magnet and repeat settings restore separately from market snapshots, without saving a temporary override", async t => {
+  const storage = new Map<string, string>();
+  const chart = await fixture(t, undefined, 1, storage);
+  assert.equal(chart.magnet.dataset.mode, "off");
+  assert.equal(chart.stay.attributes.get("aria-pressed"), "false");
+  chart.cycleMagnet();
+  chart.toggleStay();
+  chart.choose("trend");
+  chart.press("pointermove", 150, 22);
+  chart.temporaryMagnet(true);
+  assert.equal(chart.magnet.dataset.mode, "off");
+  assert.equal(chart.writes(), 2);
+  assert.equal(chart.saved().length, 0);
+  const next = await fixture(t, undefined, 1, storage);
+  assert.equal(next.magnet.dataset.mode, "weak");
+  assert.equal(next.stay.attributes.get("aria-pressed"), "true");
+  next.cycleMagnet();
+  assert.equal(next.magnet.dataset.mode, "strong");
+  next.cycleMagnet();
+  assert.equal(next.magnet.dataset.mode, "off");
+});
+
+test("temporary Ctrl or Command magnet updates previews and placement without overriding future slots or Shift angles", async t => {
+  const chart = await fixture(t);
+  for (const bar of chart.view.candles) Object.assign(bar, { open: 170, high: 190, low: 120, close: 145 });
+  chart.choose("trend");
+  chart.press("pointermove", 50, 40);
+  chart.temporaryMagnet(true);
+  assert.match(chart.status.textContent, /吸附 170/);
+  chart.temporaryMagnet(false);
+  assert.doesNotMatch(chart.status.textContent, /吸附 170/);
+  chart.press("pointerdown", 50, 40, 1, false, { ctrlKey: true });
+  chart.press("pointerup", 350, 91, 1, true, { ctrlKey: true });
+  assert.deepEqual(chart.saved()[0], { tool: "trend", start: { time: 1, price: 170 }, end: { time: 4, price: 170 } });
+  chart.cycleMagnet();
+  chart.cycleMagnet();
+  chart.press("pointerdown", 350, 30);
+  chart.press("pointerup", 350, 94);
+  assert.equal(chart.saved()[0].end?.price, 120);
+  chart.press("pointerdown", 350, 80, 1, false, { metaKey: true });
+  chart.press("pointerup", 350, 94, 1, false, { metaKey: true });
+  assert.equal(chart.saved().length, 1);
+  assert.equal(chart.saved()[0].end?.price, 106);
+  chart.choose("horizontal");
+  chart.click(450, 24);
+  assert.deepEqual(chart.saved()[1].start, { time: 5, price: 176 });
+});
+
+test("magnet aligns path vertices to candle times but keeps freehand strokes continuous", async t => {
+  const chart = await fixture(t, undefined, 60_000);
+  for (const bar of chart.view.candles) Object.assign(bar, { open: 170, high: 190, low: 120, close: 145 });
+  chart.cycleMagnet();
+  chart.choose("path");
+  chart.click(121, 24);
+  chart.click(232, 51);
+  chart.key("Enter");
+  assert.deepEqual(chart.saved()[0], {
+    tool: "path", start: { time: 120_000, price: 170 }, points: [{ time: 180_000, price: 145 }],
+  });
+  chart.choose("brush");
+  chart.press("pointerdown", 121, 24);
+  chart.press("pointerup", 232, 51);
+  assert.deepEqual(chart.saved()[1].start, minutePoint(121, 24));
+  assert.deepEqual(chart.saved()[1].points, [minutePoint(232, 51)]);
+});
+
+test("continuous drawing resets completed drafts, supports undo between objects and exits on Escape", async t => {
+  const chart = await fixture(t);
+  chart.toggleStay();
+  chart.choose("trend");
+  assert.equal(chart.controller.canMeasure, false);
+  chart.click(50, 20);
+  chart.click(350, 55);
+  assert.match(chart.status.textContent, /连续绘图/);
+  assert.equal(chart.undoButton.disabled, false);
+  chart.click(150, 35);
+  assert.equal(chart.undoButton.disabled, true);
+  chart.undo();
+  assert.equal(chart.saved().length, 1);
+  chart.click(250, 20);
+  assert.equal(chart.saved().length, 2);
+  chart.undo();
+  assert.equal(chart.saved().length, 1);
+  chart.redo();
+  assert.equal(chart.saved().length, 2);
+  chart.escape();
+  assert.equal(chart.controller.canMeasure, true);
+  chart.click(50, 90);
+  chart.click(350, 90);
+  assert.equal(chart.saved().length, 2);
+  chart.choose("horizontal");
+  chart.click(50, 25);
+  chart.click(50, 60);
+  assert.deepEqual(chart.saved().slice(2).map(d => d.start.price), [175, 140]);
+  chart.toggleStay();
+  chart.click(50, 78);
+  assert.match(chart.status.textContent, /已选中水平线/);
+});
+
+test("continuous text and paths repeat after a save but cancel or finish cleanly on Escape", async t => {
+  const chart = await fixture(t);
+  chart.toggleStay();
+  chart.choose("text");
+  for (const text of ["支撑", "目标"]) {
+    chart.click(50, 50);
+    assert.equal(chart.editor.hidden, false);
+    chart.input.value = text;
+    chart.finishText(true);
+  }
+  assert.deepEqual(chart.saved().map(d => d.text), ["支撑", "目标"]);
+  chart.click(250, 20);
+  chart.finishText(false);
+  assert.equal(chart.controller.canMeasure, true);
+  chart.choose("polyline");
+  chart.click(50, 20);
+  chart.click(150, 45);
+  chart.key("Enter");
+  assert.match(chart.status.textContent, /连续绘图/);
+  chart.click(250, 65);
+  chart.click(350, 20);
+  chart.escape();
+  assert.equal(chart.saved().length, 4);
+  assert.equal(chart.controller.canMeasure, true);
+});
+
+test("Ctrl or Command body drag previews a copy and saves it as a separate undoable edit", async t => {
+  const chart = await fixture(t);
+  chart.choose("trend");
+  chart.click(50, 20);
+  chart.click(250, 60);
+  const original = chart.saved()[0];
+  chart.press("pointerdown", 150, 40, 1, false, { ctrlKey: true });
+  chart.press("pointermove", 250, 60);
+  assert.match(chart.status.textContent, /复制趋势线/);
+  assert.deepEqual(chart.saved(), [original]);
+  chart.press("pointerup", 250, 60);
+  const copy = { tool: "trend", start: { time: 2, price: 160 }, end: { time: 4, price: 120 } };
+  assert.deepEqual(chart.saved(), [original, copy]);
+  chart.undo();
+  assert.deepEqual(chart.saved(), [original]);
+  chart.redo();
+  assert.deepEqual(chart.saved(), [original, copy]);
+  chart.press("pointerdown", 250, 60, 1, false, { metaKey: true });
+  chart.press("pointermove", 350, 30);
+  chart.escape();
+  chart.press("pointerup", 350, 30);
+  assert.deepEqual(chart.saved(), [original, copy]);
+  chart.lockAll();
+  assert.equal(chart.press("pointerdown", 150, 40, 1, false, { ctrlKey: true }).defaultPrevented, false);
+  assert.equal(chart.controller.canMeasure, false);
+  chart.press("pointerup", 250, 40);
+  assert.deepEqual(chart.saved(), [original, copy]);
+});
+
+test("Command dragging text paints both copies before release but keeps previews out of storage", async t => {
+  const notes: number[] = [];
+  const chart = await fixture(t, {
+    setTransform() {}, save() {}, restore() {}, clip() {}, beginPath() {}, rect() {}, fillRect() {}, strokeRect() {},
+    clearRect() { notes.length = 0; },
+    measureText(text) { return { width: text.length * 8 } as TextMetrics; },
+    fillText(_text, x) { notes.push(x); },
+  });
+  chart.choose("text");
+  chart.click(50, 40);
+  chart.input.value = "压力位";
+  chart.finishText(true);
+  chart.press("pointerdown", 52, 40, 1, false, { metaKey: true });
+  chart.press("pointermove", 152, 60);
+  assert.deepEqual(notes, [50, 150]);
+  assert.equal(chart.saved().length, 1);
+  chart.press("pointerup", 152, 60);
+  assert.deepEqual(notes, [50, 150]);
+  assert.equal(chart.saved()[1].text, "压力位");
+  chart.undo();
+  assert.deepEqual(notes, [50]);
+});
 
 test("individual locks preserve the drawing, block handle and body drags, and follow undo and redo", async t => {
   const chart = await fixture(t);
@@ -382,6 +568,40 @@ test("fixed crosses follow both coordinates, work in the future and leave other 
   assert.equal(chart.mark(350, 25), false);
   assert.equal(chart.editor.hidden, false);
   assert.equal(chart.saved().length, 2);
+});
+
+test("context actions use the captured price, guard replaced selections and preserve active drafts", async t => {
+  const chart = await fixture(t);
+  const point = { x: 250, y: 40 };
+  const anchor = { time: 3, price: 160 };
+  assert.equal(chart.controller.markAt(anchor, "horizontal"), true);
+  const target = chart.controller.contextAt(point);
+  assert.equal(target?.drawing?.tool, "horizontal");
+  assert.deepEqual(chart.saved(), [{ tool: "horizontal", start: anchor }]);
+  assert.equal(chart.controller.markLine({ x: 150, y: 50 }, "vertical"), true);
+  target!.remove();
+  assert.equal(chart.saved().length, 2);
+  const current = chart.controller.contextAt(point);
+  current!.remove();
+  assert.deepEqual(chart.saved(), [{ tool: "vertical", start: { time: 2, price: 150 } }]);
+  chart.undo();
+  chart.choose("trend");
+  chart.click(50, 30);
+  assert.equal(chart.controller.contextAt(point), null);
+  assert.equal(chart.controller.markAt(anchor, "horizontal-ray"), false);
+  chart.click(350, 60);
+  assert.equal(chart.saved()[2].tool, "trend");
+});
+
+test("quick text uses the ordinary editor and saves only when confirmed", async t => {
+  const chart = await fixture(t);
+  const anchor = { time: 3, price: 165.12345 };
+  assert.equal(chart.controller.markAt(anchor, "text"), true);
+  assert.equal(chart.controller.contextAt({ x: 150, y: 30 }), null);
+  assert.equal(chart.saved().length, 0);
+  chart.input.value = "关键价位";
+  chart.finishText(true);
+  assert.deepEqual(chart.saved(), [{ tool: "text", start: anchor, text: "关键价位" }]);
 });
 
 test("three-point tools preview each step and commit only complete, editable geometry", async t => {

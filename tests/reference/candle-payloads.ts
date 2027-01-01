@@ -160,6 +160,7 @@ export function normalizeCandles(
   const rows = Array.isArray(rawLength) ? rawLength.length : 0;
   let parsed: Candle[];
   switch (source) {
+    case "eastmoney": throw new Error("Eastmoney candles are parsed in Rust");
     case "coinbase": parsed = parseCoinbasePayload(payload); break;
     case "bybit": parsed = parseBybitPayload(payload, expectedSymbol); break;
     case "gate": parsed = parseGatePayload(payload); break;

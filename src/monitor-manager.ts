@@ -28,7 +28,8 @@ function populateManagerRow(row: HTMLElement, product: Product): void {
   const symbol = createTextSpan("manager-symbol", "");
   setProductSymbol(symbol, productDisplaySymbol(product));
   const description = product.name.split(" · ")[0] || product.symbol;
-  const market = product.marketType === "cfd" ? product.name : `${description} · ${productMarketDescription(product)}`;
+  const market = product.marketType === "cfd" || product.venue === "eastmoney"
+    ? product.name : `${description} · ${productMarketDescription(product)}`;
   details.append(symbol, createTextSpan("manager-name", market));
   row.append(createProductIcon(product), details,
     createTextSpan("manager-venue", product.marketType === "cfd" ? "Bitget 买一"

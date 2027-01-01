@@ -1,7 +1,8 @@
 import { bitgetPriceDigits, type Product } from "./product-model.js";
 
-/** Currency pairs use the instrument's quote precision even when trailing digits are zero. */
+/** Venue-specific precision also applies to OHLC and prices with trailing zeros. */
 export function productPriceDigits(product?: Product): number | undefined {
+  if (product?.venue === "eastmoney") return product.marketType === "etf" ? 3 : 2;
   return product?.marketType === "cfd"
     ? bitgetPriceDigits(product.bitgetSymbol ?? product.symbol.replace("/", ""))
     : undefined;
@@ -15,6 +16,18 @@ export function formatQuotePrice(value: unknown, digits?: number): string {
 
 export function formatPriceDifference(delta: number, digits?: number): string {
   return delta === 0 ? (0).toFixed(digits ?? 2) : formatQuotePrice(Math.abs(delta), digits);
+}
+
+/** Preserve small forex moves in the chart legend, comparisons and data window. */
+export function chartPercentMagnitude(delta: number, base: number): string {
+  const percent = Math.abs(delta) / base * 100;
+  return (percent > 0 && percent < 0.01 ? percent.toPrecision(2) : percent.toFixed(2)) + "%";
+}
+
+export function formatChartChange(close: number, base: number, digits?: number): string {
+  const delta = close - base;
+  const sign = delta < 0 ? "−" : delta > 0 ? "+" : "";
+  return sign + formatPriceDifference(delta, digits) + " (" + sign + chartPercentMagnitude(delta, base) + ")";
 }
 
 const formatters: Readonly<Record<"high" | "medium" | "small" | "tiny", Intl.NumberFormat>> = {

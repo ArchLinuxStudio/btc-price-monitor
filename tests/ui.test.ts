@@ -160,6 +160,24 @@ test("blocks a release when either macOS bundle misses the 12.0 deployment floor
   assert.match(workflow, /deployment_target[\s\S]*?!= "12\.0"/);
 });
 
+test("only the compact Windows monitor gets native topmost recovery without focus or visibility changes", () => {
+  const { app } = JSON.parse(readProjectFile("src-tauri/tauri.conf.json")) as TauriConfig;
+  const monitor = app.windows.find(({ label }) => label === "main")!;
+  assert.equal(monitor.alwaysOnTop, true);
+  assert.equal(monitor.skipTaskbar, true);
+  assert.equal(app.windows.find(({ label }) => label === "chart")?.alwaysOnTop, false);
+  const host = readProjectFile("src-tauri/src/monitor_window.rs");
+  assert.match(host, /#\[cfg\(windows\)\]\s+mod topmost;/);
+  assert.match(host, /#\[cfg\(windows\)\]\s+ensure_topmost_watch\(window\);/);
+  assert.match(host, /window\.label\(\) != MAIN_WINDOW_LABEL/);
+  assert.match(host, /topmost::start\(hwnd\)/);
+  const native = readProjectFile("src-tauri/src/monitor_window/topmost.rs");
+  assert.match(native, /SetTimer\(Some\(main\),/);
+  assert.match(native, /SetWindowPos\(main, Some\(after\)/);
+  assert.doesNotMatch(native, /SetForegroundWindow|SetActiveWindow|SetFocus|ShowWindow|SWP_SHOWWINDOW/);
+  assert.match(monitorSources, /tauriInvoke\("ensure_always_on_top"\);\s*\}, 10_000\)/);
+});
+
 test("keeps native title and tray tooltips disabled", () => {
   const html = readProjectFile("src/index.html");
   const aboutHtml = readProjectFile("src/about.html");
@@ -284,8 +302,8 @@ test("exposes screen-bounded vertical quote resizing", () => {
   assert.match(html, /id="watchlist-button"/);
   assert.match(html, /id="watchlist-manager"/);
   assert.match(html, /id="coin-search"[\s\S]*?type="search"/);
-  assert.match(html, /placeholder="搜索交易对、外汇或交易所"/);
-  assert.match(html, /aria-label="搜索交易对、外汇、名称或交易所，[^"]*EUR\/USD、Bitget/);
+  assert.match(html, /placeholder="搜索交易对、外汇、指数或 ETF"/);
+  assert.match(html, /aria-label="搜索交易对、外汇、指数、ETF、名称或交易所，[^"]*EUR\/USD、Bitget、道指、DIA/);
   assert.match(html, /id="quote-row-template"/);
   assert.match(html, /id="quotes"[\s\S]*?role="list"/);
   assert.match(html, /id="reorder-instructions"/);
@@ -469,7 +487,7 @@ test("groups drawing tools behind independent line, Fibonacci, shape and measure
   assert.match(html, /按 Backspace 退回一点。双击终点、右击或按 Enter、Esc 完成。多段线也可点击起点闭合/);
 });
 
-test("dark chart uses the desktop Supercharts colors and keeps the light palette independent", () => {
+test("dark chart separates the charcoal canvas from four black toolbars without changing the light theme", () => {
   const css = readProjectFile("src/chart.css");
   function palette(selector: RegExp) {
     const block = css.match(selector)?.[1] ?? "";
@@ -478,7 +496,8 @@ test("dark chart uses the desktop Supercharts colors and keeps the light palette
   const dark = palette(/:root\s*\{([^}]+)\}/);
   const light = palette(/:root\[data-theme="light"\]\s*\{([^}]+)\}/);
   for (const [key, value] of Object.entries({
-    pane: "#000000", chrome: "#000000", gutter: "#222222", active: "#303030", ink: "#b8b8b8",
+    pane: "#131313", chrome: "#000000", gutter: "#222222", active: "#303030", ink: "#b8b8b8",
+    "legend-bg": "rgb(19 19 19 / 50%)",
     "legend-ink": "#dbdbdb", "chart-grid": "#303030", "chart-axis-text": "#b8b8b8",
     "chart-axis-border": "transparent", "chart-crosshair": "#9c9c9c", "crosshair-tag": "#303030",
     "chart-up": "#089981", "chart-down": "#f23645", "volume-up": "#26a69a", "volume-down": "#ef5350",
@@ -490,6 +509,15 @@ test("dark chart uses the desktop Supercharts colors and keeps the light palette
     assert.equal(light["volume-value-" + direction], "var(--value-" + direction + ")");
   }
   assert.equal(light.pane, "#ffffff");
+  assert.equal(light.chrome, "#fff");
+  assert.equal(light["legend-bg"], "var(--pane)");
+  const surfaces = readSources("src/chart.css", "src/chart-toolbar.css", "src/chart-sidebar.css");
+  for (const name of [".chart-header", ".chart-tool-rail", ".chart-sidebar", ".sidebar-rail", "#chart-sidebar-panel", ".chart-footer"]) {
+    assert.match(surfaces.split(name + " {")[1].split("}")[0], /background: var\(--chrome\)/, name);
+  }
+  for (const name of [".chart-stage", ".price-scale-controls", ".chart-state"]) {
+    assert.match(css.split(name + " {")[1].split("}")[0], /background: var\(--pane\)/, name);
+  }
   assert.equal(light["tag-up"], "#087f6d");
   assert.equal(light["tag-down"], "#ce3044");
   assert.equal(light["crosshair-tag"], "#434c60");
@@ -520,10 +548,136 @@ test("replay, date and interval controls stay local and ship in the static chart
   assert.match(html, /id="go-to-date"[^>]*aria-keyshortcuts="Alt\+G"/);
   assert.match(html, /id="toggle-replay"[^>]*aria-controls="replay-controls"/);
   assert.match(html, /id="replay-position" type="range"[^>]*step="1"/);
+  for (const id of ["replay-first", "replay-random", "replay-restart", "replay-step"]) {
+    assert.ok(html.includes('id="' + id + '"'));
+    assert.ok(readProjectFile("src/chart-replay.ts").includes('"#' + id + '"'));
+  }
   for (const id of ["replay-play", "replay-forward", "replay-back"]) {
     assert.match(html, new RegExp('id="' + id + '"[^>]*aria-keyshortcuts='));
   }
   assert.match(readProjectFile("src/chart-toolbar.ts"), /typeInterval.id = "type-interval"/);
+});
+
+test("appearance and image export remain chart-local, with shortcuts and an alternative to the wide toolbar", () => {
+  const html = readProjectFile("src/chart.html");
+  const build = readProjectFile("scripts/frontend.ts");
+  for (const name of ["chart-appearance", "chart-snapshot"]) {
+    assert.ok(build.includes('"' + name + '.css"'));
+    assert.ok(html.includes('href="./' + name + '.css"'));
+  }
+  assert.match(html, /id="show-chart-appearance"[^>]*aria-keyshortcuts="Alt\+O"/);
+  assert.match(html, /id="show-chart-snapshot"[^>]*aria-keyshortcuts="Alt\+S"/);
+  assert.match(html, /id="snapshot-menu"[^>]*aria-controls="chart-snapshot"/);
+  const code = readSources("src/chart-appearance.ts", "src/chart-appearance-model.ts",
+    "src/chart-snapshot.ts", "src/chart-snapshot-canvas.ts");
+  assert.doesNotMatch(code, /fetch\(|invokeTauri|getDisplayMedia|\.innerHTML\s*=|\.title\s*=/);
+  assert.match(code, /URL\.revokeObjectURL/);
+  assert.match(code, /image\/png/);
+  assert.match(readProjectFile("src/chart-renderer.ts"), /renderSnapshot\(options\.includeDrawings\)[\s\S]*?finally \{\s*drawingController\.render\(\)/);
+});
+
+test("practice is a local replay tool with only display and pause settings persisted", () => {
+  const html = readProjectFile("src/chart.html");
+  const build = readProjectFile("scripts/frontend.ts");
+  for (const name of ["chart-practice", "chart-practice-report"]) {
+    assert.ok(build.includes('"' + name + '.css"'));
+    assert.ok(html.includes('href="./' + name + '.css"'));
+  }
+  assert.match(html, /id="sidebar-practice-toggle"[^>]*aria-keyshortcuts="Alt\+T"/);
+  assert.match(html, /id="sidebar-practice" hidden/);
+  for (const id of ["stop", "target", "enter", "reverse", "close", "undo", "report", "marks", "pause"]) {
+    assert.ok(html.includes('id="practice-' + id + '"'));
+  }
+  const code = readSources("src/chart-practice-model.ts", "src/chart-practice-ticket.ts", "src/chart-practice-painter.ts",
+    "src/chart-practice-stats.ts", "src/chart-practice-report.ts");
+  assert.doesNotMatch(code, /localStorage|sessionStorage|fetch\(|invokeTauri|\.innerHTML\s*=|\.title\s*=/);
+  const panel = readProjectFile("src/chart-practice.ts");
+  assert.doesNotMatch(panel, /fetch\(|invokeTauri|\.innerHTML\s*=|\.title\s*=/);
+  assert.match(panel, /for \(const field of \[marks, autoPause\]\)/);
+  assert.match(panel, /localStorage\.setItem\(key, String\(field.checked\)\)/);
+  assert.match(readProjectFile("src/chart-renderer.ts"), /if \(frame\.replaying\) frame\.practice\.paint/);
+  assert.match(readProjectFile("src/chart.ts"), /if \(!view \|\| !selection\) return null;\s*return \{ candles: view\.candles/);
+});
+
+test("the watchlist picker ships as a local accessible chart dialog without new network or native access", () => {
+  const html = readProjectFile("src/chart.html");
+  assert.ok(readProjectFile("scripts/frontend.ts").includes('"chart-symbols.css"'));
+  assert.ok(html.includes('href="./chart-symbols.css"'));
+  assert.match(html, /id="show-chart-symbols"[^>]*aria-keyshortcuts="Control\+K Meta\+K"/);
+  assert.match(html, /id="chart-symbols" role="dialog" aria-modal="true"/);
+  assert.match(html, /id="chart-symbol-query"[^>]*role="combobox"[^>]*aria-controls="chart-symbol-results"/);
+  assert.match(html, /id="chart-symbol-results" role="listbox"/);
+  const code = readSources("src/chart-symbols.ts", "src/chart-symbol-model.ts", "src/chart-watch-source.ts");
+  assert.doesNotMatch(code, /\.title\s*=|\.innerHTML\s*=|invokeTauri|fetch\(|WebSocket/);
+  assert.match(readProjectFile("src/main.ts"), /serveChartWatchlist\(getSelectedProducts,/);
+});
+
+test("drawing shortcuts and the plot menu ship with the static frontend and no new native capabilities", () => {
+  const html = readProjectFile("src/chart.html");
+  const build = readProjectFile("scripts/frontend.ts");
+  const hints = readProjectFile("src/chart-tool-hints.ts");
+  for (const name of ["chart-drawing-favorites", "chart-quick-measure", "chart-context-menu"]) {
+    assert.ok(build.includes('"' + name + '.css"'));
+    assert.ok(html.includes('href="./' + name + '.css"'));
+  }
+  for (const id of ["drawing-magnet", "stay-in-drawing", "toggle-drawing-favorites"]) {
+    assert.ok(html.includes('id="' + id + '"'));
+    assert.ok(hints.includes('case "' + id + '"'));
+  }
+  assert.match(html, /id="chart-context-menu" role="menu"/);
+  assert.match(html, /aria-keyshortcuts="Shift\+F10 Alt\+R"/);
+  assert.match(html, /aria-keyshortcuts="Alt\+H"/);
+  assert.match(html, /aria-keyshortcuts="Alt\+V"/);
+  const code = readSources("src/chart-copy.ts", "src/chart-context-menu.ts", "src/chart-quick-measure.ts",
+    "src/chart-drawing-favorites.ts", "src/chart-drawing-modes.ts");
+  assert.doesNotMatch(code, /\.title\s*=|\.innerHTML\s*=|invokeTauri|clipboard\.read|fetch\(/);
+});
+
+test("bar analysis and the shortcut guide stay in the chart with local controls", () => {
+  const html = readProjectFile("src/chart.html");
+  assert.ok(readProjectFile("scripts/frontend.ts").includes('"chart-shortcuts.css"'));
+  assert.ok(html.includes('href="./chart-shortcuts.css"'));
+  assert.match(html, /id="show-chart-shortcuts"[^>]*aria-controls="chart-shortcuts"/);
+  for (const id of ["compare", "vwap"]) {
+    assert.ok(html.includes('id="anchor-' + id + '" hidden'));
+    assert.ok(readProjectFile("src/chart-context-menu.ts").includes('options.setAnchor("' + id + '"'));
+  }
+  const code = readSources("src/chart-anchor-view.ts", "src/chart-anchors.ts", "src/chart-shortcuts.ts",
+    "src/chart-sidebar-range.ts");
+  assert.doesNotMatch(code, /\.title\s*=|\.innerHTML\s*=|invokeTauri|fetch\(|localStorage/);
+});
+
+test("price profiles and key levels ship in hidden chart panels with local controls", () => {
+  const html = readProjectFile("src/chart.html");
+  for (const [name, key] of [["profile", "B"], ["levels", "K"]]) {
+    assert.ok(readProjectFile("scripts/frontend.ts").includes('"chart-' + name + '.css"'));
+    assert.ok(html.includes('href="./chart-' + name + '.css"'));
+    assert.ok(html.includes('id="sidebar-' + name + '" hidden'));
+    assert.match(html, new RegExp('id="sidebar-' + name + '-toggle"[^>]*aria-keyshortcuts="Alt[+]' + key + '"'));
+  }
+  const source = readSources("src/chart-profile.ts", "src/chart-profile-panel.ts", "src/chart-profile-model.ts",
+    "src/chart-profile-painter.ts", "src/chart-level-model.ts", "src/chart-levels.ts", "src/chart-level-painter.ts");
+  assert.doesNotMatch(source, /\.title\s*=|\.innerHTML\s*=|invokeTauri|fetch\(|scrollIntoView\(|setViewport\(/);
+  const menu = readProjectFile("src/chart-context-menu.ts");
+  assert.ok(menu.includes('action("profile-start"') && menu.includes('action("profile-end"'));
+});
+
+test("chart view controls ship with the static chart and keep new visual guides opt-in", () => {
+  const html = readProjectFile("src/chart.html");
+  assert.ok(readProjectFile("scripts/frontend.ts").includes('"chart-interval-favorites.css"'));
+  assert.match(html, /href="\.\/chart-interval-favorites\.css"/);
+  assert.deepEqual([...html.matchAll(/data-chart-style="([^"]+)"/g)].map(match => match[1]),
+    ["candles", "hollow", "bars", "high-low", "line", "line-markers", "step-line", "area"]);
+  for (const id of ["mean", "watermark", "period-breaks"]) {
+    assert.ok(html.includes('id="toggle-' + id + '" type="button" aria-pressed="false"'));
+    assert.ok(readProjectFile("src/chart-toolbar.ts").includes('bindVisibility("' + id + '", false)'));
+  }
+  assert.match(html, /id="price-scale-percent"[^>]*aria-keyshortcuts="Alt\+P"/);
+  for (const mode of ["percent", "indexed"]) {
+    assert.ok(html.includes('id="price-menu-' + mode + '" role="menuitemradio"'));
+  }
+  assert.doesNotMatch(readSources("src/chart-guides.ts", "src/chart-interval-favorites.ts", "src/chart-style.ts"),
+    /\.title\s*=|\.innerHTML\s*=|invokeTauri|fetch\(/);
 });
 
 test("provides one switchable candlestick window with native controls and a compact monitor", () => {
@@ -578,7 +732,7 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.doesNotMatch(chartHtml, /data-interval="(?!1d")[^"]+" aria-pressed="true"/);
   assert.match(chartHtml, /id="legend-interval">1天<\/span>/);
   assert.match(chartTypescript, /const DEFAULT_CHART_INTERVAL: CandleInterval = "1d"/);
-  assert.match(chartTypescript, /if \(changed \|\| reason === "open"\) \{\s*selectedInterval = DEFAULT_CHART_INTERVAL/);
+  assert.match(chartTypescript, /if \(changed \|\| reason === "open"\) \{\s*selectedInterval = reason === "switch" \? switchInterval\(selectedInterval, parsed\) : DEFAULT_CHART_INTERVAL/);
   assert.match(chartTypescript, /"chart-selection-changed"[\s\S]*?acceptSelection\(event\.payload, "open"\)/);
   assert.match(chartTypescript, /"focus", \(\) => void refreshSelectionFromNative\("sync"\)/);
   assert.match(chartTypescript, /"online", \(\) => void refreshSelectionFromNative\("refresh"\)/);
@@ -869,6 +1023,7 @@ test("provides a compact single-instance About window with a scoped repository l
     "about-capability",
     "chart-capability",
     "settings-capability",
+    "game-compatibility",
   ]);
   assert.doesNotMatch(JSON.stringify(aboutCapability), /opener:default|\*/);
   assert.equal(packageMetadata.license, "GPL-3.0-only");
@@ -877,6 +1032,23 @@ test("provides a compact single-instance About window with a scoped repository l
   assert.match(license, /GNU GENERAL PUBLIC LICENSE\s+Version 3, 29 June 2007/);
   assert.match(license, /END OF TERMS AND CONDITIONS/);
   assert.equal(tauriConfig.bundle.licenseFile, "../LICENSE");
+});
+
+test("game compatibility is scoped to Windows Settings and leaves native topmost recovery independent", () => {
+  const capability = JSON.parse(readProjectFile("src-tauri/capabilities/game-compatibility.json"));
+  assert.deepEqual(capability.windows, ["settings"]);
+  assert.deepEqual(capability.platforms, ["windows"]);
+  assert.deepEqual(capability.permissions, ["allow-get-game-compatibility", "allow-set-game-compatibility"]);
+  for (const label of ["main", "about", "chart", "settings"]) {
+    assert.doesNotMatch(readProjectFile(`src-tauri/capabilities/${label}.json`), /game-compatibility/);
+  }
+  assert.doesNotMatch(readProjectFile("src-tauri/src/monitor_window/topmost.rs"), /game_compat|nvapi/i);
+  for (const command of ["get_game_compatibility", "set_game_compatibility"]) {
+    assert.ok(readProjectFile("src-tauri/build.rs").includes(`"${command}"`));
+    assert.ok(readProjectFile("src-tauri/src/lib.rs").includes(`game_compat::${command}`));
+  }
+  assert.match(readProjectFile("src/settings.html"), /游戏兼容模式/);
+  assert.doesNotMatch(readProjectFile("src/game-compat.ts"), /innerHTML|\.title\s*=|localStorage/);
 });
 
 test("isolates the tray settings window and its autostart permissions", () => {

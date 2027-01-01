@@ -47,7 +47,7 @@ export class CandleHistoryError extends Error {
   }
 }
 
-export type CandleSource = "coinbase" | "bybit" | "gate" | "okx" | "bitget";
+export type CandleSource = "coinbase" | "bybit" | "gate" | "okx" | "bitget" | "eastmoney";
 
 export interface IntervalConfig {
   label: string;
@@ -57,6 +57,7 @@ export interface IntervalConfig {
   gate: string | null;
   okx: string | null;
   bitget: string | null;
+  eastmoney: string | null;
 }
 
 export interface RequestWindow {
@@ -67,19 +68,19 @@ export interface RequestWindow {
 // Coinbase values identify the exchange candle granularity in seconds. A smaller
 // granularity than the display period means that this same-source series is aggregated.
 const INTERVAL_CONFIG = {
-  "1m": { label: "1分", durationMs: 60_000, coinbase: 60, bybit: "1", gate: "1m", okx: "1m", bitget: "1m" },
-  "3m": { label: "3分", durationMs: 180_000, coinbase: null, bybit: "3", gate: null, okx: "3m", bitget: null },
-  "5m": { label: "5分", durationMs: 300_000, coinbase: 300, bybit: "5", gate: "5m", okx: "5m", bitget: null },
-  "15m": { label: "15分", durationMs: 900_000, coinbase: 900, bybit: "15", gate: "15m", okx: "15m", bitget: "15m" },
-  "30m": { label: "30分", durationMs: 1_800_000, coinbase: 900, bybit: "30", gate: "30m", okx: "30m", bitget: null },
-  "1h": { label: "1小时", durationMs: 3_600_000, coinbase: 3600, bybit: "60", gate: "1h", okx: "1H", bitget: "1h" },
-  "2h": { label: "2小时", durationMs: 7_200_000, coinbase: null, bybit: "120", gate: null, okx: "2H", bitget: null },
-  "4h": { label: "4小时", durationMs: 14_400_000, coinbase: 3600, bybit: "240", gate: "4h", okx: "4H", bitget: "4h" },
-  "6h": { label: "6小时", durationMs: 21_600_000, coinbase: 21600, bybit: "360", gate: null, okx: "6Hutc", bitget: null },
-  "8h": { label: "8小时", durationMs: 28_800_000, coinbase: null, bybit: null, gate: "8h", okx: null, bitget: null },
-  "12h": { label: "12小时", durationMs: 43_200_000, coinbase: null, bybit: "720", gate: null, okx: "12Hutc", bitget: null },
-  "1d": { label: "1天", durationMs: 86_400_000, coinbase: 86400, bybit: "D", gate: "1d", okx: "1Dutc", bitget: "1d" },
-  "1w": { label: "1周", durationMs: 604_800_000, coinbase: 86400, bybit: "W", gate: "1w", okx: "1Wutc", bitget: null },
+  "1m": { label: "1分", durationMs: 60_000, coinbase: 60, bybit: "1", gate: "1m", okx: "1m", bitget: "1m", eastmoney: "1" },
+  "3m": { label: "3分", durationMs: 180_000, coinbase: null, bybit: "3", gate: null, okx: "3m", bitget: null, eastmoney: null },
+  "5m": { label: "5分", durationMs: 300_000, coinbase: 300, bybit: "5", gate: "5m", okx: "5m", bitget: null, eastmoney: "5" },
+  "15m": { label: "15分", durationMs: 900_000, coinbase: 900, bybit: "15", gate: "15m", okx: "15m", bitget: "15m", eastmoney: "15" },
+  "30m": { label: "30分", durationMs: 1_800_000, coinbase: 900, bybit: "30", gate: "30m", okx: "30m", bitget: null, eastmoney: "30" },
+  "1h": { label: "1小时", durationMs: 3_600_000, coinbase: 3600, bybit: "60", gate: "1h", okx: "1H", bitget: "1h", eastmoney: null },
+  "2h": { label: "2小时", durationMs: 7_200_000, coinbase: null, bybit: "120", gate: null, okx: "2H", bitget: null, eastmoney: null },
+  "4h": { label: "4小时", durationMs: 14_400_000, coinbase: 3600, bybit: "240", gate: "4h", okx: "4H", bitget: "4h", eastmoney: null },
+  "6h": { label: "6小时", durationMs: 21_600_000, coinbase: 21600, bybit: "360", gate: null, okx: "6Hutc", bitget: null, eastmoney: null },
+  "8h": { label: "8小时", durationMs: 28_800_000, coinbase: null, bybit: null, gate: "8h", okx: null, bitget: null, eastmoney: null },
+  "12h": { label: "12小时", durationMs: 43_200_000, coinbase: null, bybit: "720", gate: null, okx: "12Hutc", bitget: null, eastmoney: null },
+  "1d": { label: "1天", durationMs: 86_400_000, coinbase: 86400, bybit: "D", gate: "1d", okx: "1Dutc", bitget: "1d", eastmoney: "101" },
+  "1w": { label: "1周", durationMs: 604_800_000, coinbase: 86400, bybit: "W", gate: "1w", okx: "1Wutc", bitget: null, eastmoney: "102" },
 } as const satisfies Record<string, IntervalConfig>;
 
 export const CANDLE_INTERVALS: readonly Readonly<CandleIntervalOption>[] = Object.freeze(
@@ -93,6 +94,7 @@ export const SOURCE_LABELS: Readonly<Record<CandleSource, string>> = Object.free
   gate: "Gate",
   okx: "OKX",
   bitget: "Bitget",
+  eastmoney: "东财·延时",
 });
 
 export function intervalConfig(interval: CandleInterval): Readonly<IntervalConfig> {
@@ -127,7 +129,7 @@ export function isCandleSource(source: MarketSource | null | undefined): source 
 }
 
 export function usesEndCursor(source: CandleSource): boolean {
-  return source === "bybit" || source === "okx" || source === "bitget";
+  return source === "bybit" || source === "okx" || source === "bitget" || source === "eastmoney";
 }
 
 export function supportedCandleIntervals(source: MarketSource | null | undefined): readonly Readonly<CandleIntervalOption>[] {

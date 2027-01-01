@@ -7,19 +7,21 @@ import { PriceFeed } from "../src/price-feed.js";
 import type { MarketApi } from "../src/market-client.js";
 import { fetchBackupSourceMappings, fetchProductCatalogSnapshot } from "../src/market-directory.js";
 import { DEFAULT_PRODUCTS, venueInstrument, type Product } from "../src/product-model.js";
-import type { PriceFeedState, Quote } from "../src/price-feed-types.js";
+import type { PriceFeedState } from "../src/price-feed-types.js";
+import type { Quote } from "./reference/price-feed-types.js";
 import { PriceFeed as OriginalFeed, utcDayStart } from "./reference/price-feed.js";
 
 class Channel {
   onmessage!: (snapshot: PriceFeedState & { revision: number }) => void;
 }
 
-function fakeApi() {
+function fakeApi(fail?: (command: string, args: Record<string, unknown>) => boolean) {
   const calls: Array<{ command: string; args: Record<string, unknown> }> = [];
   const api: MarketApi = {
     Channel,
     async invoke<T>(command: string, args: Record<string, unknown> = {}) {
       calls.push({ command, args });
+      if (fail?.(command, args)) throw new Error("Market IPC unavailable");
       return calls.length as T;
     },
   };
@@ -59,6 +61,120 @@ test("monitor refuses old snapshots, even before native product replacement comp
   assert.equal(feed.getState(), second);
   await setImmediate();
   assert.deepEqual(calls[3].args, { id: 1, control: { action: "stop" } });
+});
+
+test("a rejected monitor start retries without window events, respects backoff and uses the latest list", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let unavailable = true;
+  const { api, calls } = fakeApi(() => unavailable);
+  const feed = new PriceFeed({ products: [btc] }, api);
+  feed.start();
+  await setImmediate();
+  feed.start();
+  feed.setProducts([eth]);
+  assert.deepEqual(feed.getState().prices, { [eth.id]: null });
+  for (const [i, delay] of [1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000].entries()) {
+    t.mock.timers.tick(delay - 1);
+    await setImmediate();
+    assert.equal(calls.length, i + 1);
+    if (i === 6) unavailable = false;
+    t.mock.timers.tick(1);
+    await setImmediate();
+    assert.equal(calls.length, i + 2);
+    assert.equal(calls[i + 1].command, "start_market_feed");
+    assert.deepEqual(calls[i + 1].args.products, [eth]);
+  }
+  const channel = calls.at(-1)!.args.onEvent as Channel;
+  const snapshot = { ...feed.getState(), revision: 0, status: "reconnecting" as const };
+  channel.onmessage(snapshot);
+  t.mock.timers.tick(90_000);
+  await setImmediate();
+  assert.equal(calls.length, 8);
+  assert.equal(feed.getState(), snapshot);
+  feed.stop();
+  await setImmediate();
+});
+
+test("a rejected control retires the old channel and only a delivered snapshot resets IPC backoff", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { api, calls } = fakeApi((command, args) =>
+    command === "update_market_feed" && (args.control as { action: string }).action !== "stop");
+  const feed = new PriceFeed({ products: [btc] }, api);
+  feed.start();
+  await setImmediate();
+  const old = calls[0].args.onEvent as Channel;
+  feed.setProducts([eth]);
+  await setImmediate();
+  assert.deepEqual(calls[2].args, { id: 1, control: { action: "stop" } });
+  t.mock.timers.tick(1_000);
+  await setImmediate();
+  assert.deepEqual(calls[3].args.products, [eth]);
+  old.onmessage({ ...feed.getState(), prices: { [btc.id]: quote }, revision: 1 });
+  assert.deepEqual(feed.getState().prices, { [eth.id]: null });
+  feed.reconnectAll();
+  await setImmediate();
+  t.mock.timers.tick(1_999);
+  await setImmediate();
+  assert.equal(calls.length, 6);
+  t.mock.timers.tick(1);
+  await setImmediate();
+  const current = calls[6].args.onEvent as Channel;
+  current.onmessage({ ...feed.getState(), revision: 0 });
+  feed.reconnectAll();
+  await setImmediate();
+  t.mock.timers.tick(1_000);
+  await setImmediate();
+  assert.equal(calls[9].command, "start_market_feed");
+  feed.stop();
+  await setImmediate();
+});
+
+test("online skips the wait and cancels the previous scheduled attempt", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { api, calls } = fakeApi(() => true);
+  const feed = new PriceFeed({ products: [btc] }, api);
+  feed.start();
+  await setImmediate();
+  t.mock.timers.tick(100);
+  feed.reconnectAll();
+  await setImmediate();
+  assert.equal(calls.length, 2);
+  t.mock.timers.tick(1_999);
+  await setImmediate();
+  assert.equal(calls.length, 2);
+  t.mock.timers.tick(1);
+  await setImmediate();
+  assert.equal(calls.length, 3);
+  feed.stop();
+  t.mock.timers.tick(60_000);
+  await setImmediate();
+  assert.equal(calls.length, 3);
+});
+
+test("an empty watchlist cancels IPC retries until a product is added and stop wins over later updates", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { api, calls } = fakeApi(() => true);
+  const feed = new PriceFeed({ products: [] }, api);
+  feed.start();
+  feed.reconnectAll();
+  await setImmediate();
+  assert.equal(calls.length, 0);
+  feed.setProducts([btc]);
+  await setImmediate();
+  feed.setProducts([]);
+  feed.reconnectAll();
+  t.mock.timers.tick(60_000);
+  await setImmediate();
+  assert.equal(calls.length, 1);
+  feed.setProducts([eth]);
+  await setImmediate();
+  assert.deepEqual(calls[1].args.products, [eth]);
+  feed.stop();
+  feed.setProducts([btc]);
+  feed.reconnectAll();
+  t.mock.timers.tick(60_000);
+  await setImmediate();
+  assert.equal(calls.length, 2);
 });
 
 test("chart pins its own exchange, rejects late callbacks and serializes rapid close/reopen", async () => {

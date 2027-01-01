@@ -23,7 +23,7 @@
 }
 [data-replay] .date-ranges, [data-replay] #view-caption,
 [data-replay="active"] .history-navigation, [data-replay="select"] .replay-transport,
-[data-replay="active"] #replay-prompt, [data-replay="active"] #replay-recent { display: none; }
+[data-replay="active"] #replay-prompt, [data-replay="active"] #replay-controls .replay-preset { display: none; }
 [data-replay="select"] .history-navigation { padding: 0; border: 0; }
 #replay-controls, .replay-transport {
   display: flex;
@@ -35,7 +35,7 @@
   white-space: nowrap;
 }
 #replay-controls { max-width: 750px; }
-#replay-controls button, #replay-speed {
+#replay-controls button, #replay-controls select {
   display: grid;
   place-items: center;
   flex: none;
@@ -45,8 +45,12 @@
 }
 #replay-controls svg { width: 18px; height: 18px; stroke-width: 1.8; }
 #replay-play svg { fill: currentColor; }
-#replay-speed, #replay-recent { background: var(--hover); padding: 0 6px; }
-#replay-speed option { background: var(--popup); }
+#replay-controls select, #replay-controls .replay-preset { background: var(--hover); padding: 0 6px; }
+#replay-controls select:hover, #replay-controls .replay-preset:hover { background: var(--active); }
+#replay-controls option, #replay-controls optgroup { background: var(--popup); }
+#replay-step { width: 70px; }
+#replay-restart { padding: 0 5px; }
+.replay-step-label { margin-left: 3px; color: var(--chart-muted); font-size: 12px; }
 #replay-position {
   cursor: pointer;
   flex: 1;
@@ -57,17 +61,19 @@
 #replay-exit { padding: 0 7px; color: var(--legend-ink); border: 1px solid var(--chart-border); }
 #replay-time, #replay-prompt { overflow: hidden; text-overflow: ellipsis; margin: 0 6px; }
 #replay-prompt { color: var(--legend-ink); }
-#replay-recent { margin-left: auto; }
+#replay-first { margin-left: auto; }
 @media (max-width: 1050px) {
   #toggle-replay span { display: none; }
   #toggle-replay { padding: 0 5px; }
   [data-replay] #chart-clock { display: none; }
+  .replay-step-label { display: none; }
+  #replay-controls, .replay-transport { gap: 2px; }
+  #replay-controls select { padding: 0 3px; }
+  #replay-time { font-size: 12px; }
 }
 @media (max-width: 750px) {
   [data-replay] .chart-clock-control { display: none; }
-  #replay-controls, .replay-transport { gap: 2px; }
   #toggle-replay { padding: 0 3px; }
-  #replay-time { font-size: 12px; }
 }
 @media (max-width: 690px) {
   #chart-style-toggle { padding: 0 4px; }

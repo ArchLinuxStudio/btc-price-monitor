@@ -104,6 +104,7 @@ fn rows<'a>(source: Source, symbol: &str, payload: &'a Value) -> Result<&'a [Val
     let data = match source {
         Source::Coinbase | Source::Gate => payload,
         _ if !payload.is_object() => return Err(malformed()),
+        Source::Eastmoney => return super::eastmoney::rows(symbol, payload),
         Source::Bybit => {
             if payload["retCode"] != 0 {
                 return Err(HistoryError::new("provider", "Bybit 拒绝了 K 线请求"));
@@ -191,13 +192,17 @@ pub(super) fn page(
         })
     };
     for row in raw {
-        let quantity = if window.reference {
-            None
+        let candle = if target.source == Source::Eastmoney {
+            super::eastmoney::candle(target, row)
         } else {
-            volume(target, row)
-        };
-        let candle =
-            read_row(target.source, row, quantity, window.reference).ok_or_else(invalid)?;
+            let quantity = if window.reference {
+                None
+            } else {
+                volume(target, row)
+            };
+            read_row(target.source, row, quantity, window.reference)
+        }
+        .ok_or_else(invalid)?;
         if target.source == Source::Bitget && candle.open_time % target.period != 0 {
             return Err(invalid());
         }
@@ -233,7 +238,12 @@ pub(super) fn page(
         history_complete: None,
     };
     if end_only {
-        if raw.is_empty() {
+        if target.source == Source::Eastmoney && target.period < DAY && page.candles.is_empty() {
+            // Intraday data has a rolling retention limit, and the 1m
+            // endpoint ignores the date. Neither proves the listing origin.
+            page.next_before = 0;
+            page.history_complete = Some(false);
+        } else if raw.is_empty() {
             page.next_before = 0;
             page.capacity = None;
             page.history_complete = Some(!window.recent);

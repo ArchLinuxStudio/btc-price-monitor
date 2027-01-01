@@ -1,6 +1,7 @@
 use super::*;
 use super::{model::Subscriptions, selection::Book};
 use serde_json::json;
+use std::time::Duration;
 use tokio::time::timeout;
 
 fn btc() -> Product {
@@ -44,7 +45,7 @@ fn chart_target(v: &str, listings: &[serde_json::Value]) -> Option<Product> {
 #[tokio::test]
 #[ignore = "requires public exchange connectivity"]
 async fn live_market_smoke() {
-    let client = Market::new().unwrap().client;
+    let client = Market::new().unwrap().clients.current().as_ref().clone();
     let catalog = serde_json::to_value(catalog::load_catalog(&client).await.unwrap()).unwrap();
     let listings = catalog["products"].as_array().unwrap();
     println!(
@@ -232,6 +233,89 @@ fn chart_accepts_only_one_exact_supported_product_and_rejects_older_ticks() {
     assert!(validate_scope("chart", &[pin]).is_err());
 }
 
+fn usd_cnh() -> Product {
+    serde_json::from_value(json!({
+        "id":"USD-CNH-CFD","symbol":"USD/CNH","marketType":"cfd",
+        "assetClass":"forex","quoteCurrency":"CNH","bitgetSymbol":"USDCNH","venue":"bitget"
+    }))
+    .unwrap()
+}
+
+fn cnh_bid(time: i64) -> Quote {
+    Quote {
+        asset: "USD-CNH-CFD".into(),
+        ..tick("bitgetRest", 7.1, time)
+    }
+}
+
+#[test]
+fn bitget_requires_both_a_recent_confirmation_and_a_bid_within_90_seconds() {
+    for chart in [false, true] {
+        let mut book = Book::new(Subscriptions::new(vec![usd_cnh()]), chart, DAY);
+        book.accept(cnh_bid(DAY), DAY);
+        book.accept(cnh_bid(DAY), DAY + 5_000);
+        book.accept(cnh_bid(DAY - 1), DAY + 15_000);
+        assert_eq!(book.snapshot(DAY + 17_000).status, "live");
+        assert_eq!(book.snapshot(DAY + 17_001).status, "reconnecting");
+
+        for elapsed in (20_000..=90_000).step_by(5_000) {
+            book.accept(cnh_bid(DAY), DAY + elapsed);
+            assert_eq!(book.snapshot(DAY + elapsed).status, "live");
+        }
+        let confirmed = book.snapshot(DAY + 90_000);
+        let row = confirmed.prices["bitget:USD-CNH-CFD"].as_ref().unwrap();
+        assert_eq!(confirmed.status, "live");
+        assert!(!row.stale);
+        assert_eq!(row.quote, cnh_bid(DAY));
+        assert_eq!(confirmed.last_update_at, Some(DAY));
+        assert_eq!(book.snapshot(DAY + 90_001).status, "reconnecting");
+        book.accept(cnh_bid(DAY), DAY + 91_000);
+        assert_eq!(book.snapshot(DAY + 91_000).status, "reconnecting");
+        book.accept(cnh_bid(DAY + 92_000), DAY + 92_000);
+        assert_eq!(book.snapshot(DAY + 92_000).status, "live");
+    }
+}
+
+#[test]
+fn mixed_watchlist_only_turns_partial_when_a_bitget_deadline_passes() {
+    let mut book = Book::new(Subscriptions::new(vec![btc(), usd_cnh()]), false, DAY);
+    for elapsed in (0..=45_000).step_by(5_000) {
+        let now = DAY + elapsed;
+        book.accept(tick("coinbase", 100.0, now), now);
+        book.accept(cnh_bid(DAY), now);
+        assert_eq!(book.snapshot(now).status, "live");
+    }
+    book.accept(tick("coinbase", 100.0, DAY + 55_000), DAY + 55_000);
+    assert_eq!(book.snapshot(DAY + 57_000).status, "live");
+    let interrupted = book.snapshot(DAY + 57_001);
+    assert_eq!(interrupted.status, "partial");
+    assert!(
+        interrupted.prices["bitget:USD-CNH-CFD"]
+            .as_ref()
+            .unwrap()
+            .stale
+    );
+    assert!(!interrupted.prices["BTC-USD"].as_ref().unwrap().stale);
+
+    book.accept(cnh_bid(DAY), DAY + 60_000);
+    assert_eq!(book.snapshot(DAY + 60_000).status, "live");
+    book.accept(tick("coinbase", 100.0, DAY + 90_000), DAY + 90_000);
+    book.accept(cnh_bid(DAY), DAY + 90_000);
+    assert_eq!(book.snapshot(DAY + 90_000).status, "live");
+    assert_eq!(book.snapshot(DAY + 90_001).status, "partial");
+    book.accept(cnh_bid(DAY + 95_000), DAY + 95_000);
+    assert_eq!(book.snapshot(DAY + 95_000).status, "live");
+}
+
+#[test]
+fn repeated_coinbase_rest_snapshot_still_expires_after_12_seconds() {
+    let mut book = Book::new(Subscriptions::new(vec![btc()]), false, DAY);
+    book.accept(tick("coinbaseRest", 100.0, DAY), DAY);
+    book.accept(tick("coinbaseRest", 100.0, DAY), DAY + 10_000);
+    assert_eq!(book.snapshot(DAY + 12_000).status, "live");
+    assert_eq!(book.snapshot(DAY + 12_001).status, "reconnecting");
+}
+
 #[test]
 fn fx_break_lasts_only_until_next_open_or_confirmation_expiry() {
     let ms = |s: &str| {
@@ -246,17 +330,23 @@ fn fx_break_lasts_only_until_next_open_or_confirmation_expiry() {
         Some(close..open)
     );
     assert!(forex::confirmed_break("USDCNH", close - 300_001, close).is_none());
-    let pair = serde_json::from_value(
-        json!({"id":"USD-CNH-CFD","symbol":"USD/CNH","marketType":"cfd",
-      "assetClass":"forex","quoteCurrency":"CNH","bitgetSymbol":"USDCNH","venue":"bitget"}),
-    )
-    .unwrap();
-    let mut book = Book::new(Subscriptions::new(vec![pair]), false, open - 60_000);
-    let mut q = tick("bitgetRest", 7.1, close);
-    q.asset = "USD-CNH-CFD".into();
-    book.accept(q, open - 60_000);
+    let mut book = Book::new(Subscriptions::new(vec![usd_cnh()]), false, open - 60_000);
+    book.accept(cnh_bid(close), open - 60_000);
     assert_eq!(book.snapshot(open - 59_000).status, "closed");
     assert_eq!(book.snapshot(open - 48_000).status, "reconnecting");
+    let mut chart = Book::new(Subscriptions::new(vec![usd_cnh()]), true, open - 60_000);
+    chart.accept(cnh_bid(close), open - 60_000);
+    assert_eq!(chart.snapshot(open - 59_000).status, "reconnecting");
+
+    let close = ms("2026-03-05T21:58:00Z");
+    let open = ms("2026-03-05T22:00:00Z");
+    let mut book = Book::new(Subscriptions::new(vec![usd_cnh()]), false, close);
+    book.accept(cnh_bid(close), open - 5_000);
+    assert_eq!(book.snapshot(open - 1).status, "closed");
+    book.accept(cnh_bid(close), open);
+    assert_eq!(book.snapshot(open).status, "reconnecting");
+    book.accept(cnh_bid(open), open);
+    assert_eq!(book.snapshot(open).status, "live");
 }
 
 #[tokio::test(start_paused = true)]
@@ -273,7 +363,7 @@ async fn native_channel_delivers_revision_and_stops_when_webview_releases_sessio
         Ok(())
     });
     let task = tokio::spawn(engine::run(
-        Market::new().unwrap().client,
+        Market::new().unwrap().clients,
         vec![],
         false,
         commands,

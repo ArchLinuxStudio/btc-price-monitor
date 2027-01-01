@@ -4,6 +4,7 @@ export interface ChartTimeMark {
   readonly label: string;
   readonly weight: number;
   readonly major: boolean;
+  readonly boundary?: "day" | "month" | "year";
 }
 
 export interface ChartTimeAxisTick {

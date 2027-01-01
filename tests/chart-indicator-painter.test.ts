@@ -74,6 +74,12 @@ test("indicator labels retain quote precision, signed small differences and warm
   assert.equal(format(-155.674, "CCI", 5), "−155.67");
   assert.equal(format(101.11, "KDJ", 5), "101.11");
   assert.equal(format(23, "STOCHRSI", 5), "23.00");
+  assert.equal(format(7.12, "HMA", 5), "7.12000");
+  assert.equal(format(26.47, "DMI", 5), "26.47");
+  assert.equal(format(-14, "WR", 5), "−14.00");
+  assert.equal(format(-0.001234, "ROC", 5), "−0.00123%");
+  assert.equal(format(5.2, "ROC"), "5.20%");
+  assert.equal(format(-0, "ROC"), "0.00%");
   assert.equal(format(-1_250_000, "OBV", 5), "−1.25M");
   assert.equal(format(0, "OBV"), "0");
 });
@@ -167,6 +173,24 @@ test("KDJ includes J excursions and CCI preserves ±100 references on a signed s
   near(yToPrice(bands[1].y + bands[1].height, second, second), -100);
   const levels = recorder.strokes.filter(s => s.color.endsWith("--chart-muted"));
   assert.deepEqual(levels.map(s => s.path.length), [4, 6]);
+});
+
+test("WR spans negative percentages, DMI spans 0 to 100, and ROC includes a zero guide", async t => {
+  const { context, recorder, paintIndicators } = await fixture(t);
+  const panes = [study("WR", [-70, -50]), study("DMI", [20, 55], [40, 60], [30, 10]), study("ROC", [-3, -1])]
+    .map((series, i) => ({ top: 240 + i * 150, height: 150, series }));
+  const [wr, dmi, roc] = paintIndicators(context, scale, { start: 0, count: 2 }, [], panes, true, 72);
+  near(priceToY(0, wr, wr), wr.top + 20);
+  near(priceToY(-100, wr, wr), wr.top + wr.height - 5);
+  near(priceToY(100, dmi, dmi), dmi.top + 20);
+  near(priceToY(0, dmi, dmi), dmi.top + dmi.height - 5);
+  near(priceToY(0, roc, roc), roc.top + 20);
+  const [band] = recorder.rectangles.filter(rect => rect.x < 480);
+  near(yToPrice(band.y, wr, wr), -20);
+  near(yToPrice(band.y + band.height, wr, wr), -80);
+  const levels = recorder.strokes.filter(s => s.color.endsWith("--chart-muted"));
+  assert.deepEqual(levels.map(s => s.path.length), [4, 2, 2]);
+  assert.ok(recorder.labels.some(label => label.text === "−1.00%"));
 });
 
 test("OBV keeps an entirely negative viewport readable independently of zero", async t => {

@@ -116,6 +116,9 @@
 }
 .rail-group > button svg, .rail-primary svg { height: 25px; width: 25px; }
 .rail-group > [aria-pressed="true"], .rail-primary[aria-pressed="true"] { background: var(--active); color: var(--selected); }
+#drawing-magnet:not([data-mode="strong"]) .magnet-strong { display: none; }
+#drawing-magnet[aria-pressed="true"], #stay-in-drawing[aria-pressed="true"] { color: #fff; background: var(--focus); }
+#toggle-drawing-favorites[aria-pressed="true"] svg { fill: currentColor; }
 .rail-split { display: grid; grid-template-columns: 1fr 14px; width: 100%; }
 .rail-primary { width: 100%; }
 .rail-toggle {
@@ -248,7 +251,9 @@
 .chart-stage.hide-ohlc #legend-values { display: none; }
 
 @media (max-width: 800px) {
-  .chart-header { padding-right: 82px; gap: 2px; }
+  .chart-header { padding-right: 152px; gap: 2px; }
+  #chart-style-toggle span { display: none; }
+  .chart-header .drawing-history button { width: 27px; }
   .interval-toolbar > [data-interval] { min-width: 30px; padding-inline: 4px; }
   .market-badge { display: none; }
 }
@@ -263,7 +268,8 @@
   #show-symbol-details svg { display: none; }
   .interval-toolbar > [data-interval]:not([aria-pressed="true"]) { display: none; }
 }
-@media (max-height: 420px) {
+@media (max-height: 560px) {
   .rail-group { padding-block: 2px; gap: 1px; }
-  .rail-group > button, .rail-primary { height: 30px; }
+  .rail-group > button, .rail-primary { height: clamp(28px, calc((100vh - 100px) / 12), 36px); }
+  .rail-group > button svg, .rail-primary svg { width: 22px; height: 22px; }
 }
