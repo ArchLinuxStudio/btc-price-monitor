@@ -169,8 +169,8 @@ for (const ratio of [1.25, 3]) {
     const [vertical, horizontal] = recorder.strokes.filter(stroke => stroke.color === "--chart-grid");
     near(vertical.width * ratioX, 1);
     near(horizontal.width * ratioY, 1);
-    near(vertical.dash[0] * ratioY, 1);
-    near(horizontal.dash[0] * ratioX, 1);
+    assert.deepEqual(vertical.dash, []);
+    assert.deepEqual(horizontal.dash, []);
     const wicks = recorder.strokes.filter(stroke => stroke.color === "--chart-up");
     assert.equal(recorder.bodies.length, 3);
     recorder.bodies.forEach(([x, y, width, height], index) => {
@@ -261,6 +261,12 @@ test("a preview refreshes cached colors, grid strokes and histogram opacity with
   assert.equal(grids.length, 2);
   for (const { dash } of grids) assert.ok(dash[0] === dash[1] && dash[0] > 3);
   assert.deepEqual(recorder.histograms, [["--volume-down", 0.35], ["--volume-up", 0.35]]);
+  root.dataset.appearance = JSON.stringify({ gridStyle: "dotted" });
+  recorder.strokes = [];
+  paintCandleFrame(context, frame);
+  const [vertical, horizontal] = recorder.strokes.filter(s => s.color === "--chart-grid");
+  near(vertical.dash[0] * recorder.ratioY, 1);
+  near(horizontal.dash[0] * recorder.ratioX, 1);
   root.dataset.appearance = "";
   assert.deepEqual(chartColors(), initial);
 });

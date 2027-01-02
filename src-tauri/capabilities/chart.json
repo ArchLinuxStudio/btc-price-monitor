@@ -13,6 +13,7 @@
     "allow-set-chart-fullscreen",
     "allow-start-market-feed",
     "allow-update-market-feed",
+    "allow-fetch-asset-info",
     "allow-fetch-market-history",
     "allow-cancel-market-history",
     "allow-read-candle-history",

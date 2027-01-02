@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { papers } from "../src/chart-appearance-model.ts";
 import { drawingColors, fibLevelColor } from "../src/chart-drawing-colors.ts";
 import { paintCrossLineMarkers, paintExtensionLabels, paintFibTimeLabels } from "../src/chart-drawing-labels.ts";
 import { paintDrawingText } from "../src/chart-drawing-text.ts";
@@ -191,9 +192,9 @@ function contrast(a: string, b: string): number {
 }
 
 test("both palettes keep drawing strokes, handles and price labels distinguishable", () => {
-  for (const theme of ["dark", "light"]) {
+  for (const theme of ["dark", "light"] as const) {
     const colors = drawingColors(theme);
-    const plot = theme === "light" ? "#ffffff" : "#131313";
+    const plot = papers[theme].default[1];
     for (const color of [...Object.values(colors.tools), colors.rangeDown, colors.selection]) {
       assert.ok(contrast(color, plot) >= 3, theme + " " + color);
     }

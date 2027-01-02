@@ -4,7 +4,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   /* Keep the plot and both axes a shade lighter than the surrounding tools. */
-  --pane: #131313;
+  --pane: #0f0f0f;
   --chrome: #000000;
   --gutter: #222222;
   --popup: #131313;
@@ -15,14 +15,14 @@
   --ink: #b8b8b8;
   --chart-muted: #8c8c8c;
   --chart-axis-text: #b8b8b8;
-  --chart-grid: #303030;
+  --chart-grid: #ffffff0e;
   --guide-mean: #e3aa46;
   --chart-border: #303030;
   --chart-axis-border: transparent;
   --chart-crosshair: #9c9c9c;
   --crosshair-tag: #303030;
   --legend-ink: #dbdbdb;
-  --legend-bg: rgb(19 19 19 / 50%);
+  --legend-bg: rgb(15 15 15 / 50%);
   --feed-dot: #42bda8;
   --feed-halo: rgb(34 171 148 / 20%);
   --chart-up: #089981;

@@ -5,6 +5,7 @@ import type { Candle, CandleHistoryPage } from "../src/candle-history.ts";
 import { CandleHistoryError } from "../src/candle-history.ts";
 import { bindChartInput } from "../src/chart-input.ts";
 import { ChartNavigation } from "../src/chart-navigation.ts";
+import { createChartViewPreference, type SavedChartView } from "../src/chart-view-preference.ts";
 import { dateRangeViewport, rangeInterval } from "../src/chart-date-range.ts";
 import { supportedCandleIntervals } from "../src/candle-history.ts";
 import { candleBarGeometry, candleViewportBounds } from "../src/chart-viewport.ts";
@@ -108,6 +109,238 @@ function minutePage(start: number): CandleHistoryPage {
     nextBefore: start * minute,
   };
 }
+
+test("a shared view survives storage reload, malformed records and denied storage", () => {
+  const view = { count: 100.25, time: 123 * minute, ratio: 0.507 };
+  let raw: string | null = null;
+  const storage = () => ({
+    getItem: () => raw,
+    setItem: (_: string, value: string) => { raw = value; },
+    removeItem: () => { raw = null; },
+  });
+  const pref = createChartViewPreference(storage);
+  pref.remember(view);
+  assert.deepEqual(createChartViewPreference(storage).value, view);
+  pref.remember(null);
+  assert.equal(createChartViewPreference(storage).value, null);
+  for (raw of ["{", "false", "[]", ...[
+    { count: 0 }, { count: 1e19 }, { ratio: -1 }, { ratio: 2 }, { time: "123" }, { time: 1.5 },
+  ].map(bad => JSON.stringify({ ...view, ...bad }))]) {
+    assert.equal(createChartViewPreference(storage).value, null);
+  }
+  const blocked = createChartViewPreference(() => { throw Error("blocked"); });
+  blocked.remember(view);
+  assert.deepEqual(blocked.value, view);
+  blocked.remember(null);
+  assert.equal(blocked.value, null);
+});
+
+test("changing from daily to minute candles keeps zoom and follows the last bar, even after a pointer zoom", () => {
+  const day = 1440 * minute;
+  const daily = { candles: Array.from({ length: 240 }, (_, i) => candle((i + 1) * day)), nextBefore: day };
+  for (const scale of [1.25, 0.8, 1.37]) {
+    let raw: string | null = null;
+    const storage = () => ({
+      getItem: () => raw, setItem: (_: string, value: string) => { raw = value; }, removeItem: () => { raw = null; },
+    });
+    const pref = createChartViewPreference(storage);
+    const loads: number[] = [];
+    const options = {
+      futureRatio: 1 / 8, onChange() {}, onViewChange: pref.remember,
+      loadPage: async (before: number) => { loads.push(before); return minutePage(before / minute - 240); },
+    };
+    const old = new ChartNavigation(daily, options);
+    old.zoom(scale, 0.5);
+    // This real center date matters on a symbol switch, but is 52 days
+    // behind the live edge when carried to a one-minute interval.
+    assert.equal(pref.value?.time, 188 * day);
+    if (scale === 1.25) assert.deepEqual(old.viewport, { start: 133.5, count: 108 });
+    pref.followLatest();
+    pref.followLatest(); // a second change before the first response
+    const saved = createChartViewPreference(storage).value!;
+    assert.deepEqual(saved, { time: null, count: old.viewport.count, ratio: 8 / 9 });
+    const next = new ChartNavigation(minutePage(240 * 1440 - 239), options);
+    next.restoreView(saved, "1m");
+    assert.equal(next.seekingDate, false);
+    assert.equal(next.needsOlder, false);
+    assert.equal(next.viewport.count, old.viewport.count);
+    assert.equal(next.viewport.start, 240 - saved.count * saved.ratio);
+    next.mergeRecentCandles([candle(240 * day + minute)]);
+    assert.equal(next.viewport.start, 241 - saved.count * saved.ratio);
+    assert.deepEqual(loads, []);
+  }
+});
+
+test("an interval change supersedes historical positioning but leaves defaults and new manual pans intact", () => {
+  const pref = createChartViewPreference(() => { throw Error("blocked"); });
+  pref.followLatest();
+  assert.equal(pref.value, null);
+  const options = { futureRatio: 1 / 8, onChange() {}, onViewChange: pref.remember, loadPage: async () => assert.fail() };
+  const old = new ChartNavigation(minutePage(1000), options);
+  old.pan(-50);
+  const historical = pref.value;
+  assert.ok(historical);
+  pref.followLatest();
+  const next = new ChartNavigation(minutePage(2000), options);
+  next.restoreView(pref.value!, "1m");
+  assert.deepEqual(next.viewport, { start: 120, count: 135 });
+  next.pan(-30.5);
+  const switched = new ChartNavigation(minutePage(2001), options);
+  switched.restoreView(pref.value!, "1m");
+  assert.deepEqual(switched.viewport, { start: 88.5, count: 135 });
+});
+
+test("fractional zoom and pan restore the same time across symbols, pagination and new bars", async () => {
+  const saved: SavedChartView[] = [];
+  const original = new ChartNavigation(minutePage(400), {
+    futureRatio: 1 / 8, onChange() {}, loadPage: async () => assert.fail(),
+    onViewChange(view) { if (view) saved.push(view); },
+  });
+  original.zoom(1.4, 0.37);
+  original.pan(-73.375);
+  const { start, count } = original.viewport;
+  const view = saved.at(-1)!;
+  original.cancel();
+  original.reset();
+  assert.equal(saved.length, 2);
+  const nav = new ChartNavigation(minutePage(1_000), {
+    onChange() {}, loadPage: async before => minutePage(before / minute - 240),
+    onViewChange() { assert.fail("an automatic restore must not replace the preference"); },
+  });
+  nav.restoreView(view, "1m");
+  assert.ok(nav.restoringView);
+  await settle();
+  assert.equal(nav.seekingDate, false);
+  assert.equal(nav.needsOlder, false);
+  assert.equal(nav.locatedIndex, -1);
+  assert.equal(nav.viewport.count, count);
+  assert.ok(Math.abs(nav.candles[0].openTime / minute + nav.viewport.start - (400 + start)) < 1e-8);
+  const restored = nav.viewport;
+  nav.mergeRecentCandles([candle(1_240 * minute)]);
+  assert.deepEqual(nav.viewport, restored);
+});
+
+test("date jump memory restores the requested zoom through the pages left of its anchor", async () => {
+  const changes: (SavedChartView | null)[] = [];
+  const nav = new ChartNavigation(minutePage(1_000), {
+    loadPage: async before => minutePage(before / minute - 240), onChange() {},
+    onViewChange: view => changes.push(view),
+  });
+  nav.seek(780 * minute, "1m");
+  nav.cancel();
+  nav.reset();
+  assert.deepEqual(changes, [{ time: 780 * minute, ratio: 0.5, count: 120 }]);
+  const next = new ChartNavigation(minutePage(1_000), {
+    loadPage: async before => minutePage(before / minute - 240), onChange() {},
+  });
+  next.restoreView({ ...changes[0]!, count: 510.25 }, "1m");
+  await settle();
+  assert.equal(next.candles[0].openTime, 520 * minute);
+  assert.deepEqual(next.viewport, { start: 260.5 - 510.25 / 2, count: 510.25 });
+  assert.equal(next.needsOlder, false);
+});
+
+test("unfinished zoom retains its requested scale and live alignment without accumulating margins", async () => {
+  const changes: (SavedChartView | null)[] = [];
+  const options = {
+    futureRatio: 1 / 8, onChange() {}, loadPage: async (before: number) => minutePage(before / minute - 240),
+    onViewChange: (view: SavedChartView | null) => changes.push(view),
+  };
+  const original = new ChartNavigation(minutePage(1_000), options);
+  original.zoom(0.25);
+  assert.equal(original.viewport.count, 240);
+  original.cancel();
+  assert.deepEqual(changes, [{ time: null, count: 540, ratio: 8 / 9 }]);
+  const nav = new ChartNavigation(minutePage(1_000), options);
+  nav.restoreView(changes[0]!, "1m");
+  nav.mergeRecentCandles([candle(1_240 * minute)]);
+  await settle();
+  assert.deepEqual(nav.viewport, { start: 241, count: 540 });
+  nav.mergeRecentCandles([candle(1_241 * minute)]);
+  assert.deepEqual(nav.viewport, { start: 242, count: 540 });
+  assert.equal(changes.length, 1);
+  nav.reset();
+  assert.equal(changes.at(-1), null);
+  assert.deepEqual(nav.viewport, { start: 602, count: 135 });
+});
+
+test("a gap, short history and narrow plot only limit the displayed view", () => {
+  const nav = new ChartNavigation({
+    candles: [10, 11, 12, 20, 21].map(t => candle(t * minute)), nextBefore: 0,
+  }, {
+    loadPage: async () => assert.fail(), onChange() {}, onViewChange() { assert.fail(); },
+  });
+  nav.restoreView({ count: 130, time: 19 * minute, ratio: 0.5 }, "1m");
+  assert.deepEqual(nav.viewport, { start: -1.5, count: 10 });
+  nav.restoreView({ count: 130, time: minute, ratio: 0.5 }, "1m");
+  assert.deepEqual(nav.viewport, { start: -4.5, count: 10 });
+  const narrow = new ChartNavigation(minutePage(100), {
+    onChange() {}, loadPage: async () => assert.fail(), onViewChange() { assert.fail(); },
+  });
+  narrow.setPlotWidth(40);
+  narrow.restoreView({ count: 130, time: 200 * minute, ratio: 0.5 }, "1m");
+  assert.deepEqual(narrow.viewport, { start: 60.5, count: 80 });
+});
+
+test("empty pages wait for continuation and preserve historical and live anchors", async () => {
+  for (const time of [null, 800 * minute]) {
+    let calls = 0;
+    const nav = new ChartNavigation({ candles: [], nextBefore: 1_000 * minute }, {
+      onChange() {}, loadPage: async () => { calls++; return minutePage(760); },
+    });
+    nav.restoreView({ count: 70, time, ratio: time === null ? 1 : 0.5 }, "1m");
+    nav.startPrefetch();
+    nav.setPlotWidth(30);
+    assert.equal(calls, 0);
+    nav.continueLoading();
+    await settle();
+    assert.deepEqual(nav.viewport, { start: time === null ? 180 : 10.5, count: 60 });
+    nav.cancel();
+  }
+});
+
+test("paused restoration shows the closest loaded history and can finish without losing the anchor", async () => {
+  let calls = 0;
+  const nav = new ChartNavigation(minutePage(1_000), {
+    loadPage: async () => {
+      if (!calls++) throw Error("offline");
+      return minutePage(760);
+    },
+    onChange() {}, onViewChange() { assert.fail("a retry must not save a partial view"); },
+  });
+  nav.restoreView({ count: 62.5, time: 830 * minute, ratio: 0.5 }, "1m");
+  await settle();
+  assert.equal(nav.restoringView, true);
+  assert.equal(nav.loadingOlder, false);
+  assert.deepEqual(nav.viewport, { start: 0, count: 62.5 });
+  nav.continueLoading();
+  await settle();
+  assert.equal(nav.restoringView, false);
+  assert.deepEqual(nav.viewport, { start: 39.25, count: 62.5 });
+});
+
+test("later input supersedes historical restoration even when the old page arrives", async () => {
+  for (const action of ["reset", "end", "zoom"] as const) {
+    const older = deferred<CandleHistoryPage>();
+    const changes: (SavedChartView | null)[] = [];
+    const nav = new ChartNavigation(minutePage(1_000), {
+      loadPage: () => older.promise, onChange() {}, onViewChange: view => changes.push(view),
+    });
+    nav.restoreView({ count: 63, time: 800 * minute, ratio: 0.5 }, "1m");
+    if (action === "reset") nav.reset();
+    if (action === "end") nav.pan(Infinity);
+    if (action === "zoom") nav.zoom(2);
+    const before = nav.viewport;
+    older.resolve(minutePage(760));
+    await settle();
+    assert.equal(nav.seekingDate, false);
+    assert.deepEqual(nav.viewport, { start: before.start + 240, count: before.count });
+    assert.equal(changes.length, 1);
+    if (action === "reset") assert.equal(changes[0], null);
+    if (action === "end") assert.deepEqual(changes[0], { time: null, ratio: 1, count: 63 });
+    if (action === "zoom") assert.deepEqual(changes[0], { time: 1_031 * minute, ratio: 0.5, count: 31.5 });
+  }
+});
 
 test("date jump centers a real candle at the current zoom and clears the marker on manual navigation", () => {
   const nav = new ChartNavigation(minutePage(1_000), {

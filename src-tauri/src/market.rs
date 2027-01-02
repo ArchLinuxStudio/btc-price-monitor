@@ -1,8 +1,11 @@
 //! A WebView can supply products but never an endpoint, credential, or HTTP header.
 //! Each window owns one feed. Dropping its control sender cancels all children.
+pub(crate) mod asset_info;
 pub(crate) mod catalog;
 mod client;
+mod crypto_info;
 mod engine;
+mod equity_info;
 mod forex;
 pub(crate) mod history;
 mod model;
@@ -113,6 +116,16 @@ fn validate_scope(label: &str, products: &[Product]) -> Result<bool, String> {
         }
     }
     Err("Invalid market subscription scope".into())
+}
+
+#[tauri::command]
+pub(crate) fn get_us_stock_session(
+    window: WebviewWindow,
+) -> Result<us_session::StockSession, String> {
+    if window.label() != crate::MAIN_WINDOW_LABEL {
+        return Err("US session requested from an unexpected window".into());
+    }
+    us_session::current_session(now_ms()).ok_or_else(|| "Invalid US session date".into())
 }
 
 #[tauri::command]

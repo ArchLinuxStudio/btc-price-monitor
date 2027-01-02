@@ -143,7 +143,17 @@ test("BTC grid uses readable round prices without expanding the visible scale", 
   assertVisibleTicks(ticks, 63_240, 64_860);
 });
 
-test("desktop density uses the available height and keeps round prices fixed while panning", () => {
+test("the main chart grid follows the reference's round price steps and adapts to short plots", () => {
+  const range = { low: 43_000, high: 52_700 };
+  const ticks = scalePriceTicks(range, 816);
+  assert.deepEqual(ticks, Array.from({ length: 10 }, (_, i) => 52_000 - i * 1_000));
+  const panned = scalePriceTicks({ low: 43_100, high: 52_800 }, 816);
+  assert.deepEqual(panned, ticks.slice(0, -1));
+  assert.deepEqual(scalePriceTicks(range, 270), chartPriceTicks(range.low, range.high, 270));
+  assert.ok(scalePriceTicks(range, 1600).length > ticks.length);
+});
+
+test("compact density uses the available height and keeps round prices fixed while panning", () => {
   const ticks = chartPriceTicks(60_000, 85_000, 790);
   assert.equal(ticks.length, 26);
   assert.equal(ticks[0] - ticks[1], 1_000);

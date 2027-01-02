@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createIntervalPreference } from "../src/chart-instrument.ts";
 import { adjacentSymbol, chartSymbols, filterSymbols, sameListing, switchInterval } from "../src/chart-symbol-model.ts";
 import { parseWatchResponse, watchSelections } from "../src/chart-watch-source.ts";
 import { defaultProducts, forexProduct, inferProduct, productKey, type Product } from "../src/product-model.ts";
@@ -98,6 +99,37 @@ test("confirmation checks the actual venue and contract and preserves only suppo
   assert.equal(switchInterval("5m", selections[3]), "1d");
   assert.equal(switchInterval("15m", selections[3]), "15m");
   assert.equal(switchInterval("5m", selections[0]), "5m");
+});
+
+test("a shared interval survives chart recreation and temporary daily fallbacks across sources", () => {
+  const saved = new Map<string, string>();
+  const storage = () => ({
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => { saved.set(key, value); },
+  });
+  const chart = createIntervalPreference(storage);
+  assert.equal(chart.value, "1h");
+  chart.remember("3m");
+  assert.equal(switchInterval(chart.value, selections[2]), "3m"); // OKX
+  assert.equal(switchInterval(chart.value, selections[0]), "1d"); // Coinbase
+  assert.equal(switchInterval(chart.value, selections[3]), "1d"); // Bitget
+  const reopened = createIntervalPreference(storage);
+  assert.equal(switchInterval(reopened.value, selections[5]), "3m"); // Bybit
+  assert.equal(switchInterval(reopened.value, selections[0]), "1d");
+  reopened.remember("1d");
+  assert.equal(switchInterval(createIntervalPreference(storage).value, selections[2]), "1d");
+});
+
+test("invalid or blocked storage keeps the initial interval and allows session changes", () => {
+  for (const raw of ["", "constructor", "1M", "60", "3h", '"5m"']) {
+    const choice = createIntervalPreference(() => ({ getItem: () => raw, setItem() {} }));
+    assert.equal(choice.value, "1h");
+  }
+  const session = createIntervalPreference(() => { throw Error("blocked"); });
+  assert.equal(session.value, "1h");
+  session.remember("5m");
+  assert.equal(switchInterval(session.value, selections[3]), "1d");
+  assert.equal(switchInterval(session.value, selections[0]), "5m");
 });
 
 test("the chart picker preserves large watchlists and the last matching entry", () => {

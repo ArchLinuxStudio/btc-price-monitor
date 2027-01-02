@@ -47,10 +47,12 @@ export function formatScaleLabel(
 
 export function scalePriceTicks(range: ChartPriceRange & { relative?: RelativeAxis }, height: number): readonly number[] {
   const { low, high, mode, relative } = range;
-  if (!relative) return chartPriceTicks(low, high, height, mode);
+  // Aim for ten intervals on the main plot, with closer ticks in short windows.
+  const spacing = Math.max(PRICE_TICK_SPACING, Math.min(height / 10, 80));
+  if (!relative) return chartPriceTicks(low, high, height, mode, spacing);
   const from = relativeValue(low, relative), to = relativeValue(high, relative);
   if (!(to > from)) return [low];
-  const ticks = linearTicks(from, to, height, true);
+  const ticks = linearTicks(from, to, height, true, spacing);
   const prices = ticks.map(value => relative.kind === "percent"
     ? relative.base + relative.base * (value / 100) : relative.base * (value / 100));
   return prices.filter((price, i) => price > 0 && price >= low && price <= high && (!i || price < prices[i - 1]));
@@ -79,14 +81,14 @@ export function formatAxisPrice(price: number, range?: ChartPriceRange, height =
   return format.format(price);
 }
 
-function logarithmicTicks(low: number, high: number, height: number, targetCount: number): readonly number[] {
+function logarithmicTicks(low: number, high: number, height: number, targetCount: number, spacing: number): readonly number[] {
   const range = { low, high, mode: "log" } as const;
   const plot = { top: 0, height };
-  const minGap = Math.min(height, PRICE_TICK_SPACING);
+  const minGap = Math.min(height, spacing);
   if (high < low * 5) {
     // Within one small price band use familiar decimal amounts at their true log positions.
     const ticks: number[] = [];
-    for (const price of chartPriceTicks(low, high, height)) {
+    for (const price of chartPriceTicks(low, high, height, "linear", spacing)) {
       const last = ticks.at(-1);
       if (last === undefined || priceToY(price, plot, range) - priceToY(last, plot, range) >= minGap) ticks.push(price);
     }
@@ -114,18 +116,20 @@ function logarithmicTicks(low: number, high: number, height: number, targetCount
 }
 
 /** Visible positive grid prices, descending; the supplied price scale is unchanged. */
-export function chartPriceTicks(low: number, high: number, height: number, mode: PriceScaleMode = "linear"): readonly number[] {
+export function chartPriceTicks(
+  low: number, high: number, height: number, mode: PriceScaleMode = "linear", spacing = PRICE_TICK_SPACING,
+): readonly number[] {
   if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(height)
     || height <= 0 || high <= 0 || low > high || (mode === "log" && low <= 0)) return [];
   if (low === high) return [high];
 
-  const targetCount = Math.max(2, Math.min(MAX_PRICE_TICKS, height / PRICE_TICK_SPACING + 1));
-  if (mode === "log") return logarithmicTicks(low, high, height, targetCount);
-  return linearTicks(low, high, height, false);
+  const targetCount = Math.max(2, Math.min(MAX_PRICE_TICKS, height / spacing + 1));
+  if (mode === "log") return logarithmicTicks(low, high, height, targetCount, spacing);
+  return linearTicks(low, high, height, false, spacing);
 }
 
-function linearTicks(low: number, high: number, height: number, signed: boolean): number[] {
-  const intervals = Math.max(1, Math.min(MAX_PRICE_TICKS - 1, height / PRICE_TICK_SPACING));
+function linearTicks(low: number, high: number, height: number, signed: boolean, spacing: number): number[] {
+  const intervals = Math.max(1, Math.min(MAX_PRICE_TICKS - 1, height / spacing));
   const span = high - low;
   const floor = Math.max(Math.abs(high), Math.abs(low)) * Number.EPSILON;
   // Divide first only when subtraction overflows. The precision floor keeps

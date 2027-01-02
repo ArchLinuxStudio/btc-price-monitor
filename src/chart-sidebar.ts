@@ -16,7 +16,7 @@ import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 export { sidebarRange, sidebarVolume };
 
 const titles = {
-  data: "数据窗口", objects: "对象树", patterns: "K 线形态筛选", profile: "价格分布", levels: "关键价位", practice: "回放模拟",
+  info: "品种详情", data: "数据窗口", objects: "对象树", patterns: "K 线形态筛选", profile: "价格分布", levels: "关键价位", practice: "回放模拟",
 };
 type Panel = keyof typeof titles;
 
@@ -175,7 +175,7 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
     if (next) heading.textContent = titles[next];
     side.querySelector<HTMLElement>(".sidebar-content")!.scrollTop = 0;
     onPanelChange(next);
-    details?.setAttribute("aria-expanded", String(next === "data"));
+    details?.setAttribute("aria-expanded", String(next === "info"));
     showValues();
     visible.show();
     showObjects();
@@ -190,7 +190,7 @@ export function createChartSidebar(controller: ChartDrawingController, clock: { 
   for (const { name, button } of sections) {
     button.addEventListener("click", event => open(active === name ? null : name, button, event.detail === 0));
   }
-  details?.addEventListener("click", event => open("data", details, event.detail === 0));
+  details?.addEventListener("click", event => open(active === "info" ? null : "info", details, event.detail === 0));
   close.addEventListener("click", dismiss);
   function handleEscape(event: KeyboardEvent): void {
     if (active && event.key === "Escape") {

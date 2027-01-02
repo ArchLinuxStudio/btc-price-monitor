@@ -8,6 +8,8 @@ export function getMonitorElements() {
     statusText: document.querySelector<HTMLSpanElement>("#status-text")!,
     watchlistClock: document.querySelector<HTMLTimeElement>("#watchlist-clock")!,
     watchlistDate: document.querySelector<HTMLTimeElement>("#watchlist-date")!,
+    usSession: document.querySelector<HTMLSpanElement>("#us-session")!,
+    usSessionHint: document.querySelector<HTMLSpanElement>("#us-session-hint")!,
     updateTime: document.querySelector<HTMLSpanElement>("#update-time")!,
     watchlistButton: document.querySelector<HTMLButtonElement>("#watchlist-button")!,
     close: document.querySelector<HTMLButtonElement>("#close-button")!,

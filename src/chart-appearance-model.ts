@@ -18,8 +18,14 @@ export interface ChartAppearance {
 export interface AppearanceTemplate { name: string; settings: ChartAppearance }
 export const defaultAppearance: Readonly<ChartAppearance> = {
   paper: "default", scheme: "classic", previous: false, wick: "match", border: false,
-  gridStyle: "dotted", gridStrength: 100, crosshairStyle: "dashed", priceStyle: "dotted", volumeOpacity: 50,
+  gridStyle: "solid", gridStrength: 100, crosshairStyle: "dashed", priceStyle: "dotted", volumeOpacity: 50,
 };
+
+const lightDefaults: Readonly<ChartAppearance> = { ...defaultAppearance, gridStyle: "dotted" };
+
+export function appearanceDefaults(theme: AppearanceTheme) {
+  return theme === "light" ? lightDefaults : defaultAppearance;
+}
 
 const guides = ["solid", "dotted", "dashed"] as const;
 
@@ -31,9 +37,9 @@ function percent(value: unknown, min: number, max: number, fallback: number) {
   return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
 }
 
-function settings(input: unknown): ChartAppearance {
+function settings(input: unknown, theme: AppearanceTheme): ChartAppearance {
   const v = (input && typeof input === "object" ? input : {}) as Partial<ChartAppearance>;
-  const d = defaultAppearance;
+  const d = appearanceDefaults(theme);
   return {
     paper: oneOf(v.paper, paperSchemes, d.paper),
     scheme: oneOf(v.scheme, candleSchemes, d.scheme),
@@ -51,27 +57,33 @@ function read(raw?: string | null): unknown {
   try { return raw ? JSON.parse(raw) : null; } catch { return null; }
 }
 
-export function parseAppearance(raw?: string | null): ChartAppearance {
-  return settings(read(raw));
+export function parseAppearance(raw?: string | null, theme: AppearanceTheme = "dark"): ChartAppearance {
+  return settings(read(raw), theme);
 }
 
-export function parseAppearanceBook(raw?: string | null) {
-  const source = read(raw) as { active?: unknown; templates?: unknown } | null;
+export function parseAppearanceBook(raw?: string | null, theme: AppearanceTheme = "dark") {
+  const source = read(raw) as { active?: unknown; templates?: unknown; gridDefault?: unknown } | null;
   const templates: AppearanceTemplate[] = [];
   if (Array.isArray(source?.templates)) {
     for (const item of source.templates) {
       const name = typeof item?.name === "string" ? item.name.trim() : "";
       if (!name || name.length > 24 || !item?.settings || typeof item.settings !== "object"
         || templates.some(t => t.name === name)) continue;
-      templates.push({ name, settings: settings(item.settings) });
+      templates.push({ name, settings: settings(item.settings, theme) });
     }
   }
-  return { active: settings(source?.active), templates };
+  const active = settings(source?.active, theme);
+  // Older books stored the dotted default even when only unrelated settings changed.
+  // Leave named templates and choices applied with the new default untouched.
+  if (theme === "dark" && source?.gridDefault === undefined && active.gridStyle === "dotted") {
+    active.gridStyle = defaultAppearance.gridStyle;
+  }
+  return { active, templates };
 }
 
 export const papers = {
   dark: {
-    default: ["炭黑", "#131313", "#303030"], pure: ["纯黑", "#000000", "#303030"],
+    default: ["炭黑", "#0f0f0f", "#1c1c1c"], pure: ["纯黑", "#000000", "#303030"],
     blue: ["夜蓝", "#0e1320", "#293044"], warm: ["暖黑", "#181108", "#382e24"],
   },
   light: {
@@ -111,9 +123,13 @@ export function appearanceColors(theme: AppearanceTheme, value: ChartAppearance)
   const pane = rgb(paper);
   const grid = rgb(base).map((channel, i) =>
     Math.min(255, Math.max(0, Math.round(pane[i] + (channel - pane[i]) * value.gridStrength / 100))));
+  // A translucent stroke over charcoal matches both the lines and the brighter intersections.
+  const gridColor = theme === "dark" && value.paper === "default"
+    ? "#ffffff" + Math.round(255 * (grid[0] - pane[0]) / (255 - pane[0])).toString(16).padStart(2, "0")
+    : "#" + grid.map(n => n.toString(16).padStart(2, "0")).join("");
   const out: Record<string, string> = {
     "--pane": paper, "--legend-bg": theme === "dark" ? "rgb(" + pane.join(" ") + " / 50%)" : paper,
-    "--chart-grid": "#" + grid.map(n => n.toString(16).padStart(2, "0")).join(""),
+    "--chart-grid": gridColor,
   };
   const colors = candlePalette(theme, value.scheme);
   for (const direction of ["up", "down"] as const) {

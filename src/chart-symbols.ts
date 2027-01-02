@@ -1,4 +1,4 @@
-import type { CandleInterval } from "./candle-intervals.js";
+import { chartIntervalLabel, type CandleInterval } from "./candle-intervals.js";
 import type { ChartSelection } from "./chart-selection.js";
 import { button, element, icon } from "./chart-dialog-elements.js";
 import { adjacentSymbol, chartSymbols, filterSymbols, sameListing, switchInterval, symbolFilters,
@@ -12,7 +12,7 @@ import { loadWatchRows } from "./watchlist-sections.js";
 
 interface Options {
   canvas: HTMLCanvasElement;
-  interval(): CandleInterval;
+  preferredInterval(): CandleInterval;
   current(): ChartSelection | null;
   canStep(): boolean;
   select(selection: ChartSelection): void;
@@ -77,8 +77,10 @@ export function createChartSymbols(options: Options) {
       query.setAttribute("aria-activedescendant", target.id);
       target.scrollIntoView({ block: "nearest" });
     } else query.removeAttribute("aria-activedescendant");
-    note.textContent = offline ? "主窗未响应，仅可切换固定来源" : row && switchInterval(options.interval(), row.selection) !== options.interval()
-      ? "该来源不支持当前周期，将切换到日线" : "切换时保留当前支持的周期";
+    const preferred = options.preferredInterval();
+    const label = chartIntervalLabel(preferred);
+    note.textContent = offline ? "主窗未响应，仅可切换固定来源" : row && switchInterval(preferred, row.selection) !== preferred
+      ? `该来源不支持${label}，暂用日线` : `切换时使用${label}周期`;
   }
 
   function render(preferred = "") {

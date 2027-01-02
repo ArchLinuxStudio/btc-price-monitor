@@ -19,6 +19,7 @@ None. Current implementation, package delivery and verification state are record
   - Verify tray “设置” opens one reusable window, closing hides it, and the switch enables/disables launch on the next user login. On Windows, reinstall to a custom path outside Program Files, enable startup, then confirm the switch still reads correctly after the next login. macOS 12/Linux acceptance requires a suitable target package. Do not launch/install or change this machine's autostart settings on the user's behalf without an explicit request.
 
 - [ ] Collect user-performed Windows acceptance of monitor and game behavior.
+  - Compare the independent US session light with the scheduled New York session. When closed, check the reason over the dot and label and on Tab navigation. Verify that clicking or dragging elsewhere in the title bar leaves the hint hidden and that usable closing prices still count toward LIVE.
   - During a US regular session, check the two Eastmoney rows from a 道指 search, including their delayed labels and transition from the previous close. Allow for feed latency and the UTC daily-open convention.
   - Check **设置 → 游戏兼容** with a running game. Confirm that inspection preserves the current profile. If the user chooses to enable layered DXGI for a compatible game, verify restart behavior and restoration after closing the game. Leave working games unchanged.
   - In a borderless game that reorders itself above the monitor, verify that recovery preserves keyboard focus. Check that a game on a different screen leaves the monitor alone.
@@ -27,6 +28,8 @@ None. Current implementation, package delivery and verification state are record
   - Search for 外汇, check Bitget pair prices and the available candle intervals on the target network, then verify that the watchlist retains the quote currency after restart. Check the transition between 休市 and active quotes with a mixed watchlist around a real reopening.
 
 - [ ] Collect user-performed Windows chart acceptance using the same build.
+  - Zoom and pan into history, then switch symbols and reopen the chart. Check that the interval, horizontal zoom and time carry over where history permits. Change from daily to one minute and check the newest candle at the same zoom. Selecting the active interval again should leave the view in place.
+  - Open symbol details from the toolbar and the right rail. Check the description and available market cap after a symbol change. Enter replay and confirm that current statistics disappear.
   - Open the chart from a secondary-screen monitor. Check its primary-screen placement, native window controls, right-side data window and object tree, interval and date-range selection, price-axis dragging and timezone clock.
   - Use Alt+J to locate a breakout, start replay at that result and step back. Check pinned labels and the single-bar data window at the usual desktop scale.
   - Pin a price profile and key levels, then rewind in replay. Check that no later candles contribute to either panel. In practice mode, verify protective stops, report navigation and clearing the session on exit.

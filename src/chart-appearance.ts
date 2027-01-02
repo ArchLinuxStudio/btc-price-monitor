@@ -1,6 +1,6 @@
 import { button, element, icon } from "./chart-dialog-elements.js";
 import {
-  appearanceColors, candlePalette, candleSchemes, defaultAppearance, paperSchemes, papers,
+  appearanceColors, appearanceDefaults, candlePalette, candleSchemes, paperSchemes, papers,
   parseAppearanceBook, schemeNames, type AppearanceTheme, type AppearanceTemplate, type ChartAppearance,
 } from "./chart-appearance-model.js";
 
@@ -8,7 +8,7 @@ function load(theme: AppearanceTheme) {
   const key = "crypto-top.chart-appearance." + theme + ".v1";
   let raw: string | null = null;
   try { raw = localStorage.getItem(key); } catch { /* Use a session-only palette. */ }
-  return { key, ...parseAppearanceBook(raw) };
+  return { key, ...parseAppearanceBook(raw, theme) };
 }
 
 export function createAppearance(redraw: () => void) {
@@ -191,7 +191,7 @@ export function createAppearance(redraw: () => void) {
   content.append(editor, list);
   const footer = element("footer");
   const reset = button("恢复默认", () => {
-    draft = { ...defaultAppearance };
+    draft = { ...appearanceDefaults(theme) };
     update("已恢复默认外观，保留自定义模板");
   });
   reset.id = "appearance-reset";
@@ -201,7 +201,8 @@ export function createAppearance(redraw: () => void) {
     const book = books[theme];
     book.active = { ...draft };
     book.templates = templates.slice();
-    try { localStorage.setItem(book.key, JSON.stringify({ active: book.active, templates })); }
+    const gridDefault = appearanceDefaults(theme).gridStyle;
+    try { localStorage.setItem(book.key, JSON.stringify({ active: book.active, templates, gridDefault })); }
     catch {
       status.textContent = "本机存储不可用，外观仅本次生效";
       cancel.textContent = "关闭";

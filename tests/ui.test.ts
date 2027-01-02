@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { createUsSessionIndicator } from "../src/monitor-status.ts";
+import { renderFeedIndicator } from "../src/monitor-quotes.ts";
 
 interface TauriConfig {
   version: string;
@@ -241,6 +243,167 @@ test("title bar keeps the local clock and weekday separate from feed status and 
   assert.ok(main.includes('`${month}/${day}/周${weekday}`'));
   assert.match(main, /setTimeout\(tickWatchlistClock, 1_000 - now\.getMilliseconds\(\)\)/);
   assert.match(main, /addEventListener\("visibilitychange", tickWatchlistClock\)/);
+});
+
+test("only the monitor can read the US session and its lamp stays outside the drag region", () => {
+  const html = readProjectFile("src/index.html");
+  const css = readProjectFile("src/styles.css");
+  assert.match(html, /id="update-time"[^]*?<\/div>\s*<span id="us-session" role="img" tabindex="0"[^>]*>—<\/span>/);
+  assert.match(html, /id="us-session-hint" role="tooltip" hidden/);
+  assert.match(css, /#us-session\s*\{[^}]*place-self: center[^}]*white-space: nowrap[^}]*-webkit-app-region: no-drag/);
+  assert.match(css, /#us-session-hint\s*\{[^}]*position: absolute[^}]*pointer-events: none/);
+  assert.match(readProjectFile("src-tauri/build.rs"), /"get_us_stock_session"/);
+  assert.match(readProjectFile("src-tauri/src/lib.rs"), /market::get_us_stock_session,/);
+  assert.match(readProjectFile("src-tauri/src/market.rs"),
+    /fn get_us_stock_session\([^)]*window: WebviewWindow[^)]*\)[^{]*\{\s*if window.label\(\) != crate::MAIN_WINDOW_LABEL/);
+  assert.match(readProjectFile("src-tauri/capabilities/main.json"), /"allow-get-us-stock-session"/);
+  for (const other of ["chart", "about", "settings"]) {
+    assert.doesNotMatch(readProjectFile(`src-tauri/capabilities/${other}.json`), /us-stock-session/);
+  }
+});
+
+test("the LIVE lamp reports data availability independently of the US trading session", async t => {
+  let now = 1_000;
+  t.mock.method(Date, "now", () => now);
+  const liveDot = { className: "" };
+  const statusText = { textContent: "", setAttribute(name: string, value: string) {
+    assert.equal(name, "aria-label");
+    assert.doesNotMatch(value, /休市|开市|开盘|延时/);
+  } };
+  const elements = {
+    liveDot: liveDot as HTMLSpanElement, statusText: statusText as HTMLSpanElement,
+  };
+  const light = Object.assign(new EventTarget(), {
+    ownerDocument: new EventTarget(), dataset: { state: "" }, textContent: "", setAttribute() {},
+  });
+  const hint = { textContent: "", hidden: true };
+  const indicator = createUsSessionIndicator({
+    usSession: light as unknown as HTMLSpanElement, usSessionHint: hint as HTMLSpanElement,
+  }, async () => ({ start: now, end: now + 1_000, reason: now === 1_000 ? "周末休市" : null }));
+  for (const session of ["休市", "开市"]) {
+    await indicator.refresh(now);
+    light.dispatchEvent(new Event("pointerenter"));
+    for (const [feed, available, total, label, style] of [
+      ["live", 2, 2, "LIVE", "is-live"],
+      ["closed", 2, 2, "LIVE", "is-live"],
+      ["partial", 1, 2, "PART", "is-partial"],
+      ["reconnecting", 1, 2, "PART", "is-partial"],
+      ["reconnecting", 0, 2, "RETRY", "is-reconnecting"],
+      ["connecting", 0, 2, "LINK", "is-connecting"],
+      ["offline", 0, 2, "OFF", "is-offline"],
+      ["offline", 0, 0, "自选行情", ""],
+    ] as const) {
+      renderFeedIndicator(elements, feed, available, total);
+      assert.equal(statusText.textContent, label);
+      assert.equal(liveDot.className, ("live-dot " + style).trim());
+      assert.equal(light.textContent, session);
+      assert.equal(hint.hidden, session === "开市");
+    }
+    now += 1_000;
+  }
+});
+
+test("US lamp caches only the current session, explaining closures on hover and keyboard focus", async t => {
+  let now = 1_000;
+  t.mock.method(Date, "now", () => now);
+  const ownerDocument = new EventTarget();
+  const light = Object.assign(new EventTarget(), {
+    ownerDocument, dataset: { state: "" }, label: "", textContent: "",
+    setAttribute(key: string, text: string) {
+      assert.equal(key, "aria-label");
+      this.label = text;
+    },
+  });
+  const hint = { textContent: "", hidden: true };
+  const responses = [
+    { start: 0, end: 2_000, reason: "元旦休市" },
+    { start: 2_000, end: 3_000, reason: null },
+    { start: 3_000, end: 4_000, reason: "提前收盘" },
+    { start: 0, end: 2_000, reason: null },
+    { start: 0, end: 2_000, reason: "周末休市" },
+  ];
+  const indicator = createUsSessionIndicator({
+    usSession: light as unknown as HTMLSpanElement, usSessionHint: hint as HTMLSpanElement,
+  }, async () => responses.shift());
+  await indicator.refresh(now);
+  await indicator.refresh(now);
+  assert.equal(responses.length, 4);
+  assert.equal(light.dataset.state, "closed");
+  assert.ok(hint.hidden);
+  light.dispatchEvent(new Event("pointerenter"));
+  assert.equal(hint.hidden, false);
+  assert.equal(hint.textContent, "元旦休市");
+  light.dispatchEvent(new Event("pointerleave"));
+  assert.ok(hint.hidden);
+  light.dispatchEvent(new Event("focus"));
+  assert.ok(hint.hidden);
+  light.dispatchEvent(Object.assign(new Event("keyup"), { key: "Tab", shiftKey: true }));
+  assert.equal(hint.hidden, false);
+  now = 2_000;
+  await indicator.refresh(now);
+  assert.equal(light.dataset.state, "open");
+  assert.match(light.label, /美股.*已开盘/);
+  assert.ok(hint.hidden);
+  assert.equal(hint.textContent, "");
+  now = 3_000;
+  await indicator.refresh(now);
+  assert.equal(hint.textContent, "提前收盘");
+  assert.equal(hint.hidden, false);
+  ownerDocument.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+  assert.ok(hint.hidden);
+  now = 4_000;
+  await indicator.refresh(now);
+  assert.equal(light.dataset.state, "unknown");
+  assert.equal(light.textContent, "—");
+  assert.match(light.label, /美股.*暂不可用/);
+  assert.equal(hint.textContent, "");
+  now = 1_500;
+  await indicator.refresh(now);
+  assert.equal(light.dataset.state, "closed");
+  assert.match(light.label, /美股.*周末/);
+  assert.equal(hint.textContent, "周末休市");
+});
+
+test("title-bar activation, dragging and a late session reply cannot open the US hint", async t => {
+  t.mock.method(Date, "now", () => 1_000);
+  const ownerDocument = Object.assign(new EventTarget(), { defaultView: new EventTarget() });
+  const light = Object.assign(new EventTarget(), {
+    ownerDocument, dataset: { state: "" }, textContent: "", setAttribute() {},
+  });
+  const hint = { textContent: "", hidden: true };
+  const indicator = createUsSessionIndicator({
+    usSession: light as unknown as HTMLSpanElement, usSessionHint: hint as HTMLSpanElement,
+  }, async () => ({ start: 0, end: 2_000, reason: "周末休市" }));
+  const enter = (buttons = 0, pointerType = "mouse") =>
+    light.dispatchEvent(Object.assign(new Event("pointerenter"), { buttons, pointerType }));
+  const activateTitle = () => {
+    ownerDocument.dispatchEvent(new Event("pointerdown"));
+    light.dispatchEvent(new Event("focus"));
+  };
+
+  const pending = indicator.refresh(1_000);
+  enter();
+  activateTitle();
+  await pending;
+  assert.ok(hint.hidden);
+  enter(1);
+  assert.ok(hint.hidden);
+  enter(0, "touch");
+  assert.ok(hint.hidden);
+  enter();
+  assert.equal(hint.hidden, false);
+  activateTitle();
+  assert.ok(hint.hidden);
+  light.dispatchEvent(Object.assign(new Event("keyup"), { key: "Tab", altKey: true }));
+  assert.ok(hint.hidden);
+  light.dispatchEvent(Object.assign(new Event("keyup"), { key: "Tab" }));
+  assert.equal(hint.hidden, false);
+  ownerDocument.dispatchEvent(new Event("pointermove"));
+  assert.ok(hint.hidden);
+  enter();
+  ownerDocument.defaultView.dispatchEvent(new Event("blur"));
+  light.dispatchEvent(new Event("focus"));
+  assert.ok(hint.hidden);
 });
 
 test("uses editable section headers in the existing compact watchlist", () => {
@@ -496,9 +659,9 @@ test("dark chart separates the charcoal canvas from four black toolbars without 
   const dark = palette(/:root\s*\{([^}]+)\}/);
   const light = palette(/:root\[data-theme="light"\]\s*\{([^}]+)\}/);
   for (const [key, value] of Object.entries({
-    pane: "#131313", chrome: "#000000", gutter: "#222222", active: "#303030", ink: "#b8b8b8",
-    "legend-bg": "rgb(19 19 19 / 50%)",
-    "legend-ink": "#dbdbdb", "chart-grid": "#303030", "chart-axis-text": "#b8b8b8",
+    pane: "#0f0f0f", chrome: "#000000", gutter: "#222222", active: "#303030", ink: "#b8b8b8",
+    "legend-bg": "rgb(15 15 15 / 50%)",
+    "legend-ink": "#dbdbdb", "chart-grid": "#ffffff0e", "chart-axis-text": "#b8b8b8",
     "chart-axis-border": "transparent", "chart-crosshair": "#9c9c9c", "crosshair-tag": "#303030",
     "chart-up": "#089981", "chart-down": "#f23645", "volume-up": "#26a69a", "volume-down": "#ef5350",
   })) assert.equal(dark[key], value, key);
@@ -728,11 +891,12 @@ test("provides one switchable candlestick window with native controls and a comp
   assert.match(chartHtml, /<canvas[\s\S]*?id="candle-canvas"[\s\S]*?role="application"/);
   assert.match(chartHtml, /id="candle-canvas"[\s\S]*?aria-roledescription="交互式 K 线图"[\s\S]*?tabindex="0"[\s\S]*?aria-describedby="chart-summary chart-navigation-help"/);
   assert.match(chartHtml, /id="interval-toolbar"[\s\S]*?role="toolbar"/);
-  assert.match(chartHtml, /data-interval="1d" aria-pressed="true"/);
-  assert.doesNotMatch(chartHtml, /data-interval="(?!1d")[^"]+" aria-pressed="true"/);
-  assert.match(chartHtml, /id="legend-interval">1天<\/span>/);
-  assert.match(chartTypescript, /const DEFAULT_CHART_INTERVAL: CandleInterval = "1d"/);
-  assert.match(chartTypescript, /if \(changed \|\| reason === "open"\) \{\s*selectedInterval = reason === "switch" \? switchInterval\(selectedInterval, parsed\) : DEFAULT_CHART_INTERVAL/);
+  assert.match(chartHtml, /data-interval="1h" aria-pressed="true"/);
+  assert.doesNotMatch(chartHtml, /data-interval="(?!1h")[^"]+" aria-pressed="true"/);
+  assert.match(chartHtml, /id="legend-interval">1小时<\/span>/);
+  assert.match(chartTypescript, /if \(changed \|\| reason === "open"\) \{\s*selectedInterval = switchInterval\(intervalPreference.value, parsed\)/);
+  assert.match(chartTypescript, /if \(!range\) intervalPreference.remember\(interval\)[\s\S]*?if \(interval === selectedInterval\)/);
+  assert.match(chartTypescript, /if \(interval === selectedInterval\)[\s\S]*?return;\s*\}\s*(?:\/\/[^\n]*\s*)*if \(!range\) viewPreference\.followLatest\(\);\s*selectedInterval = interval;/);
   assert.match(chartTypescript, /"chart-selection-changed"[\s\S]*?acceptSelection\(event\.payload, "open"\)/);
   assert.match(chartTypescript, /"focus", \(\) => void refreshSelectionFromNative\("sync"\)/);
   assert.match(chartTypescript, /"online", \(\) => void refreshSelectionFromNative\("refresh"\)/);
@@ -856,7 +1020,7 @@ test("provides one switchable candlestick window with native controls and a comp
     assert.doesNotMatch(readProjectFile(`src-tauri/capabilities/${label}.json`), /allow-.*market/);
   }
   for (const command of ["start_market_feed", "update_market_feed", "market_catalog", "market_backups",
-    "fetch_market_history", "cancel_market_history"]) {
+    "fetch_asset_info", "fetch_market_history", "cancel_market_history"]) {
     assert.ok(tauriBuild.includes(`"${command}"`));
     assert.ok(rust.includes(`::${command},`));
   }
@@ -870,6 +1034,7 @@ test("provides one switchable candlestick window with native controls and a comp
     "allow-set-chart-fullscreen",
     "allow-start-market-feed",
     "allow-update-market-feed",
+    "allow-fetch-asset-info",
     "allow-fetch-market-history",
     "allow-cancel-market-history",
     "allow-read-candle-history",
@@ -1127,6 +1292,20 @@ test("drawing sync help explains Windows CLI discovery and offers selectable log
   assert.match(help, /<code>gh auth login --hostname github\.com --web<\/code>/);
   assert.match(help, /<code>gh auth status --hostname github\.com<\/code>/);
   assert.match(readProjectFile("src/settings.css"), /\.drawing-auth-help p\s*\{[^}]*user-select:\s*text/);
+});
+
+test("chart-only symbol details use separate controls and hide live fundamentals in replay", () => {
+  const html = readProjectFile("src/chart.html");
+  const panel = readProjectFile("src/chart-asset-info.ts");
+  for (const id of ["show-symbol-details", "sidebar-info-toggle", "sidebar-data-toggle", "asset-description",
+    "asset-cap", "asset-rank", "asset-supply", "asset-time", "asset-retry"]) {
+    assert.ok(html.includes(`id="${id}"`));
+  }
+  assert.match(panel, /open && !replaying && !document.hidden/);
+  assert.doesNotMatch(panel, /\.innerHTML|\.title\s*=|fetch\(/);
+  for (const label of ["main", "settings", "about"]) {
+    assert.doesNotMatch(readProjectFile(`src-tauri/capabilities/${label}.json`), /allow-fetch-asset-info/);
+  }
 });
 
 test("routes all market transports through Rust and limits WebView connections to local IPC", () => {

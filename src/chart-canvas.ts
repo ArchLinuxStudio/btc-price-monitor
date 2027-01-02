@@ -38,7 +38,7 @@ function readChartColors(raw: string | undefined) {
   const style = getComputedStyle(document.documentElement);
   const color = (name: string) => style.getPropertyValue(name).trim();
   const light = document.documentElement.dataset.theme === "light";
-  const appearance = parseAppearance(raw);
+  const appearance = parseAppearance(raw, light ? "light" : "dark");
   return {
     light, appearance,
     background: color("--pane"),

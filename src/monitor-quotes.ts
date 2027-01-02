@@ -23,14 +23,33 @@ interface QuoteView {
   change: HTMLSpanElement;
 }
 
-const statusLabels: Record<FeedStatus, { compact: string; full: string }> = {
-  live: { compact: "LIVE", full: "实时行情" },
-  closed: { compact: "休市", full: "全部自选品种休市，显示收盘前的最后报价" },
+type ConnectionStatus = Exclude<FeedStatus, "closed">;
+const statusLabels: Record<ConnectionStatus, { compact: string; full: string }> = {
+  live: { compact: "LIVE", full: "自选行情数据可用" },
   partial: { compact: "PART", full: "部分行情可用" },
   connecting: { compact: "LINK", full: "正在连接行情" },
   reconnecting: { compact: "RETRY", full: "正在重新连接" },
   offline: { compact: "OFF", full: "行情离线" },
 };
+
+/** A confirmed closing price is usable until the feed marks it stale. */
+export function renderFeedIndicator(
+  { liveDot, statusText }: Pick<QuoteElements, "liveDot" | "statusText">,
+  feed: FeedStatus, available: number, total: number,
+): void {
+  if (!total) {
+    liveDot.className = "live-dot";
+    statusText.textContent = "自选行情";
+    statusText.setAttribute("aria-label", "自选列表为空");
+    return;
+  }
+  const status: ConnectionStatus = available === total ? "live"
+    : available > 0 ? "partial"
+    : feed === "offline" || feed === "reconnecting" ? feed : "connecting";
+  liveDot.className = `live-dot is-${status}`;
+  statusText.textContent = statusLabels[status].compact;
+  statusText.setAttribute("aria-label", statusLabels[status].full);
+}
 
 function prefersReducedMotion(): boolean {
   return typeof globalThis.matchMedia === "function"
@@ -200,24 +219,14 @@ export function createQuoteRenderer(
 
   function render(state: PriceFeedState): void {
     const selectedProducts = getProducts();
-    if (selectedProducts.length === 0) {
-      elements.liveDot.className = "live-dot";
-      elements.statusText.textContent = "自选行情";
-      elements.statusText.setAttribute("aria-label", "自选列表为空");
-      return;
-    }
-    const status = statusLabels[state.status] ? state.status : "offline";
-    const statusLabel = status === "live" && selectedProducts.every(product =>
-      product.venue === "eastmoney" || state.prices[productKey(product)]?.marketClosed)
-      ? { compact: "延时", full: "东方财富延时行情" } : statusLabels[status];
-    elements.liveDot.className = `live-dot is-${status}`;
-    elements.statusText.textContent = statusLabel.compact;
-    elements.statusText.setAttribute("aria-label", statusLabel.full);
-
+    let available = 0;
     for (const product of selectedProducts) {
       const quote = product.venueUnavailable ? null : state.prices[productKey(product)];
+      if (quote && !quote.stale) available++;
       renderQuote(product, quote);
     }
+    renderFeedIndicator(elements, state.status, available, selectedProducts.length);
+    if (!selectedProducts.length) return;
 
     const dataSecond = state.lastUpdateAt ? Math.floor(state.lastUpdateAt / 1_000) : null;
     if (dataSecond !== lastDataSecond) {

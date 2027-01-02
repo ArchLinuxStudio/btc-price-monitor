@@ -10,6 +10,8 @@ export interface CandleViewportBounds {
 
 export const MIN_VISIBLE_CANDLES = 12;
 export const DEFAULT_VISIBLE_CANDLES = 120;
+/** Space to the right of the live edge, relative to the number of real bars. */
+export const DEFAULT_FUTURE_RATIO = 1 / 8;
 const MIN_BAR_SPACING_PX = 0.5;
 
 /** CSS pixels between candle centers. Blank timeline slots use the same space. */

@@ -12,9 +12,27 @@ import {
 import { createProductIcon } from "./product-icons.js";
 
 const intervalValues = new Set<CandleInterval>(CANDLE_INTERVALS.map(({ value }) => value));
+const initialInterval: CandleInterval = "1h";
 
 function isCandleInterval(value: unknown): value is CandleInterval {
   return typeof value === "string" && intervalValues.has(value as CandleInterval);
+}
+
+/** A source fallback or a date-range preset can temporarily display a different interval. */
+export function createIntervalPreference(storage: () => Pick<Storage, "getItem" | "setItem"> = () => localStorage) {
+  const key = "crypto-top.chart-interval.v1";
+  let preferred: CandleInterval = initialInterval;
+  try {
+    const saved = storage().getItem(key);
+    if (isCandleInterval(saved)) preferred = saved;
+  } catch { /* Use the initial interval. */ }
+  return {
+    get value() { return preferred; },
+    remember(interval: CandleInterval) {
+      preferred = interval;
+      try { storage().setItem(key, interval); } catch { /* Session only. */ }
+    },
+  };
 }
 
 export function createInstrumentHeader(
@@ -23,7 +41,7 @@ export function createInstrumentHeader(
   drawingController: Pick<ChartDrawingController, "setMarket">,
 ) {
   let cash = false;
-  let interval: CandleInterval = "1d";
+  let interval: CandleInterval = initialInterval;
   function cashSource(): string {
     return marketSourceNames.eastmoney + (interval === "1m" ? " · 仅最近交易日" : "");
   }

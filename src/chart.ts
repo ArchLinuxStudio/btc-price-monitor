@@ -5,7 +5,7 @@ import {
 import { createCandleHistoryLoader, fetchRecentCandleHistory, supportsOkxReference } from "./candle-history.js";
 import { getChartElements } from "./chart-elements.js";
 import { chartWindowTitle, createChartTitleUpdater, createWindowShortcut, invokeTauri, tauriApi } from "./chart-window.js";
-import { bindIntervalToolbar, createInstrumentHeader } from "./chart-instrument.js";
+import { bindIntervalToolbar, createInstrumentHeader, createIntervalPreference } from "./chart-instrument.js";
 import { createChartRenderer } from "./chart-renderer.js";
 import { createChartIndicators } from "./chart-indicators.js";
 import { createHistoryStore } from "./candle-history-store.js";
@@ -13,6 +13,7 @@ import { parseChartSelection, serializeChartSelection } from "./chart-selection.
 import { marketSourceNames, productDisplaySymbol } from "./product-labels.js";
 import type { ChartSelection } from "./chart-selection.js";
 import { ChartNavigation, findCandleAt } from "./chart-navigation.js";
+import { createChartViewPreference } from "./chart-view-preference.js";
 import { createChartJump } from "./chart-jump.js";
 import { createQuickInterval } from "./chart-quick-interval.js";
 import { createChartReplay } from "./chart-replay.js";
@@ -20,6 +21,7 @@ import { createPractice } from "./chart-practice.js";
 import { cashIntradayTime } from "./chart-replay-model.js";
 import { dateRangeViewport, isChartDateRange, rangeInterval, type ChartDateRange } from "./chart-date-range.js";
 import { createChartSidebar } from "./chart-sidebar.js";
+import { createChartAssetInfo } from "./chart-asset-info.js";
 import { createPatternPanel } from "./chart-pattern-panel.js";
 import { createProfilePanel } from "./chart-profile-panel.js";
 import { createChartLevels } from "./chart-levels.js";
@@ -43,6 +45,7 @@ import { ChartLiveCandles } from "./chart-live-candles.js";
 import { ChartPriceControls } from "./chart-price-controls.js";
 import { bindChartInput, type ChartInput } from "./chart-input.js";
 import {
+  DEFAULT_FUTURE_RATIO,
   candleViewportBounds,
   createCandleViewport,
   normalizeCandleViewport,
@@ -53,14 +56,15 @@ type ChartStateKind = "loading" | "empty" | "error" | "ready";
 
 const elements = getChartElements();
 const historyStore = createHistoryStore(tauriApi()?.core?.invoke);
-const DEFAULT_CHART_INTERVAL: CandleInterval = "1d";
+const intervalPreference = createIntervalPreference();
+const viewPreference = createChartViewPreference();
 let selection: ChartSelection | null = null;
 let selectionKey: string | null = null;
 // The native snapshot records the monitor's last activation. An explicit
 // chart switch survives a refocus, retry or reconnect with that same snapshot.
 let nativeSelectionKey: string | null = null;
 let selectionRevision = 0;
-let selectedInterval: CandleInterval = DEFAULT_CHART_INTERVAL;
+let selectedInterval = intervalPreference.value;
 let dateRange: ChartDateRange | null = null;
 let candles: Candle[] = [];
 let viewport = createCandleViewport(0);
@@ -138,7 +142,9 @@ const drawingController = new ChartDrawingController(elements.canvas, getDrawing
 const quickMeasure = createQuickMeasure(elements.canvas, getDrawingView, () => selection, () => drawingController.canMeasure);
 const profile = createProfilePanel(scheduleDraw);
 const levels = createChartLevels(document.getElementById("sidebar-levels")!, scheduleDraw);
+const assetInfo = createChartAssetInfo();
 const sidebar = createChartSidebar(drawingController, chartClock, indicators, active => {
+  assetInfo.setOpen(active === "info");
   levels.setOpen(active === "levels");
   elements.stage.classList.toggle("practice-open", active === "practice");
   if (active === "practice") replay.pause();
@@ -168,6 +174,7 @@ const setWindowTitle = createChartTitleUpdater();
 
 function updateWindowTitle(): void {
   if (replay.navigation) {
+    assetInfo.setPrice(replayPrice(), undefined, !!candles.at(-1)?.reference);
     const mode = candles.at(-1)?.reference ? "回放 · 上线前参考价 · " : "回放 · ";
     void setWindowTitle(mode + chartWindowTitle(selection, replayPrice()));
     return;
@@ -176,13 +183,13 @@ function updateWindowTitle(): void {
   const current = liveCandles?.state ?? {
     price: currentPriceState.quote?.price ?? null, stale: currentPriceState.stale, syncing: false,
   };
-  void setWindowTitle(chartWindowTitle(selection, current, liveCandles ? candles.at(-1)?.close : undefined));
+  const lastClose = liveCandles ? candles.at(-1)?.close : undefined;
+  assetInfo.setPrice(current, lastClose);
+  void setWindowTitle(chartWindowTitle(selection, current, lastClose));
 }
 
 function updateIntervalUi(): void {
-  const supported = supportedCandleIntervals(selection?.marketSource);
-  if (!supported.some(({ value }) => value === selectedInterval)) selectedInterval = DEFAULT_CHART_INTERVAL;
-  header.setIntervals(supported, selectedInterval);
+  header.setIntervals(supportedCandleIntervals(selection?.marketSource), selectedInterval);
 }
 
 function updateInstrumentUi(nextSelection: ChartSelection | null): void {
@@ -193,6 +200,7 @@ function updateInstrumentUi(nextSelection: ChartSelection | null): void {
   dateRange = null;
   updateIntervalUi();
   header.setInstrument(nextSelection);
+  assetInfo.select(nextSelection);
   chartToolbar.setReferenceAvailable(!!nextSelection && supportsOkxReference(nextSelection.product, nextSelection.marketSource));
   updateWindowTitle();
 }
@@ -290,7 +298,7 @@ function updateViewportControls(): void {
   if (!replay.navigation && located) elements.viewCaption.textContent = "定位 " + chartClock.formatter.detail(located.openTime);
   cancelJump.hidden = !navigation?.seekingDate || !!replay.navigation;
   elements.historyMessage.textContent = replay.navigation ? ""
-    : navigation?.seekingDate && navigation.loadingOlder
+    : navigation?.seekingDate && navigation.loadingOlder && candles.length
       ? "正在定位，已加载至 " + chartClock.formatter.detail(candles[0].openTime)
       : navigation?.historyMessage ?? "";
   elements.loadOlder.hidden = !!replay.navigation || !navigation?.canLoadOlder
@@ -342,6 +350,14 @@ function invalidateStudies(changedFrom?: number): void {
   profile.invalidate(changedFrom);
 }
 
+function showLoadedChart(): void {
+  if (navigation?.restoringView && navigation.loadingOlder) {
+    setChartState("loading", "正在恢复上次查看的时间…");
+  } else {
+    setChartState("ready", "");
+  }
+}
+
 function syncNavigation(prepended: number, changedFrom?: number): void {
   if (!navigation || replay.navigation) return;
   invalidateStudies(changedFrom);
@@ -350,7 +366,7 @@ function syncNavigation(prepended: number, changedFrom?: number): void {
   fitSelectedDateRange();
   input.prependHistory(prepended);
   updateViewportControls();
-  if (candles.length > 0) setChartState("ready", "");
+  if (candles.length > 0) showLoadedChart();
   else if (!navigation.canLoadOlder) {
     setChartState("empty", navigation.historyMessage || "该数据源暂无可查询的历史 K 线");
   }
@@ -446,9 +462,12 @@ async function loadHistory(): Promise<void> {
     if (revision !== requestRevision || controller.signal.aborted) return;
     requestController = null;
     navigation = new ChartNavigation(page, {
-      futureRatio: 1 / 8,
+      futureRatio: DEFAULT_FUTURE_RATIO,
       loadPage,
       onChange: syncNavigation,
+      onViewChange(view) {
+        if (!dateRange && !replay.navigation) viewPreference.remember(view);
+      },
     });
     candles = navigation.candles;
     viewport = navigation.viewport;
@@ -474,6 +493,7 @@ async function loadHistory(): Promise<void> {
     liveCandles = live;
     live.start();
     live.setQuote(currentPriceState);
+    if (!dateRange && viewPreference.value) navigation.restoreView(viewPreference.value, interval);
     navigation.startPrefetch();
     if (candles.length === 0) {
       updateViewportControls();
@@ -486,7 +506,7 @@ async function loadHistory(): Promise<void> {
 
     fitSelectedDateRange();
     updateViewportPresentation();
-    setChartState("ready", "");
+    showLoadedChart();
     scheduleDraw();
   } catch (error) {
     if (revision !== requestRevision || isAbortError(error)) return;
@@ -525,9 +545,8 @@ function acceptSelection(value: unknown, reason: "open" | "refresh" | "sync" | "
   if (changed) stopCurrentPrice();
   selection = parsed;
   selectionKey = nextKey;
-  // Monitor activation still starts on daily candles, even on a repeated click.
   if (changed || reason === "open") {
-    selectedInterval = reason === "switch" ? switchInterval(selectedInterval, parsed) : DEFAULT_CHART_INTERVAL;
+    selectedInterval = switchInterval(intervalPreference.value, parsed);
     symbols.remember(parsed);
     priceControls.reset();
     updateInstrumentUi(parsed);
@@ -578,6 +597,10 @@ async function closeChart(): Promise<void> {
 }
 
 function selectInterval(interval: CandleInterval, range: ChartDateRange | null = null): void {
+  if (!supportedCandleIntervals(selection?.marketSource)
+    .some(({ value }) => value === interval)) return;
+  // Explicitly choosing the displayed fallback also makes it the new preference.
+  if (!range) intervalPreference.remember(interval);
   jump.close();
   quickInterval.close();
   if (interval !== selectedInterval || range) replay.stop();
@@ -587,8 +610,9 @@ function selectInterval(interval: CandleInterval, range: ChartDateRange | null =
     updateViewportControls();
     return;
   }
-  if (!supportedCandleIntervals(selection?.marketSource)
-    .some(({ value }) => value === interval)) return;
+  // Change the saved anchor before loading. Rapid interval changes, retries and
+  // a subsequent symbol switch must not seek the old interval's center candle.
+  if (!range) viewPreference.followLatest();
   selectedInterval = interval;
   anchors.clear();
   profile.reset();
@@ -661,6 +685,7 @@ const replay = createChartReplay({
     practice.reset();
     anchors.setReplay(!!replay.navigation);
     profile.setReplay(!!replay.navigation);
+    assetInfo.setReplay(!!replay.navigation);
     patterns.reset();
     quickMeasure.clear();
     input.cancelPan();
@@ -669,6 +694,7 @@ const replay = createChartReplay({
     if (replay.navigation) {
       beforeReplay = { hidden: drawingController.drawingsHidden, range: priceControls.manualRange };
       if (navigation?.seekingDate) navigation.setViewport(navigation.viewport);
+      showLoadedChart();
       drawingController.setDrawingsHidden(true);
       priceControls.reset();
     } else if (beforeReplay) {
@@ -713,7 +739,7 @@ const practice = createPractice({
 
 const symbols = createChartSymbols({
   canvas: elements.canvas,
-  interval: () => selectedInterval,
+  preferredInterval: () => intervalPreference.value,
   current: () => selection,
   canStep: () => !replay.navigation && !replay.selecting && !input.panning && drawingController.canMeasure,
   select: next => acceptSelection(next, "switch"),

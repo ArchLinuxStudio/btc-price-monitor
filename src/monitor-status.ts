@@ -63,15 +63,93 @@ export function createSystemMetricsPoller(elements: MetricElements): SystemMetri
   });
 }
 
+interface StockSession {
+  start: number;
+  end: number;
+  reason: string | null;
+}
+
+function currentSession(value: unknown, now: number): value is StockSession {
+  if (!value || typeof value !== "object") return false;
+  const { start, end, reason } = value as Partial<StockSession>;
+  return typeof start === "number" && Number.isSafeInteger(start) && start <= now
+    && typeof end === "number" && Number.isSafeInteger(end) && now < end
+    && (reason === null || (typeof reason === "string" && reason.length > 0));
+}
+
+export function createUsSessionIndicator(
+  { usSession: light, usSessionHint: hint }: Pick<MonitorElements, "usSession" | "usSessionHint">,
+  read = async (): Promise<unknown> => getTauriInvoke()?.("get_us_stock_session"),
+) {
+  const doc = light.ownerDocument;
+  let session: StockSession | null = null;
+  let pending = false;
+  let inspecting = false;
+
+  function dismissOutside(event: PointerEvent) {
+    if (event.target !== light || event.buttons) hide();
+  }
+  function show() {
+    inspecting = true;
+    hint.hidden = !session?.reason;
+    doc.addEventListener("pointermove", dismissOutside, true);
+  }
+  function hide() {
+    inspecting = false;
+    hint.hidden = true;
+    doc.removeEventListener("pointermove", dismissOutside, true);
+  }
+  light.addEventListener("pointerenter", event => {
+    if (event.pointerType !== "touch" && !event.buttons) show();
+  });
+  light.addEventListener("pointerleave", hide);
+  // WebView activation can restore the first tab stop after a title-bar click.
+  // Only a Tab released on the lamp represents deliberate keyboard navigation.
+  light.addEventListener("keyup", event => {
+    if (event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) show();
+  });
+  light.addEventListener("blur", hide);
+  doc.addEventListener("pointerdown", hide, true);
+  doc.addEventListener("pointercancel", hide, true);
+  doc.defaultView?.addEventListener("blur", hide);
+  doc.addEventListener("keydown", event => {
+    if (event.key === "Escape") hide();
+  });
+
+  // The clock already ticks on second boundaries. Read the calendar only on
+  // first use, a session change or a clock correction outside the cached range.
+  async function refresh(now: number): Promise<void> {
+    if (pending || (session && session.start <= now && now < session.end)) return;
+    pending = true;
+    try {
+      const value = await read();
+      session = currentSession(value, Date.now()) ? value : null;
+    } catch {
+      session = null;
+    } finally {
+      pending = false;
+    }
+    light.dataset.state = !session ? "unknown" : session.reason ? "closed" : "open";
+    light.textContent = !session ? "—" : session.reason ? "休市" : "开市";
+    hint.textContent = session?.reason ?? "";
+    light.setAttribute("aria-label", !session ? "美股开盘状态暂不可用"
+      : session.reason ? `美股常规时段未开盘，${session.reason}` : "美股常规时段已开盘");
+    hint.hidden = !inspecting || !session?.reason;
+  }
+  return { refresh, hide };
+}
+
 export function startWatchlistClock(
-  elements: Pick<MonitorElements, "watchlistClock" | "watchlistDate">,
+  elements: Pick<MonitorElements, "watchlistClock" | "watchlistDate" | "usSession" | "usSessionHint">,
   refreshQuoteTime: () => void,
 ): void {
+  const indicator = createUsSessionIndicator(elements);
   let clockTimer: number | undefined;
   function tickWatchlistClock(): void {
     window.clearTimeout(clockTimer);
-    if (document.hidden) return;
+    if (document.hidden) return indicator.hide();
     const now = new Date();
+    void indicator.refresh(now.getTime());
     const time = now.toTimeString().slice(0, 8);
     elements.watchlistClock.textContent = time;
     elements.watchlistClock.setAttribute("aria-label", `本地时间 ${time}`);

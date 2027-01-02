@@ -1,7 +1,7 @@
 import { candleIntervalDurationMs, type Candle, type CandleInterval } from "./candle-intervals.js";
 import { chartWallClock } from "./chart-jump.js";
 import { ChartNavigation } from "./chart-navigation.js";
-import { normalizeCandleViewport } from "./chart-viewport.js";
+import { DEFAULT_FUTURE_RATIO, normalizeCandleViewport } from "./chart-viewport.js";
 import type { Quote } from "./price-feed-types.js";
 
 /** A delayed minute bar can still be forming long after its wall-clock end.
@@ -90,7 +90,7 @@ export class ReplaySeries {
     const view = new ChartNavigation({
       candles: this.snapshot.slice(0, end), nextBefore: 0, historyComplete: false,
     }, {
-      futureRatio: 1 / 8,
+      futureRatio: DEFAULT_FUTURE_RATIO,
       loadPage: async () => { throw new Error("回放仅支持已加载历史"); },
       onChange: (_, from) => { if (view === this.view) this.onChange(from); },
     });

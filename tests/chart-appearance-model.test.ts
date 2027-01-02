@@ -4,12 +4,16 @@ import {
   appearanceColors, candleSchemes, defaultAppearance, paperSchemes, parseAppearance, parseAppearanceBook,
 } from "../src/chart-appearance-model.ts";
 
-test("the initial dark and light palettes preserve the existing chart colors and guides", () => {
+test("the default dark pane and grid match the reference and preserve the light palette", () => {
   const dark = appearanceColors("dark", defaultAppearance);
   const light = appearanceColors("light", defaultAppearance);
-  assert.equal(dark["--pane"], "#131313");
-  assert.equal(dark["--legend-bg"], "rgb(19 19 19 / 50%)");
-  assert.equal(dark["--chart-grid"], "#303030");
+  assert.equal(dark["--pane"], "#0f0f0f");
+  assert.equal(dark["--legend-bg"], "rgb(15 15 15 / 50%)");
+  assert.equal(dark["--chart-grid"], "#ffffff0e");
+  const alpha = parseInt(dark["--chart-grid"].slice(-2), 16) / 255;
+  const stroke = (background: number) => Math.round(background * (1 - alpha) + 255 * alpha);
+  assert.equal(stroke(0x0f), 0x1c);
+  assert.equal(stroke(stroke(0x0f)), 0x28);
   assert.equal(dark["--chart-up"], "#089981");
   assert.equal(dark["--volume-down"], "#ef5350");
   assert.equal(light["--pane"], "#ffffff");
@@ -17,6 +21,26 @@ test("the initial dark and light palettes preserve the existing chart colors and
   assert.equal(light["--value-down"], "#ce233b");
   assert.equal(light["--tag-up"], "#087f6d");
   assert.equal(light["--volume-value-up"], light["--value-up"]);
+});
+
+test("dark grids use solid lines without changing inspection guides or light grids", () => {
+  const dark = parseAppearance();
+  assert.equal(dark.gridStyle, "solid");
+  assert.equal(dark.priceStyle, "dotted");
+  assert.equal(dark.crosshairStyle, "dashed");
+  assert.equal(parseAppearance(null, "light").gridStyle, "dotted");
+  assert.equal(parseAppearance('{"gridStyle":"dotted"}').gridStyle, "dotted");
+});
+
+test("only the legacy active dark grid takes the new default, preserving templates and later choices", () => {
+  const active = { ...defaultAppearance, gridStyle: "dotted", gridStrength: 120, volumeOpacity: 65 };
+  const legacy = { active, templates: [{ name: "点线", settings: active }] };
+  const book = parseAppearanceBook(JSON.stringify(legacy));
+  assert.deepEqual(book.active, { ...active, gridStyle: "solid" });
+  assert.deepEqual(book.templates, legacy.templates);
+  assert.deepEqual(parseAppearanceBook(JSON.stringify(legacy), "light"), legacy);
+  assert.deepEqual(parseAppearanceBook(JSON.stringify({ ...legacy, gridDefault: "solid" })), legacy);
+  assert.equal(parseAppearanceBook('{"active":{"gridStyle":"dashed"}}').active.gridStyle, "dashed");
 });
 
 test("appearance validation rejects stored CSS, malformed values and unsafe ranges independently", () => {
